@@ -22,9 +22,13 @@
     "@composio/core": "0.27.0",
     "@composio/mastra": "0.10.6",
     "@mastra/core": "1.81.0",
+    "@mastra/mcp": "2.8.0",
     "@mastra/pg": "1.32.0",
+    "@playwright/mcp": "0.0.84",
     "drizzle-orm": "0.45.3",
+    "fflate": "0.8.3",
     "hono": "4.13.1",
+    "playwright-core": "1.65.0-alpha-2026-10-30",
     "postgres": "3.4.9",
     "zod": "4.4.3"
   },
