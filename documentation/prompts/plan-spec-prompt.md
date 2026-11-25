@@ -64,13 +64,28 @@ left to ask. If deriving them exposes a material ambiguity, stop and route it to
    equivalent) for a sibling Builder, or `unassigned` when `implement-spec` decides it at
    kickoff (`Builder Fix ACH-<n>` is assigned later, only by `implement-spec`). Use the
    delegation criteria of `implement-spec`; a cohesive delivery is a
-   single `Direct` task or several `Direct` tasks in order.
+   single `Direct` task or several `Direct` tasks in order. When the delivery has
+   independent ownerships, maximize parallel execution: use at most 3 distinct sibling
+   Builders per Spec (one lane each, each Builder running its tasks in order) and keep
+   `Direct` only for shared prerequisites the lanes consume (lockfile, shared config,
+   generated files) and for integration, which stays with the main task.
 6. Fill `Depends on` with the tasks whose output this task consumes (`none` otherwise),
    derived only from the Technical Contract, the runtime flow and the layer boundaries,
    never from the PRD dependency graph. Dependencies must not form a cycle.
-7. Initialize every task and every row as `pending` with the note `none`.
-8. Do not add phases, waves, estimates or acceptance text. `Depends on` is the only
-   ordering; phases would be a second schedule, and acceptance text a second Contract.
+7. Fill `Parallel with` with the tasks that may run at the same time as this one: those
+   with no dependency path between them (neither depends on the other, directly or through
+   a chain), with disjoint file ownership and a different Builder (a Builder runs one task
+   at a time, and `Direct` tasks run one at a time in the main context, so tasks owned by
+   the same Builder are never listed as parallel). Write the IDs comma-separated, a range such
+   as `T1 a T9` when it covers consecutive tasks, or `none`. The relation is symmetric: if
+   `T2` lists `T4`, `T4` lists `T2`. It is derived from `Depends on`, never an independent
+   decision; a task never lists itself, a task it depends on or a task that depends on it.
+   Files or artifacts shared across tasks (lockfile, migrations, generated files) are owned
+   by one task; tasks that would edit the same path are not parallel.
+8. Initialize every task and every row as `pending` with the note `none`.
+9. Do not add phases, waves, estimates or acceptance text. `Depends on` is the only
+   ordering; `Parallel with` only restates what that ordering already allows. Phases would
+   be a second schedule, and acceptance text a second Contract.
 
 Repeating `Path` and `Change` from the Spec is a deliberate decision, not an oversight. A
 progress row needs a stable key that the checker can reconcile with the Spec and with Git. The
@@ -94,10 +109,11 @@ updated_at: YYYY-MM-DD
 
 ## Tasks
 
-| Task | Outcome | Builder | Depends on | Status | Notes |
-| --- | --- | --- | --- | --- | --- |
-| T1 | <cohesive outcome, one line> | builder_core | none | pending | none |
-| T2 | <cohesive outcome, one line> | builder_web | T1 | pending | none |
+| Task | Outcome | Builder | Depends on | Status | Notes | Parallel with |
+| --- | --- | --- | --- | --- | --- | --- |
+| T1 | <cohesive outcome, one line> | builder_core | none | pending | none | T3 |
+| T2 | <cohesive outcome, one line> | builder_web | T1 | pending | none | T3 |
+| T3 | <cohesive outcome, one line> | builder_server | none | pending | none | T1, T2 |
 
 ## Progress
 
@@ -114,7 +130,9 @@ updated_at: YYYY-MM-DD
 
 The first two cells of each row are fixed (`Path`, then `Change`); the checker reads the
 remaining cells by position: `Task`, `RF/CA`, `Status`, `Notes`. Task rows are also read by
-position: `Task`, `Outcome`, `Builder`, `Depends on`, `Status`, `Notes`.
+position: `Task`, `Outcome`, `Builder`, `Depends on`, `Status`, `Notes`. `Parallel with` is
+the last cell, after `Notes`, so the positional reads above stay unchanged; the checker
+ignores it, so the plan author keeps it consistent with `Depends on` by hand.
 
 A plan created before tasks existed declares `tasks: none` in its frontmatter and keeps the
 old row layout (`Path | Change | RF/CA | Status | Notes`). `tasks: none` in a new plan is a
@@ -155,7 +173,8 @@ When a Contract change increments the Spec revision, run this prompt again on th
 
 - drop rows for paths the new revision removed from the map;
 - add rows for new paths as `pending`, in an existing task or a new one;
-- drop tasks left without rows, and update `Depends on` accordingly;
+- drop tasks left without rows, and update `Depends on` and `Parallel with` accordingly
+  (recompute `Parallel with` for every task whose dependencies or file ownership changed);
 - update `Change` and `RF/CA` when the Spec changed them, and reopen to `in_progress` any
   `completed` row whose contracted change moved;
 - keep the status of unaffected rows;

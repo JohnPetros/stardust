@@ -323,11 +323,17 @@ evidências afetadas.
 `plan-spec` cria `plan.md` ao lado da Spec `open`, antes de `implement-spec`, e o reconcilia
 sempre que um amendment incrementa a revisão. O Plan tem duas tabelas:
 
-- `Tasks`, com `Task`, `Outcome`, `Builder`, `Depends on`, `Status` e `Notes`. Cada task
+- `Tasks`, com `Task`, `Outcome`, `Builder`, `Depends on`, `Status`, `Notes` e, como última
+  coluna, `Parallel with`. Cada task
   (`T1`, `T2`…) é um resultado coeso com ownership disjunto, ou seja, uma assignment de
   Builder: `Direct` (no contexto principal), `builder_<owner>` (irmão por ownership) ou
   `unassigned` enquanto `pending`. `Depends on` lista as tasks cuja saída ela consome,
-  derivadas do Technical Contract, do runtime flow e das fronteiras de camada, sem ciclos;
+  derivadas do Technical Contract, do runtime flow e das fronteiras de camada, sem ciclos.
+  `Parallel with` lista as tasks que podem rodar ao mesmo tempo: sem caminho de dependência
+  entre elas, com ownership de arquivos disjunto e Builders diferentes (um Builder executa uma
+  task por vez). Um Plan usa no máximo 3 Builders irmãos, uma lane por Builder; `Direct` fica
+  para pré-requisitos compartilhados e integração. A relação é simétrica e derivada de
+  `Depends on`; o checker não a valida, então o autor do Plan a mantém consistente;
 - `Progress`, com uma linha por linha do mapa canônico de paths da Spec, na mesma ordem, com
   `Path`, `Change`, `Task`, `RF/CA`, `Status` e `Notes`. Cada linha pertence a exatamente uma
   task.
@@ -340,7 +346,8 @@ mantém a linha `in_progress` com o `ACH-*` em `Notes`. O status da task acompan
 estão `completed`; se ele está comprovado é registrado apenas no Evaluation.
 
 O Plan é a única fonte do progresso de implementação e das assignments de Builder. Ele não
-possui Contract, fases, waves, estimativas nem evidência: `Depends on` é a única ordenação. Só
+possui Contract, fases, waves, estimativas nem evidência: `Depends on` é a única ordenação, e
+`Parallel with` apenas reafirma o que ela já permite. Só
 a task principal o edita; Builders e Reviewers reportam. A decisão foi tomada por pedido
 direto do mantenedor em 2026-11-22, sem Spec própria, e está registrada no PR
 [#671](https://github.com/JohnPetros/stardust/pull/671). Um Plan criado antes das tasks declara `tasks: none`
