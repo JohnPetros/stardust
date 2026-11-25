@@ -1,0 +1,10 @@
+export const MAX_CASES_PER_MILESTONE = 15
+export const CASE_TIMEOUT_MS = 300_000
+export const CASE_MAX_STEPS = 30
+export const PLANNING_TIMEOUT_MS = 300_000
+export const RUN_TIMEOUT_MS = 4_500_000
+export const MAX_SCREENSHOT_BYTES = 2_097_152
+export const MAX_TRACE_BYTES = 20_971_520
+export const MAX_RUN_ARTIFACT_BYTES = 104_857_600
+export const MAX_PRD_CHARS = 200_000
+export const MAX_TRUSTED_INSTRUCTIONS_CHARS = 100_000
