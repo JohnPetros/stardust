@@ -81,10 +81,21 @@ por clientes que alcancem o Server diretamente. Nenhuma chave Redis ou identidad
 
 **Crew (só Runtime):** `CREW_ENV=prod`, `CREW_HOST=0.0.0.0`, `CREW_PORT=4111`,
 `CREW_DATABASE_URL`, `ANTHROPIC_API_KEY`, `COMPOSIO_API_KEY`, `COMPOSIO_USER_ID`,
-`COMPOSIO_GITHUB_CONNECTED_ACCOUNT_ID` e `PR_REVIEWER_API_KEY`. Use PostgreSQL
+`COMPOSIO_GITHUB_CONNECTED_ACCOUNT_ID`, `PR_REVIEWER_API_KEY`, `E2E_TESTER_API_KEY`
+(obrigatória, o boot falha sem ela) e `CREW_E2E_EXPLORER_PASSWORD` (opcional no boot,
+com o mesmo valor do secret `SEED_EXPLORER_PASSWORD` do environment `staging`; sem
+ela, todo run do `e2e-tester` falha com `explorer_credentials_missing`). Use PostgreSQL
 persistente próprio com suporte a pgvector; não use o banco dos apps de produto.
 O proxy e o health check do Coolify devem apontar para a porta interna `4111`,
 com `GET /health`. Credenciais não são passadas ao build nem ao job de CD.
+
+A imagem do Crew executa o Chromium do `e2e-tester` com o sandbox ligado, o que exige um
+perfil seccomp customizado: `apps/crew/seccomp-chromium.json` (o perfil padrão do Docker
+com `clone`, `unshare` e user namespaces permitidos). Copie o arquivo para o host do
+Coolify e aplique-o ao container do Crew nas opções customizadas do Docker, com
+`--security-opt seccomp=<caminho no host>`. Sem o perfil, o sandbox não inicia e todo caso
+do `e2e-tester` falha com `browser_unavailable`; não use `--no-sandbox` nem
+`seccomp=unconfined` sem uma nova decisão registrada.
 
 > As variáveis `NEXT_PUBLIC_*` e `VITE_*` precisam estar marcadas como **Available at Buildtime** no Coolify, pois são embutidas no bundle durante o build.
 
@@ -137,27 +148,40 @@ com `GET /health`. Credenciais não são passadas ao build nem ao job de CD.
 | `web-app-staging-cd-coolify.yaml` | Push → `main` (paths web)    | Aciona webhook Coolify → notifica Discord                                                    |
 | `crew-pr-review.yaml`             | PR → `main` (`pull_request_target`) | Aguarda os CIs aplicáveis, chama o Crew implantado e publica resumo e apontamentos inline; executa somente código do base confiável |
 | `crew-app-production-cd.yaml`     | Push relevante em `main` ou execução manual em `main` | Solicita deploy no Coolify, aguarda a implantação do SHA esperado e exige `/health` com HTTP 200 e `status: ok` |
-| `hermes-e2e-testing.yaml`         | PR de `release/vX.Y.Z` → `production` | Verifica staging e valida os PRDs/milestones afetados com Playwright MCP             |
-| `create-release.yaml`             | Merge do PR de release       | Confirma o E2E do Hermes, cria a tag e publica a GitHub Release                              |
+| `crew-e2e-testing.yaml`           | PR de `release/vX.Y.Z` → `production` | Verifica staging e Crew e testa os `RP-*` afetados de cada milestone com o agente `e2e-tester` do Crew |
+| `create-release.yaml`             | Merge do PR de release       | Confirma o `Crew release E2E testing`, cria a tag e publica a GitHub Release                 |
 
 ### Workflows E2E do GitHub Actions
 
-O `hermes-e2e-testing.yaml` é executado para PRs de release de uma branch
-`release/vX.Y.Z` para `production`. O fluxo:
+O `crew-e2e-testing.yaml` (workflow `Crew release E2E testing`) é executado para
+PRs de release de uma branch `release/vX.Y.Z` para `production`. O fluxo:
 
-1. identifica os PRDs e milestones afetados pelo PR;
-2. verifica a disponibilidade da Web App de staging existente;
-3. inicia uma execução do perfil E2E do Hermes para cada milestone, em paralelo;
-4. usa Playwright MCP para validar o comportamento observável da aplicação;
-5. publica uma conclusão consolidada no PR.
+1. prova que o head da release pertence ao `main` e identifica os PRDs, milestones
+   e `RP-*` afetados pelo PR;
+2. verifica a disponibilidade da Web App de staging existente e do Crew;
+3. chama o agente `e2e-tester` do Crew para cada milestone, com no máximo duas
+   execuções simultâneas;
+4. o agente planeja os casos de teste a partir do PRD e os executa no staging com
+   Playwright MCP e Chromium dentro da imagem do Crew;
+5. publica uma conclusão consolidada no PR e os resultados e evidências como
+   artifacts do Actions.
 
 O workflow `create-release.yaml` verifica a execução E2E correspondente antes de
 criar a tag e publicar a GitHub Release. A publicação da release dispara o
 deploy da Web App de produção via workflow de CD.
 
-Os resultados textuais da validação são publicados no PR. Evidências binárias
-geradas pelo Hermes permanecem no ambiente local do agente quando a Runs API não
-oferece transferência para o GitHub Actions.
+Os resultados textuais da validação são publicados no PR. Screenshots de todos os
+casos e traces sanitizados dos casos `falhou` ficam em `crew.agent_run_artifacts`
+por 7 dias (exceção delimitada em `crew-app-rules.md`) e são baixados pelo caller
+e publicados como artifacts do Actions por 14 dias.
+
+Os scripts do caller (`scripts/prepare-crew-e2e-manifest.mjs`,
+`scripts/run-crew-e2e-tester.mjs` e `scripts/publish-crew-e2e-conclusion.mjs`) usam
+só Node.js, sem instalar dependências. Eles rodam do checkout do head da release,
+exceção registrada a "nunca executar código do PR", e somente depois do primeiro
+passo do job `prepare`, que exige que o head pertença ao `main` (comparação
+`main...head_sha` com status `identical` ou `behind`). O `AGENTS.md` das
+instruções confiáveis vem do SHA base de `production`; o PRD vem do head.
 
 ### Fluxo de release
 
@@ -169,9 +193,12 @@ de versão semântica.
 
 #### 1. Preparação do E2E
 
-O `hermes-e2e-testing.yaml` é acionado quando o PR é aberto, atualizado,
+O `crew-e2e-testing.yaml` é acionado quando o PR é aberto, atualizado,
 reaberto, marcado como pronto para revisão ou editado. O job `prepare`:
 
+- prova, no primeiro passo e antes de qualquer checkout ou script do head, que o
+  head pertence ao `main` e publica o output `ancestry=verified`; sem isso, nenhum
+  script do head roda e o gate da release rejeita o PR;
 - confirma a direção `release/vX.Y.Z` → `production` e valida a correspondência
   entre a branch e o título da release;
 - compara os SHAs de `production` e a release branch, associa cada commit a um
@@ -180,17 +207,22 @@ reaberto, marcado como pronto para revisão ou editado. O job `prepare`:
   classificação inequívoca por milestone ou `Não aplicável`;
 - compara a classificação derivada com `## PRDs afetados` e `## PRs sem PRD`
   do release PR, impedindo que a edição do corpo omita cobertura;
-- consulta os milestones no GitHub, limita a matriz a 10 PRDs e gera o
-  manifesto com PRs de origem, SHAs e classificações;
+- consulta os milestones no GitHub, limita a matriz a 10 PRDs, lê o PRD
+  do milestone no head e deriva os `RP-*` afetados: expande a seção
+  `## Requisitos afetados` de cada PR de origem (IDs únicos, listas com vírgula
+  ou "e", intervalos como `RP-01 a RP-03`, lidos antes do primeiro `—`; `JN-*` e
+  `RF-*` são ignorados) e mantém só os IDs que existem como cabeçalhos `RP-*` do
+  PRD; um PR do milestone sem nenhum `RP-*` restante falha o `prepare`;
+- verifica a saúde do staging e do Crew (`GET /health`);
 - publica o manifesto como artefato por 14 dias.
 
 Se todos os PRs incluídos estiverem explicitamente classificados como
 `Não aplicável`, a disponibilidade do staging ainda é validada, mas nenhuma
-sessão de navegador é iniciada.
+chamada ao Crew é feita.
 
 #### 2. Validação no staging existente
 
-O job `verify-staging` não aciona o Coolify nem exige os secrets de deploy. Ele
+A verificação do staging não aciona o Coolify nem exige os secrets de deploy. Ela
 aguarda o health check de `https://web-staging.stardust-app.com.br/` e usa a
 versão já disponível nesse ambiente. O release workflow registra o SHA do head
 como alvo da validação, mas não afirma que esse SHA foi implantado pelo próprio
@@ -200,36 +232,41 @@ O release E2E e o CD normal de staging compartilham o grupo de concorrência
 `stardust-web-staging`. Os workflows são serializados sem cancelamento para
 evitar que um deploy concorrente altere o ambiente durante a validação.
 
-Depois do health check, o job `e2e` cria uma execução por milestone em uma matriz
-com no máximo duas execuções simultâneas. Cada execução do perfil `e2e-tester`
-do Hermes:
+Depois do `prepare`, o job `e2e` cria uma execução por milestone em uma matriz
+com no máximo duas execuções simultâneas (`timeout-minutes: 90`). Cada execução do
+agente `e2e-tester`:
 
-1. recebe o milestone, seus issues e o SHA esperado, enquanto as instruções confiáveis são
-   carregadas de `AGENTS.md` no base SHA de `production`, não do release head;
-2. consulta somente os requisitos `REQ-*` explicitamente associados ao
-   milestone no contexto fornecido pelo workflow;
-3. usa somente Playwright MCP na Web App de staging com a sessão autenticada fornecida
-   pelo bootstrap;
-4. valida o fluxo observável completo e coleta screenshots, erros de console,
-   erros de página e falhas de rede;
-5. retorna um JSON em pt-BR com o resultado de cada requisito;
-6. recebe uma solicitação de cancelamento pela Runs API se o job terminar antes
-   de a execução chegar a um estado terminal.
+1. recebe o `AGENTS.md` do base SHA de `production` como instruções confiáveis, o
+   PRD do head (dado não confiável, até 200.000 caracteres) e o conjunto exato de
+   `RP-*` afetados; a chave de idempotência é
+   `<repo>:release:<pr>:<head_sha>:milestone:<n>:attempt:<run_attempt>`;
+2. planeja até 15 casos de teste que cobrem cada `RP-*` afetado ou o declaram
+   `não_aplicável` (requisitos exclusivos do Backoffice ou da conta Admin);
+3. executa os casos em sequência, cada um com um processo Playwright MCP e um
+   navegador isolado, até 5 minutos e 30 passos por caso, com uma allowlist de 17
+   ferramentas e navegação restrita à origem do staging; casos `explorer` recebem
+   uma sessão autenticada por login determinístico, sem que o modelo veja a senha;
+4. devolve veredito por caso e por requisito (`passou`, `não_aplicável`, `falhou`,
+   `bloqueado`), evidências, categoria de causa e sugestão de correção, em pt-BR;
+5. recebe uma solicitação de cancelamento (`POST /e2e-tester/v1/runs/:runId/stop`)
+   se o job terminar antes de a execução chegar a um estado terminal.
 
-O workflow aceita somente os estados `passou` e `não_aplicável`. Estados
-`falhou` ou `bloqueado`, resposta inválida, timeout ou falha do Hermes tornam o
-job malsucedido. A validação exige IDs únicos, evidência para requisitos
-exercitados e consistência entre os resultados individuais e o status geral.
-Cada resultado válido é publicado como artefato por 14 dias.
+O caller consulta o run a cada 10 segundos por até 80 minutos (o Crew encerra o
+run em 75), valida a saída contra o manifesto (schema, cobertura exata dos
+requisitos, `head_sha` e milestone) e baixa os artifacts. Qualquer falha gera um
+`result.json` `bloqueado` com o motivo. O job só termina com sucesso para os
+estados `passou` e `não_aplicável`.
 
 #### 3. Conclusão do E2E
 
-O job `conclusion` consolida os resultados da matriz em um comentário no PR,
-incluindo o SHA-alvo, o ambiente, o estado do health check, a quantidade de
-requisitos e o resumo por milestone. O comentário é atualizado em execuções repetidas usando
-um marcador estável, evitando duplicação. O conjunto de milestones recebido é
-comparado com o manifesto, e os resumos produzidos pelo agente são limitados e
-sanitizados antes da publicação.
+O job `conclusion` (`if: always()` condicionado à prova de ancestralidade)
+consolida os resultados da matriz em um comentário no PR com o marcador
+`<!-- crew-release-e2e-conclusion -->`, incluindo o SHA-alvo, o ambiente, a
+quantidade de requisitos e o resumo por milestone. O comentário é criado ou
+atualizado com o token do Actions (`pull-requests: write`), sem duplicação. Todo
+milestone do manifesto aparece; um resultado ausente ou inválido aparece como
+`bloqueado`. Os resumos são limitados a 500 caracteres e sanitizados antes da
+publicação, e o job falha se algum milestone não for `passou` ou `não_aplicável`.
 
 #### 4. Merge e criação da release
 
@@ -242,7 +279,7 @@ e tem `production` como destino. Ele então:
 2. valida novamente o título `Release vX.Y.Z`;
 3. compara as árvores Git do SHA alvo da validação E2E e do commit incorporado
    em `production`, bloqueando a release se forem diferentes;
-4. procura a execução mais recente de `Hermes release E2E testing` para o SHA e
+4. procura a execução mais recente de `Crew release E2E testing` para o SHA e
    PR exatos e exige status `completed` com conclusão `success`;
 5. cria ou valida uma tag anotada `vX.Y.Z` apontando para o commit de merge;
 6. cria ou valida a GitHub Release correspondente, usando o corpo do PR como
@@ -272,12 +309,13 @@ workflows do GitHub Actions e pelo painel do Coolify.
 | `DATABASE_URL` (environment `staging`) | Conexão do projeto Supabase de staging (`rveubqzvfbqbcpmuevnm`) usada por migrations e seed |
 | `S3_ACCOUNT_ID`, `S3_BUCKET_NAME`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` (environment `staging`) | Credenciais e bucket do R2 de staging, usados só por `scripts/seed-staging-assets.mjs` |
 | `SEED_EXPLORER_PASSWORD`, `SEED_ADMIN_PASSWORD` (environment `staging`) | Senhas das duas contas de demonstração do seed de staging |
-| `HERMES_API_URL`                | Endpoint da Runs API do Hermes                                     |
-| `HERMES_E2E_TESTER_API_KEY`     | Autenticação do perfil `e2e-tester` do Hermes                      |
 | `CREW_API_URL`                | URL base HTTPS do serviço Crew implantado, sem o path do reviewer |
 | `PR_REVIEWER_API_KEY`          | Autenticação do `pr-reviewer` no serviço Crew                     |
-| `HERMES_GITHUB_APP_ID`          | ID da GitHub App usada para publicar a conclusão do E2E            |
-| `HERMES_GITHUB_APP_PRIVATE_KEY` | Chave privada da GitHub App usada para publicar a conclusão do E2E |
+| `E2E_TESTER_API_KEY`           | Autenticação do `e2e-tester` no serviço Crew (mesmo valor configurado no Coolify) |
+
+No Coolify, o runtime do Crew também recebe `E2E_TESTER_API_KEY` e
+`CREW_E2E_EXPLORER_PASSWORD` (mesmo valor do secret `SEED_EXPLORER_PASSWORD` do
+environment `staging`). Os secrets do E2E anterior (URL da API, chave do perfil e credenciais da GitHub App de publicação) foram removidos do GitHub.
 
 ### GitHub Variables do Server de staging
 
@@ -321,15 +359,27 @@ Multi-stage: `builder` (turbo prune) → `installer` (pnpm install + Vite build)
 
 ### Dockerfile.crew
 
-Multi-stage em Node 24 Alpine: instala as dependências pelos manifests dos
-workspaces, compila somente Crew e copia o output do Mastra e as migrations
-geradas para o runtime não-root. A imagem usa `CREW_ENV=prod`,
-`CREW_HOST=0.0.0.0`, porta `4111` e health check local em `/health`.
+Multi-stage em Node 24 Debian bookworm-slim (a mesma libc nos estágios `build` e
+`runner`, necessária para `.mastra/output/node_modules`): instala as dependências
+pelos manifests dos workspaces, compila somente Crew e copia o output do Mastra e
+as migrations geradas para o runtime não-root (usuário `node`). O `runner` define
+`PLAYWRIGHT_BROWSERS_PATH=/ms-playwright` e instala o Chromium da revisão fixada
+do `playwright-core` (`node ./node_modules/playwright-core/cli.js install
+--with-deps chromium`) antes de `USER node`; o Chromium roda com sandbox ligado.
+O `@playwright/mcp/cli.js` é resolvido pelo diretório do `package.json` do pacote,
+porque o campo `exports` do pacote não expõe esse subpath. A imagem usa
+`CREW_ENV=prod`, `CREW_HOST=0.0.0.0`, porta `4111` e health check local em `/health`.
 As migrations do Crew são aplicadas no startup, conforme a exceção documentada
 em `crew-app-rules.md`; o CD não executa migrations ou resets do Server.
 O workflow de deploy é serializado, respeita o ambiente `production` e falha
 se o commit implantado divergir do SHA solicitado ou se o banco não estiver
 saudável. Configuração e recuperação: `apps/crew/README.md`.
+
+Dependências do Crew para o `e2e-tester`, registradas como adições à stack aprovada
+(todas com versão exata): `@mastra/mcp` (cliente MCP stdio), `@playwright/mcp`
+(servidor Playwright MCP), `playwright-core` (login determinístico e Chromium
+fixado, na versão exata de que `@playwright/mcp` depende) e `fflate` (zip do
+trace sanitizado).
 
 ---
 

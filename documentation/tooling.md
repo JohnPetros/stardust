@@ -186,7 +186,10 @@ ficam fora desse pareamento; o resultado JSON lista esses caminhos em
 ou no diretório `tests/` da própria camada: objetos de domínio
 (`domain/entities|structures|aggregates`), use-cases, controllers REST,
 jobs, hooks, widgets/views, páginas/rotas Web, rotas Server, RPC actions e AI
-tools. Testes colocalizados de views e hooks de `contexts`
+tools. No Crew, os locais permitidos são `src/{middlewares,controllers,utils,mastra/workflows}/tests/`
+e, por agente, `controllers|browser|evals/fakers|evals/helpers|tests` (por exemplo
+`src/mastra/agents/<agente>/browser/tests/`); testes em outros diretórios do Crew, como
+`schemas/tests/`, são rejeitados. Testes colocalizados de views e hooks de `contexts`
 (`ui/**/contexts/**/tests`) também são locais permitidos; testes dedicados de
 constantes, providers e fixtures continuam rejeitados. Um teste fora desses
 locais aparece em `forbiddenTestPaths` e falha o CI.
@@ -617,8 +620,8 @@ revisão do Crew aguarda até 45 minutos pelos checks aplicáveis antes de inici
 a revisão.
 
 `check:dead-code` não faz parte dos sensores oficiais. Playwright MCP pode
-inspecionar fluxos reais e o Hermes pode executar validações E2E de release, mas
-nenhum dos dois substitui `test:integration` automatizado quando ele for
+inspecionar fluxos reais e o agente `e2e-tester` do Crew executa as validações E2E de
+release, mas nenhum dos dois substitui `test:integration` automatizado quando ele for
 aplicável. Os workflows E2E do GitHub Actions estão descritos em
 `documentation/infrastructure.md`.
 
@@ -654,7 +657,7 @@ integrações precisam de Docker; evals fazem chamadas pagas à Anthropic e ao
 Composio. Node 24.11+ é recomendado para o toolchain de build. O CI próprio
 valida o workspace e a imagem sem segredos de inferência.
 
-`Crew PR review` substitui `Hermes code review`. O workflow usa
+`Crew PR review` usa
 `pull_request_target`, executa `scripts/run-crew-pr-review.mjs` do base confiável
 sem instalar dependências nem executar código do PR, aguarda somente os CIs
 aplicáveis (incluindo Crew quando disparado) e publica resumo e comentários
@@ -668,6 +671,26 @@ aplicáveis continuam sendo avaliados pelo PR inteiro. Revisões parciais ou blo
 o check. Uma falha inesperada registra só um resumo seguro (classe do erro, código, comando,
 status de saída e HTTP, endpoint do repositório), nunca mensagens, saídas de subprocesso nem
 segredos. Como o script roda do `main`, uma correção nele só vale para os PRs seguintes. Testes determinísticos: `node --test scripts/tests/run-crew-pr-review.test.mjs`.
+
+O agente `e2e-tester` do Crew executa o E2E de release no staging. Localmente, o
+Chromium fixado pelo `playwright-core` é instalado com
+`pnpm --filter @stardust/crew exec playwright-core install chromium`; o
+`@playwright/mcp/cli.js` é resolvido pelo diretório do `package.json` do pacote
+(o `exports` do pacote não expõe esse subpath). Além das variáveis do revisor, o
+`.env.local` raiz precisa de `E2E_TESTER_API_KEY` (obrigatória no boot) e
+`CREW_E2E_EXPLORER_PASSWORD` (opcional no boot; mesmo valor do secret
+`SEED_EXPLORER_PASSWORD` do staging; sem ela os runs falham com
+`explorer_credentials_missing`). A eval ao vivo roda os quatro casos contra o
+staging com chamadas pagas à Anthropic, nunca no CI:
+`pnpm --filter @stardust/crew run eval -- src/mastra/agents/e2e-tester/tests/e2e-tester.test.ts`.
+O workflow `Crew release E2E testing` usa os secrets `CREW_API_URL` e
+`E2E_TESTER_API_KEY`; os scripts do caller têm testes determinísticos com GitHub e
+Crew falsos: `node --test scripts/tests/prepare-crew-e2e-manifest.test.mjs
+scripts/tests/run-crew-e2e-tester.test.mjs scripts/tests/publish-crew-e2e-conclusion.test.mjs`.
+Limitação conhecida: só `browser_navigate` é restrito à origem do staging; cliques,
+redirecionamentos e abas podem sair dela (os cookies são escopados por origem), e a
+mitigação é a allowlist de ferramentas e o tratamento do conteúdo das páginas como dado
+não confiável. O fluxo está descrito em `documentation/infrastructure.md`.
 
 `Crew app CD` usa `.github/workflows/crew-app-production-cd.yaml` e
 `scripts/deploy-crew.mjs` para deploys no Coolify após pushes relevantes em
