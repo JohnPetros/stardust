@@ -10,6 +10,7 @@ import { Hono } from 'hono'
 import { App } from '@/app'
 import { CrewDatabase, resolveMigrationsFolder } from '@/database/drizzle'
 import { AgentRunsModel } from '@/database/models/agent-runs-model'
+import { DrizzleAgentRunArtifactsRepository } from '@/database/repositories/agent-run-artifacts-repository'
 import { DrizzleAgentRunsRepository } from '@/database/repositories/agent-runs-repository'
 import { env } from '@/env'
 import { PrReviewerCreateRunController } from '@/mastra/agents/pr-reviewer/controllers/pr-reviewer-create-run-controller'
@@ -73,6 +74,9 @@ export class PrReviewerRestFixture {
 
     const app = new App({
       agentRunsRepository: new DrizzleAgentRunsRepository(crewDatabase.drizzle),
+      agentRunArtifactsRepository: new DrizzleAgentRunArtifactsRepository(
+        crewDatabase.drizzle,
+      ),
       logger: { info: () => {}, warn: () => {}, error: () => {} },
       runWorkflow: async (workflowId, inputData) => {
         const run = await mastra?.getWorkflowById(workflowId).createRun()

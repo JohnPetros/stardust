@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
+import { env } from '@/env'
 import { PrReviewerRestFixture } from '@/mastra/agents/pr-reviewer/controllers/tests/pr-reviewer-rest-fixture'
 
 describe('PrReviewerCreateRunController', () => {
@@ -21,6 +22,21 @@ describe('PrReviewerCreateRunController', () => {
     const { status, body } = await fixture.request(
       '/pr-reviewer/v1/runs',
       { method: 'POST', body: '{}' },
+      { authorized: false },
+    )
+
+    expect(status).toBe(401)
+    expect(body).toEqual({ error: { code: 'unauthorized' } })
+  })
+
+  it('rejects the API key of another agent', async () => {
+    const { status, body } = await fixture.request(
+      '/pr-reviewer/v1/runs',
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${env.E2E_TESTER_API_KEY}` },
+        body: '{}',
+      },
       { authorized: false },
     )
 

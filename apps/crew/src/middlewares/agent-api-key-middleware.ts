@@ -4,13 +4,14 @@ import type { MiddlewareHandler } from '@mastra/core/server'
 
 import { env } from '@/env'
 
-type ApiKeyAgent = 'pr-reviewer'
+type ApiKeyAgent = 'pr-reviewer' | 'e2e-tester'
 
 const BEARER_PREFIX = 'Bearer '
 
 export class AgentApiKeyMiddleware {
   private readonly apiKeys: Record<ApiKeyAgent, string> = {
     'pr-reviewer': env.PR_REVIEWER_API_KEY,
+    'e2e-tester': env.E2E_TESTER_API_KEY,
   }
 
   constructor(private readonly agent: ApiKeyAgent) {}
