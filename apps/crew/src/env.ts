@@ -9,6 +9,8 @@ export const envSchema = z.object({
   ANTHROPIC_API_KEY: z.string().min(1),
   COMPOSIO_API_KEY: z.string().min(1),
   PR_REVIEWER_API_KEY: z.string().min(32),
+  E2E_TESTER_API_KEY: z.string().min(32),
+  CREW_E2E_EXPLORER_PASSWORD: z.string().min(12).optional(),
   COMPOSIO_USER_ID: z.string().min(1),
   COMPOSIO_GITHUB_CONNECTED_ACCOUNT_ID: z.string().min(1),
 })

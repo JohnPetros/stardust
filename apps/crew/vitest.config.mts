@@ -22,6 +22,8 @@ export default defineConfig({
       ANTHROPIC_API_KEY: 'test-anthropic-key',
       COMPOSIO_API_KEY: 'test-composio-key',
       PR_REVIEWER_API_KEY: 'test-pr-reviewer-key-with-at-least-32-chars',
+      E2E_TESTER_API_KEY: 'test-e2e-tester-key-with-at-least-32-chars',
+      CREW_E2E_EXPLORER_PASSWORD: 'test-explorer-password',
       COMPOSIO_USER_ID: 'test-composio-user',
       COMPOSIO_GITHUB_CONNECTED_ACCOUNT_ID: 'test-connected-account',
     },
