@@ -3,7 +3,7 @@ title: Agente e2e-tester no Crew em substituição ao E2E de release do Hermes �
 spec: ./spec.md
 spec_revision: 9
 evaluation: ./evaluation.md
-status: in_progress
+status: completed
 updated_at: 2026-12-01
 ---
 

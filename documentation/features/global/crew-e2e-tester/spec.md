@@ -1,6 +1,6 @@
 ---
 title: Agente e2e-tester no Crew em substituição ao E2E de release do Hermes
-status: in_progress
+status: completed
 revision: 9
 source:
   - type: issue

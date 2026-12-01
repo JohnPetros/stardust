@@ -3,7 +3,7 @@ title: Agente e2e-tester no Crew — evaluation
 spec: ./spec.md
 plan: ./plan.md
 spec_revision: 9
-status: ready
+status: completed
 base_commit: 8e42b51aff962518e530c98cc295a545fea173ac
 evaluated_commit: e248a26a35e21e5cf9caa9add073acf364868a8a
 last_updated_at: 2026-12-01
@@ -158,6 +158,7 @@ CA-24 e CA-25 foram retirados na Spec revisão 6 (Q18); EV-11 permanece como his
 - ACH-43 (baixo, resolved) — N4: citações, linha de AV-05 e Handoff desatualizados (EV-35).
 - ACH-44 (baixo, resolved) — o parágrafo de lanes do Plan contradizia os Builders das tasks retomadas como Direct; corrigido (EV-41).
 - ACH-45 (baixo, accepted_non_blocking) — review do Crew no PR (`e79b59166`, nove apontamentos, 2 P2 e 7 P3), conferidos por leitura do código e dos documentos, sem alteração: três improcedentes (a exceção para executar scripts do head está em `crew-app-rules.md`; o limite de artifacts por caso e por run existe no workflow; a leitura com `data` serve só à rota de download), um já atendido (variáveis documentadas e presentes no Coolify, EV-37), três decisões ou limites registrados (seccomp, DT-14; iframes fora da guarda; `test:browser` fora do CI) e dois válidos de baixo impacto não alterados: purge sem lote e `cancelled` aceito de um workflow, que nenhum workflow lança e cuja regra a Spec contrata (decisão do usuário em 2026-12-01 de não emendar).
+- ACH-46 (baixo, accepted_non_blocking) — review do Crew no PR (`b7cf62b24`, P3): nenhum teste exercita o caminho em que `signal.throwIfAborted()`, depois de `openBrowser`, lança, alcançável só se o abort chegar entre o fim da inicialização e a criação da sessão. Lacuna aceita por decisão do usuário (2026-12-01): um teste dependeria da ordem interna das microtasks e não foi escrito; os testes de abort cobrem a listagem de ferramentas e a sonda. Conversa respondida e resolvida no PR.
 
 ## Preventive analysis of findings
 
@@ -180,9 +181,10 @@ CA-24 e CA-25 foram retirados na Spec revisão 6 (Q18); EV-11 permanece como his
 | ACH-44 | nota de ownership não atualizada com as retomadas | parágrafo corrigido; sem Rule nova | completed |
 | ACH-41 (reaberto) | limite aceito que um revisor externo tratou como defeito; os testes não cobriam o abort durante a inicialização | testes com listagem e sonda pendentes; sem Rule nova | completed |
 | ACH-45 | apontamentos sem o contexto completo das Rules, da Spec e dos chamadores, ou sobre limites já decididos | resposta registrada em cada conversa do PR; sem Rule nova | completed |
-| ACH-30 | pré-condição operacional da renomeação não contratada | secret criado (EV-32); informar no PR o nível divergente e o CD de staging; sem Rule nova | pending |
+| ACH-46 | defesa nova sem teste do caminho de exceção | lacuna aceita e registrada no PR; sem Rule nova | completed |
+| ACH-30 | pré-condição operacional da renomeação não contratada | secret criado (EV-32); informar no PR o nível divergente e o CD de staging; sem Rule nova | completed |
 | ACH-31 | renomeação do seed fora do mapa | commit próprio `57255cdc2`; sem Rule nova | completed |
-| ACH-32 | Spec de outra entrega ainda declara o nome antigo | informar na descrição do PR para reconciliação pelo usuário; sem Rule nova | pending |
+| ACH-32 | Spec de outra entrega ainda declara o nome antigo | informar na descrição do PR para reconciliação pelo usuário; sem Rule nova | completed |
 | ACH-06, ACH-17, ACH-18 | registro e redação de verificações | corrigidos; sem Rule nova | completed |
 | ACH-08, ACH-09 | borda do plano vazio e scorers permissivos | corrigidos, ACH-08 com teste; sem Rule nova | completed |
 | ACH-10 | gate de saúde consulta só a raiz da Web | risco aceito em R-09; sem Rule nova | not applicable |
@@ -226,13 +228,13 @@ CA-24 e CA-25 foram retirados na Spec revisão 6 (Q18); EV-11 permanece como his
 
 ## Handoff
 
-- Spec revision and branch/candidate: `9` `in_progress`, `chore/crew-e2e-tester`, base `8e42b51af`, candidato `e248a26a3` (inclui `origin/main` `c5bdc8a03`)
+- Spec revision and branch/candidate: `9` `completed`, `chore/crew-e2e-tester`, base `8e42b51af`, candidato `e248a26a3` (inclui `origin/main` `c5bdc8a03`)
 - Criteria verified / unverified: todos os critérios ativos verificados; MV-02 passou; MV-04 após o merge; o que a Spec deixa sem prova está em R-09
-- Interrupted or uncommitted paths and their ownership: nenhum além destes artefatos SDD, commitados para a publicação; o `apps/crew/.env.local` do usuário ainda usa o nome antigo da senha do Explorer e não foi editado
+- Interrupted or uncommitted paths and their ownership: nenhum além destes artefatos SDD; o `apps/crew/.env.local` do usuário ainda usa o nome antigo da senha do Explorer e não foi editado
 - Latest reusable results and stale evidence: EV-46 a EV-48 no candidato atual; AV-02 e AV-10 anteriores substituídos pela mudança na sessão do navegador; AV-05 (EV-44) retida: `Dockerfile.crew`, dependências, argumentos e caminhos de launch inalterados, e `build:crew` repetido; AV-06 (EV-43) retida: o merge e a correção não tocam o workflow nem o gate; verificações do Server (EV-43) retidas, sem mudança no Server; EV-18 e EV-34 substituídos para AV-04 e AV-05; EV-17 (AV-09) retida; EV-02 a EV-04, EV-07 a EV-10 e EV-13 a EV-16 substituídos; EV-11 é histórico de verificação retirada
 - Processes/ports started by the task and cleanup: `crew-db` do compose parado; contêiner e imagem de smoke removidos; contêineres de teste encerrados pelo Testcontainers
-- Specific blockers: nenhum para publicar; a conclusão publicada depende do CI e das conversas de review do PR
-- Next action: enviar a correção, responder e resolver as conversas do PR e acompanhar o CI; MV-04 após o merge
+- Specific blockers: nenhum
+- Next action: MV-04 após o merge
 
 ## Evidence log
 
@@ -287,5 +289,8 @@ CA-24 e CA-25 foram retirados na Spec revisão 6 (Q18); EV-11 permanece como his
 
 ## Conclusion
 
-- State: `ready`
-- Next action: CI e conversas de review do PR; MV-04 após o merge
+- State: `completed`
+- Publication: branch `chore/crew-e2e-tester`, PR https://github.com/JohnPetros/stardust/pull/682; correção do feedback em `e248a26a3`, registro em `b7cf62b24`. As conversas de review do PR foram respondidas e resolvidas; o resultado do CI fica no PR.
+- Delivery disposition por requisito de PRD: not applicable — entrega exclusivamente técnica, sem PRD.
+- Não autorizados nem executados: merge no `main` e deploy.
+- Next action: MV-04 após o merge (acompanhamento não bloqueante); limitações em R-09 e na descrição do PR.
