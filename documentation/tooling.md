@@ -902,8 +902,7 @@ completa do bot, limitada ao que pertence ao PR (sem o que veio de merges de
 aplicáveis continuam sendo avaliados pelo PR inteiro. Revisões parciais ou bloqueadas falham
 o check. Uma falha inesperada registra só um resumo seguro (classe do erro, código, comando,
 status de saída e HTTP, endpoint do repositório), nunca mensagens, saídas de subprocesso nem
-segredos. Quando a execução do Crew falha ou expira, o log traz o `run_id` e, se houver, o
-`error_code`, que identificam a execução nos logs e no banco do Crew. Como o script roda do `main`, uma correção nele só vale para os PRs seguintes. Testes determinísticos: `node --test scripts/tests/run-crew-pr-review.test.mjs scripts/tests/format-crew-pr-review.test.mjs`.
+segredos. Como o script roda do `main`, uma correção nele só vale para os PRs seguintes. Testes determinísticos: `node --test scripts/tests/run-crew-pr-review.test.mjs scripts/tests/format-crew-pr-review.test.mjs`.
 
 `Crew app CD` usa `.github/workflows/crew-app-production-cd.yaml` e
 `scripts/deploy-crew.mjs` para deploys no Coolify após pushes relevantes em
