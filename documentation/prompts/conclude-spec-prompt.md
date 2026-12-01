@@ -240,8 +240,8 @@ For an explicitly authorized publication:
 2. Invoke `commit` to create the delivery's intentional commits, respecting its
    staging, grouping, message and path gates.
 3. Invoke `open-pr` to publish or update a single delivery PR, reusing the prepared
-   commits and the valid verification evidence, request the Codex Review and
-   track the CI of the newly created HEAD.
+   commits and the valid verification evidence, and track the CI of the newly
+   created HEAD.
 4. Verify base, head SHA, title/body traceability and the publication state;
    record the branch, commit hashes and the PR URL.
 
