@@ -22,6 +22,7 @@ import {
   MAX_TRACE_BYTES,
   PLANNING_TIMEOUT_MS,
   RUN_TIMEOUT_MS,
+  TRACE_STOP_TIMEOUT_MS,
 } from '@/mastra/agents/e2e-tester/constants/e2e-tester-limits'
 import { STRUCTURING_MODELS as DEFAULT_STRUCTURING_MODELS } from '@/mastra/agents/e2e-tester/constants/e2e-tester-models'
 import {
@@ -81,17 +82,20 @@ export type BrowserSessionPort = Pick<
   'tools' | 'startTracing' | 'stopTracing' | 'collectScreenshots' | 'close'
 >
 
+type BrowserSessionStarter = (options: {
+  caseDirectory: string
+  storageStatePath?: string
+  signal: AbortSignal
+}) => Promise<BrowserSessionPort>
+
 export type E2eTestWorkflowDependencies = {
   agentRunArtifactsRepository: AgentRunArtifactsRepository
-  startBrowserSession?: (options: {
-    caseDirectory: string
-    storageStatePath?: string
-    signal: AbortSignal
-  }) => Promise<BrowserSessionPort>
+  startBrowserSession?: BrowserSessionStarter
   explorerLogin?: Pick<ExplorerLogin, 'login'>
   traceSanitizer?: Pick<TraceSanitizer, 'sanitize'>
   now?: () => number
   caseTimeoutMs?: number
+  traceStopTimeoutMs?: number
 }
 
 const artifactReferenceSchema = z.object({
@@ -149,6 +153,7 @@ export class E2eTestWorkflow {
   private readonly traceSanitizer: Pick<TraceSanitizer, 'sanitize'>
   private readonly now: () => number
   private readonly caseTimeoutMs: number
+  private readonly traceStopTimeoutMs: number
 
   constructor(dependencies: E2eTestWorkflowDependencies) {
     this.agentRunArtifactsRepository = dependencies.agentRunArtifactsRepository
@@ -158,6 +163,7 @@ export class E2eTestWorkflow {
     this.traceSanitizer = dependencies.traceSanitizer ?? new TraceSanitizer()
     this.now = dependencies.now ?? Date.now
     this.caseTimeoutMs = dependencies.caseTimeoutMs ?? CASE_TIMEOUT_MS
+    this.traceStopTimeoutMs = dependencies.traceStopTimeoutMs ?? TRACE_STOP_TIMEOUT_MS
   }
 
   create() {
@@ -443,6 +449,7 @@ export class E2eTestWorkflow {
           run.secrets.push(...login.secretValues)
         } catch (error) {
           if (runSignal.aborted) throw runSignal.reason ?? error
+          if (this.isLaunchFailure(error)) return this.blockUnstarted(run, error)
 
           return {
             outcome: this.blockedOutcome(
@@ -456,23 +463,14 @@ export class E2eTestWorkflow {
       }
 
       try {
-        session = await this.startBrowserSession({
-          caseDirectory,
-          storageStatePath,
-          signal: caseSignal,
-        })
+        session = await this.openSession(
+          { caseDirectory, storageStatePath, signal: caseSignal },
+          runSignal,
+        )
       } catch (error) {
         if (runSignal.aborted) throw runSignal.reason ?? error
-        if (run.isFirstSession) throw this.toBrowserUnavailable(error)
 
-        return {
-          outcome: this.blockedOutcome(
-            testCase,
-            'O navegador de teste não iniciou para este caso.',
-            'Reexecute o caso; verifique o ambiente de execução do Crew.',
-          ),
-          startedSession: false,
-        }
+        return this.blockUnstarted(run, error)
       }
 
       return {
@@ -482,6 +480,50 @@ export class E2eTestWorkflow {
     } finally {
       await session?.close().catch(() => undefined)
       await rm(caseDirectory, { recursive: true, force: true })
+    }
+  }
+
+  // The case limit aborts the session signal only during startup, where the session reads it
+  // on entry and on failure. A started session follows the run signal, so a case that
+  // exceeds its limit keeps its evidence until it is stored and the case closes.
+  private async openSession(
+    options: Parameters<BrowserSessionStarter>[0],
+    runSignal: AbortSignal,
+  ): Promise<BrowserSessionPort> {
+    const startup = new AbortController()
+    const abortStartup = () => startup.abort(options.signal.reason)
+
+    options.signal.throwIfAborted()
+    options.signal.addEventListener('abort', abortStartup, { once: true })
+
+    try {
+      return await this.startBrowserSession({
+        ...options,
+        signal: AbortSignal.any([runSignal, startup.signal]),
+      })
+    } finally {
+      options.signal.removeEventListener('abort', abortStartup)
+    }
+  }
+
+  private isLaunchFailure(error: unknown): boolean {
+    return error instanceof AppError && error.details?.isBrowserUnavailable === true
+  }
+
+  // Before any session exists, a browser that does not start fails the whole run.
+  private blockUnstarted(
+    run: CaseRun,
+    error: unknown,
+  ): { outcome: Outcome; startedSession: boolean } {
+    if (run.isFirstSession) throw this.toBrowserUnavailable(error)
+
+    return {
+      outcome: this.blockedOutcome(
+        run.testCase,
+        'O navegador de teste não iniciou para este caso.',
+        'Reexecute o caso; verifique o ambiente de execução do Crew.',
+      ),
+      startedSession: false,
     }
   }
 
@@ -530,7 +572,11 @@ export class E2eTestWorkflow {
     }
 
     if (isTracing) {
-      traceDirectory = await session.stopTracing().catch(() => {
+      // A browser that stopped answering must not consume the margin of the run.
+      traceDirectory = await Promise.race([
+        session.stopTracing(),
+        this.rejectOnAbort(AbortSignal.timeout(this.traceStopTimeoutMs)),
+      ]).catch(() => {
         limitations.push(`${testCase.id}: não foi possível finalizar o trace.`)
 
         return undefined

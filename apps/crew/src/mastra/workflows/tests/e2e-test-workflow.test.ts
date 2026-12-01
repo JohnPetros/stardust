@@ -130,6 +130,7 @@ class InMemoryArtifacts implements AgentRunArtifactsRepository {
 type FakeSessionOptions = {
   screenshots?: string[]
   onTool?: () => Promise<void>
+  onStopTracing?: () => Promise<void>
 }
 
 class FakeSession implements BrowserSessionPort {
@@ -164,12 +165,16 @@ class FakeSession implements BrowserSessionPort {
     this.tracingStarted++
   }
 
+  // As the real session, an aborted one has already removed its evidence.
   async stopTracing() {
+    this.signal.throwIfAborted()
+    await this.options.onStopTracing?.()
+
     return '/traces'
   }
 
   async collectScreenshots() {
-    return this.options.screenshots ?? []
+    return this.signal.aborted ? [] : (this.options.screenshots ?? [])
   }
 
   async close() {
@@ -186,10 +191,12 @@ type Scenario = {
   screenshots?: string[][]
   password?: string | undefined
   login?: () => Promise<{ storageStatePath: string; secretValues: string[] }>
-  startSession?: (index: number) => Promise<void>
-  sanitize?: (index: number) => ReturnType<TraceSanitizerPort['sanitize']>
+  startSession?: (index: number, signal: AbortSignal) => Promise<void>
+  sanitize?: () => ReturnType<TraceSanitizerPort['sanitize']>
   onTool?: () => Promise<void>
+  onStopTracing?: () => Promise<void>
   caseTimeoutMs?: number
+  traceStopTimeoutMs?: number
   now?: () => number
 }
 
@@ -237,8 +244,8 @@ describe('E2eTestWorkflow', () => {
         (async () => ({ storageStatePath: '/state.json', secretValues: [] as string[] })),
     )
     const sanitize = vi.fn(
-      async (_input: unknown, ...rest: unknown[]) =>
-        scenario.sanitize?.(rest.length) ?? {
+      async (_input: unknown) =>
+        scenario.sanitize?.() ?? {
           status: 'sanitized' as const,
           zip: Buffer.from('zip'),
         },
@@ -252,10 +259,11 @@ describe('E2eTestWorkflow', () => {
       }) => {
         const index = sessionStarts++
 
-        await scenario.startSession?.(index)
+        await scenario.startSession?.(index, options.signal)
         const session = new FakeSession(options.caseDirectory, options.signal, {
           screenshots: scenario.screenshots?.[index],
           onTool: scenario.onTool,
+          onStopTracing: scenario.onStopTracing,
         })
 
         sessions.push(session)
@@ -270,6 +278,7 @@ describe('E2eTestWorkflow', () => {
       traceSanitizer: { sanitize } as never,
       now: scenario.now,
       caseTimeoutMs: scenario.caseTimeoutMs,
+      traceStopTimeoutMs: scenario.traceStopTimeoutMs,
     }).create()
     const mastra = new Mastra({
       agents: {
@@ -409,6 +418,19 @@ describe('E2eTestWorkflow', () => {
       expect(startBrowserSession).not.toHaveBeenCalled()
     })
 
+    it('accepts a plan with 15 cases', async () => {
+      const { output, startBrowserSession } = await runOk({
+        requirements: ['RP-01'],
+        cases: Array.from({ length: 15 }, (_, index) =>
+          fakeCase(index + 1, { requirements: ['RP-01'] }),
+        ),
+        results: Array.from({ length: 15 }, () => RESULTS.passou),
+      })
+
+      expect(output.cases).toHaveLength(15)
+      expect(startBrowserSession).toHaveBeenCalledTimes(15)
+    })
+
     it('accepts a valid plan with a not applicable requirement', async () => {
       const { output } = await runOk({
         requirements: ['RP-01', 'RP-02'],
@@ -507,6 +529,63 @@ describe('E2eTestWorkflow', () => {
       expect(output.cases.map((item) => item.status)).toEqual(['passou', 'bloqueado'])
     })
 
+    function launchFailure() {
+      return new AppError('x', 'x', {
+        code: 'explorer_login_failed',
+        isBrowserUnavailable: true,
+      })
+    }
+
+    it('fails the run with browser_unavailable when the login browser does not launch', async () => {
+      const harness = build({
+        requirements: ['RP-01', 'RP-02'],
+        cases: [fakeCase(1, { auth: 'explorer' }), fakeCase(2, { auth: 'explorer' })],
+        results: [RESULTS.passou],
+        login: async () => {
+          throw launchFailure()
+        },
+      })
+
+      const { result } = await harness.start()
+
+      expect(result.status).toBe('failed')
+      expect(failureCode(result)).toBe('browser_unavailable')
+      expect(harness.login).toHaveBeenCalledTimes(1)
+      expect(harness.startBrowserSession).not.toHaveBeenCalled()
+    })
+
+    it('blocks only the case when the login browser fails after a session started', async () => {
+      const { output } = await runOk({
+        requirements: ['RP-01', 'RP-02'],
+        cases: [fakeCase(1), fakeCase(2, { auth: 'explorer' })],
+        results: [RESULTS.passou],
+        login: async () => {
+          throw launchFailure()
+        },
+      })
+
+      expect(output.cases.map((item) => item.status)).toEqual(['passou', 'bloqueado'])
+      expect(output.cases[1].summary).toContain('navegador de teste não iniciou')
+    })
+
+    it('aborts the startup signal when the case time limit expires', async () => {
+      const harness = build({
+        requirements: ['RP-01'],
+        cases: [fakeCase(1)],
+        results: [RESULTS.passou],
+        caseTimeoutMs: 100,
+        startSession: (_index, signal) =>
+          new Promise((_resolve, reject) => {
+            signal.addEventListener('abort', () => reject(signal.reason), { once: true })
+          }),
+      })
+
+      const { result } = await harness.start()
+
+      expect(result.status).toBe('failed')
+      expect(failureCode(result)).toBe('browser_unavailable')
+    })
+
     it('gives the executor no tools at the last step and blocks a case that hits the step limit', async () => {
       const { output, executorModel } = await runOk({
         requirements: ['RP-01'],
@@ -522,24 +601,46 @@ describe('E2eTestWorkflow', () => {
       ).toBe(true)
     })
 
-    it('blocks a case that exceeds its time limit and runs the next one', async () => {
+    it('blocks a case that exceeds its time limit, keeps its screenshots and runs the next one', async () => {
       let calls = 0
-      const { output } = await runOk({
+      const shot = await screenshot('timed-out.png')
+      const { output, artifacts } = await runOk({
         requirements: ['RP-01', 'RP-02'],
         cases: [fakeCase(1), fakeCase(2)],
         results: [RESULTS.passou],
-        caseTimeoutMs: 100,
+        caseTimeoutMs: 1_000,
+        screenshots: [[shot]],
         executorSteps: [
           { toolCalls: [{ name: 'browser_snapshot', input: {} }] },
           { text: 'Veredito: passou' },
         ],
         onTool: async () => {
-          if (calls++ === 0) await new Promise((resolve) => setTimeout(resolve, 600))
+          if (calls++ === 0) await new Promise((resolve) => setTimeout(resolve, 2_000))
         },
       })
 
       expect(output.cases[0].status).toBe('bloqueado')
       expect(output.cases[0].summary).toContain('tempo limite')
+      expect(output.cases[1].status).toBe('passou')
+      expect(artifacts.added.map((item) => item.kind)).toEqual(['screenshot'])
+      expect(sessions[0].signal.aborted).toBe(false)
+      expect(sessions[0].closed).toBe(1)
+    })
+
+    it('gives up a trace that does not finish and keeps the screenshots', async () => {
+      const shot = await screenshot('hung-trace.png')
+      const { output, artifacts } = await runOk({
+        requirements: ['RP-01'],
+        cases: [fakeCase(1)],
+        results: [RESULTS.falhou],
+        screenshots: [[shot]],
+        traceStopTimeoutMs: 50,
+        onStopTracing: () => new Promise(() => undefined),
+      })
+
+      expect(artifacts.added.map((item) => item.kind)).toEqual(['screenshot'])
+      expect(output.limitations).toContain('CT-01: não foi possível finalizar o trace.')
+      expect(sessions[0].closed).toBe(1)
     })
 
     it('blocks the remaining cases and records a limitation when the run has no time left', async () => {
@@ -622,6 +723,7 @@ describe('E2eTestWorkflow', () => {
 
       const session = sessions[0]
 
+      expect(session.signal.aborted).toBe(true)
       expect(session.closed).toBe(1)
       expect(existsSync(session.caseDirectory)).toBe(false)
     })
@@ -686,19 +788,23 @@ describe('E2eTestWorkflow', () => {
     })
 
     it('stores a trace of exactly 20 MB and skips one byte more', async () => {
-      const results = [RESULTS.falhou, RESULTS.falhou]
+      const sizes = [MAX_TRACE_BYTES, MAX_TRACE_BYTES + 1]
       const { artifacts, output } = await runOk({
         requirements: ['RP-01', 'RP-02'],
         cases: [fakeCase(1), fakeCase(2)],
-        results,
-        sanitize: async (count) => ({
+        results: [RESULTS.falhou, RESULTS.falhou],
+        sanitize: async () => ({
           status: 'sanitized',
-          zip: Buffer.alloc(count === 0 ? MAX_TRACE_BYTES : MAX_TRACE_BYTES + 1),
+          zip: Buffer.alloc(sizes.shift() as number),
         }),
       })
 
-      expect(artifacts.added.filter((item) => item.kind === 'trace')).toHaveLength(2)
-      expect(output.cases).toHaveLength(2)
+      expect(artifacts.added.map((item) => item.data.byteLength)).toEqual([
+        MAX_TRACE_BYTES,
+      ])
+      expect(output.limitations).toContain(
+        'CT-02: trace maior que o limite não foi gravado.',
+      )
     })
 
     it('stops storing artifacts once the run reaches 100 MB', async () => {
