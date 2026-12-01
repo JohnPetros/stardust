@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -13,6 +13,10 @@ import {
   type BrowserTool,
   BrowserSession,
 } from '@/mastra/agents/e2e-tester/browser/browser-session'
+import {
+  ORIGIN_GUARD_PROBE_URL,
+  ORIGIN_GUARD_READY_TITLE,
+} from '@/mastra/agents/e2e-tester/browser/origin-guard'
 import { BROWSER_TOOLS_ALLOWLIST } from '@/mastra/agents/e2e-tester/constants/browser-tools-allowlist'
 import { STAGING_WEB_URL } from '@/mastra/agents/e2e-tester/constants/staging-target'
 
@@ -38,6 +42,10 @@ const TRACE_RESULT = {
       text: '### Result\n- [Trace](traces/trace.trace)\n- [Network log](traces/trace.network)',
     },
   ],
+}
+
+const NAVIGATION_RESULT = {
+  content: [{ type: 'text', text: `- Page Title: ${ORIGIN_GUARD_READY_TITLE}` }],
 }
 
 function fakeSchema() {
@@ -90,6 +98,7 @@ class FakeMcp {
     for (const name of [...BROWSER_TOOLS_ALLOWLIST, ...FORBIDDEN_TOOLS]) {
       this.tools[name] = fakeTool(name)
     }
+    this.tools.browser_navigate = fakeTool('browser_navigate', NAVIGATION_RESULT)
     this.tools.browser_start_tracing = fakeTool('browser_start_tracing')
     this.tools.browser_stop_tracing = fakeTool('browser_stop_tracing', TRACE_RESULT)
   }
@@ -155,6 +164,8 @@ describe('BrowserSession', () => {
       'devtools',
       '--image-responses',
       'allow',
+      '--init-page',
+      join(caseDirectory, 'origin-guard.cjs'),
     ])
     expect(server.env).toEqual({
       PATH: '/usr/bin',
@@ -190,6 +201,108 @@ describe('BrowserSession', () => {
     const { env } = mcp.server
 
     expect(env).toEqual({ PATH: '/usr/bin', HOME: caseDirectory })
+  })
+
+  it('writes the origin guard of the staging and probes it before any case step', async () => {
+    const mcp = new FakeMcp()
+
+    await start(mcp)
+
+    const source = await readFile(join(caseDirectory, 'origin-guard.cjs'), 'utf8')
+
+    expect(source).toContain(`const ALLOWED_ORIGIN = "${STAGING_WEB_URL}"`)
+    expect(
+      vi.mocked(mcp.tools.browser_navigate.execute as () => unknown).mock.calls,
+    ).toEqual([
+      [{ url: ORIGIN_GUARD_PROBE_URL }, {}],
+      [{ url: 'about:blank' }, {}],
+    ])
+  })
+
+  it('fails with browser_unavailable when the origin guard does not answer', async () => {
+    const mcp = new FakeMcp()
+    mcp.tools.browser_navigate = fakeTool('navigate', {
+      content: [{ type: 'text', text: '- Page Title: somewhere else' }],
+    })
+
+    const error = await start(mcp).catch((caught) => caught)
+
+    expect(error.details).toEqual({ code: 'browser_unavailable' })
+    expect(mcp.disconnect).toHaveBeenCalledTimes(1)
+  })
+
+  it('applies an overridden origin to both the guard and the tool wrapper', async () => {
+    const mcp = new FakeMcp()
+    const session = await BrowserSession.start(
+      { caseDirectory, signal: controller.signal },
+      {
+        createClient: mcp.createClient,
+        resolveCliPath: () => '/cli.js',
+        resolveExecutablePath: () => '/chrome',
+        env: {},
+        allowedOrigin: 'http://127.0.0.1:4321',
+      },
+    )
+    const navigate = session.tools().browser_navigate as unknown as BrowserTool
+
+    const allowed = await navigate.execute?.({ url: 'http://127.0.0.1:4321/a' }, {})
+    const blocked = (await navigate.execute?.({ url: STAGING_WEB_URL }, {})) as {
+      isError: boolean
+    }
+
+    expect(await readFile(join(caseDirectory, 'origin-guard.cjs'), 'utf8')).toContain(
+      'const ALLOWED_ORIGIN = "http://127.0.0.1:4321"',
+    )
+    expect(allowed).toEqual(NAVIGATION_RESULT)
+    expect(blocked.isError).toBe(true)
+  })
+
+  it.each([
+    'https://example.com/',
+    'file:///etc/passwd',
+    'data:text/html,x',
+    'about:blank',
+  ])('blocks browser_tabs opening %s without calling the browser', async (url) => {
+    const mcp = new FakeMcp()
+    const session = await start(mcp)
+    const tabs = session.tools().browser_tabs as unknown as BrowserTool
+
+    const result = (await tabs.execute?.({ action: 'new', url }, {})) as {
+      isError: boolean
+    }
+
+    expect(result.isError).toBe(true)
+    expect(mcp.tools.browser_tabs.execute).not.toHaveBeenCalled()
+  })
+
+  it.each(['browser_navigate', 'browser_tabs'])(
+    'forwards to %s the address it checked, not the raw text',
+    async (name) => {
+      const mcp = new FakeMcp()
+      const session = await start(mcp)
+      const tool = session.tools()[name] as unknown as BrowserTool
+
+      await tool.execute?.({ url: 'https:/web-staging.stardust-app.com.br/space' }, {})
+
+      expect(mcp.tools[name].execute).toHaveBeenLastCalledWith(
+        { url: `${STAGING_WEB_URL}/space` },
+        {},
+      )
+    },
+  )
+
+  it.each([
+    { action: 'list' },
+    { action: 'new', url: '' },
+    { action: 'new', url: `${STAGING_WEB_URL}/space` },
+  ])('lets browser_tabs run with %o', async (input) => {
+    const mcp = new FakeMcp()
+    const session = await start(mcp)
+    const tabs = session.tools().browser_tabs as unknown as BrowserTool
+
+    await tabs.execute?.(input, {})
+
+    expect(mcp.tools.browser_tabs.execute).toHaveBeenCalledWith(input, {})
   })
 
   it('exposes exactly the 17 allowlisted tools and none of the forbidden ones', async () => {
@@ -404,7 +517,9 @@ describe('BrowserSession', () => {
 
     await expect(
       login.login({ directory: root, signal: controller.signal }),
-    ).rejects.toMatchObject({ details: { code: 'explorer_login_failed' } })
+    ).rejects.toMatchObject({
+      details: { code: 'explorer_login_failed', isBrowserUnavailable: true },
+    })
 
     expect(launcher).toHaveBeenCalledWith({
       executablePath: '/chrome',
@@ -412,4 +527,111 @@ describe('BrowserSession', () => {
       chromiumSandbox: true,
     })
   })
+
+  function fakeLogin(urls: { form: string[]; destination: string }) {
+    const events: string[] = []
+    const fill = vi.fn(async (_selector: string, _value: string) => undefined)
+    let fields = 0
+    const page = {
+      goto: vi.fn(async () => undefined),
+      waitForSelector: vi.fn(async (selector: string) => {
+        const url = urls.form[Math.min(fields++, urls.form.length - 1)]
+        events.push(`wait ${selector}`)
+
+        return {
+          ownerFrame: async () => ({
+            url: () => {
+              events.push(`check ${selector}`)
+
+              return url
+            },
+          }),
+          fill: async (value: string) => {
+            events.push(`fill ${selector}`)
+            await fill(selector, value)
+          },
+        }
+      }),
+      click: vi.fn(async () => undefined),
+      waitForURL: vi.fn(async (matches: (url: URL) => boolean) => {
+        if (!matches(new URL(urls.destination))) throw new Error('timeout')
+      }),
+    }
+    const storageState = vi.fn(async ({ path }: { path: string }) => {
+      await writeFile(path, JSON.stringify({ cookies: [], origins: [] }))
+    })
+    const close = vi.fn(async () => undefined)
+    const login = new ExplorerLogin({
+      launcher: async () => ({
+        newContext: async () => ({ newPage: async () => page, storageState }),
+        close,
+      }),
+      readPassword: () => 'test-explorer-password',
+      resolveExecutablePath: () => '/chrome',
+    })
+    const run = () => login.login({ directory: root, signal: controller.signal })
+
+    return { run, events, fill, storageState, close }
+  }
+
+  const signIn = `${STAGING_WEB_URL}/auth/sign-in`
+
+  it('fills the login form and saves the session on the staging origin', async () => {
+    const login = fakeLogin({ form: [signIn], destination: `${STAGING_WEB_URL}/space` })
+
+    const result = await login.run()
+
+    expect(login.events).toEqual(
+      ['input[type="email"]', 'input[type="password"]'].flatMap((selector) => [
+        `wait ${selector}`,
+        `check ${selector}`,
+        `fill ${selector}`,
+      ]),
+    )
+    expect(result.storageStatePath).toBe(join(root, 'storage-state.json'))
+  })
+
+  it.each([
+    'https://example.com/auth/sign-in',
+    'https://web-staging.stardust-app.com.br.evil.com/auth/sign-in',
+    'http://web-staging.stardust-app.com.br/auth/sign-in',
+  ])('fills nothing when the login page is at %s', async (url) => {
+    const login = fakeLogin({ form: [url], destination: `${STAGING_WEB_URL}/space` })
+
+    await expect(login.run()).rejects.toMatchObject({
+      details: { code: 'explorer_login_failed' },
+    })
+    await expect(login.run()).rejects.not.toHaveProperty('details.isBrowserUnavailable')
+    expect(login.fill).not.toHaveBeenCalled()
+    expect(login.storageState).not.toHaveBeenCalled()
+    expect(login.close).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not type the password when the page leaves staging after the e-mail', async () => {
+    const login = fakeLogin({
+      form: [signIn, 'https://example.com/auth/sign-in'],
+      destination: `${STAGING_WEB_URL}/space`,
+    })
+
+    await expect(login.run()).rejects.toMatchObject({
+      details: { code: 'explorer_login_failed' },
+    })
+    expect(login.fill).toHaveBeenCalledTimes(1)
+    expect(login.fill).not.toHaveBeenCalledWith(
+      'input[type="password"]',
+      expect.anything(),
+    )
+  })
+
+  it.each(['https://example.com/space', `${STAGING_WEB_URL}/auth/sign-in`])(
+    'saves no session when the destination is %s',
+    async (destination) => {
+      const login = fakeLogin({ form: [signIn], destination })
+
+      await expect(login.run()).rejects.toMatchObject({
+        details: { code: 'explorer_login_failed' },
+      })
+      expect(login.storageState).not.toHaveBeenCalled()
+    },
+  )
 })

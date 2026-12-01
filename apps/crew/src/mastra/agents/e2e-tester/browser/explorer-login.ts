@@ -14,9 +14,17 @@ const LOGIN_TIMEOUT_MS = 30_000
 const MIN_SECRET_LENGTH = 16
 const STORAGE_STATE_FILE = 'storage-state.json'
 
+export type LoginField = {
+  ownerFrame(): Promise<{ url(): string } | null>
+  fill(value: string, options?: { timeout?: number }): Promise<void>
+}
+
 export type LoginPage = {
   goto(url: string, options?: { timeout?: number }): Promise<unknown>
-  fill(selector: string, value: string, options?: { timeout?: number }): Promise<void>
+  waitForSelector(
+    selector: string,
+    options?: { timeout?: number },
+  ): Promise<LoginField | null>
   click(selector: string, options?: { timeout?: number }): Promise<void>
   waitForURL(url: (url: URL) => boolean, options?: { timeout?: number }): Promise<void>
 }
@@ -67,8 +75,7 @@ export class ExplorerLogin {
     this.launcher =
       dependencies.launcher ??
       ((options) => chromium.launch(options) as Promise<LoginBrowser>)
-    this.readPassword =
-      dependencies.readPassword ?? (() => env.USER_EXPLORER_PASSWORD)
+    this.readPassword = dependencies.readPassword ?? (() => env.USER_EXPLORER_PASSWORD)
     this.resolveExecutablePath =
       dependencies.resolveExecutablePath ?? (() => chromium.executablePath())
   }
@@ -93,25 +100,20 @@ export class ExplorerLogin {
 
     try {
       signal.throwIfAborted()
-      browser = await this.launcher({
-        executablePath: this.resolveExecutablePath(),
-        headless: true,
-        chromiumSandbox: true,
-      })
+      browser = await this.launchBrowser()
       signal.throwIfAborted()
 
       const context = await browser.newContext()
       const page = await context.newPage()
 
       await page.goto(`${STAGING_WEB_URL}/auth/sign-in`, { timeout: LOGIN_TIMEOUT_MS })
-      await page.fill('input[type="email"]', EXPLORER_EMAIL, {
-        timeout: LOGIN_TIMEOUT_MS,
-      })
-      await page.fill('input[type="password"]', password, { timeout: LOGIN_TIMEOUT_MS })
+      await this.fillOnStaging(page, 'input[type="email"]', EXPLORER_EMAIL)
+      await this.fillOnStaging(page, 'input[type="password"]', password)
       await page.click('button[type="submit"]', { timeout: LOGIN_TIMEOUT_MS })
-      await page.waitForURL((url) => !url.pathname.startsWith('/auth'), {
-        timeout: LOGIN_TIMEOUT_MS,
-      })
+      await page.waitForURL(
+        (url) => this.isStagingUrl(url) && !url.pathname.startsWith('/auth'),
+        { timeout: LOGIN_TIMEOUT_MS },
+      )
 
       await context.storageState({ path: storageStatePath })
       await chmod(storageStatePath, 0o600)
@@ -123,15 +125,53 @@ export class ExplorerLogin {
     } catch (error) {
       if (signal.aborted) throw signal.reason ?? error
 
-      throw new AppError(
-        'Não foi possível autenticar a conta Explorer no staging.',
-        'Login do Explorer falhou',
-        { code: 'explorer_login_failed' },
-      )
+      throw this.loginFailed(!browser)
     } finally {
       signal.removeEventListener('abort', closeOnAbort)
       await browser?.close().catch(() => undefined)
     }
+  }
+
+  private launchBrowser(): Promise<LoginBrowser> {
+    return this.launcher({
+      executablePath: this.resolveExecutablePath(),
+      headless: true,
+      chromiumSandbox: true,
+    })
+  }
+
+  // A Chromium that never launched is an environment failure, which the workflow tells
+  // apart from a refused sign-in.
+  private loginFailed(isBrowserUnavailable: boolean): AppError {
+    return new AppError(
+      'Não foi possível autenticar a conta Explorer no staging.',
+      'Login do Explorer falhou',
+      {
+        code: 'explorer_login_failed',
+        ...(isBrowserUnavailable && { isBrowserUnavailable }),
+      },
+    )
+  }
+
+  // The field handle belongs to the checked document, so the fill does not retry on a page
+  // loaded after the check. Only a navigation committing during the fill itself remains.
+  private async fillOnStaging(
+    page: LoginPage,
+    selector: string,
+    value: string,
+  ): Promise<void> {
+    const field = await page.waitForSelector(selector, { timeout: LOGIN_TIMEOUT_MS })
+    const frame = await field?.ownerFrame()
+
+    if (!field || !frame || !this.isStagingUrl(new URL(frame.url()))) {
+      throw new Error('the login field is not on the staging origin')
+    }
+
+    await field.fill(value, { timeout: LOGIN_TIMEOUT_MS })
+  }
+
+  private isStagingUrl(url: URL): boolean {
+    return url.origin === new URL(STAGING_WEB_URL).origin
   }
 
   private async readSecretValues(storageStatePath: string): Promise<string[]> {

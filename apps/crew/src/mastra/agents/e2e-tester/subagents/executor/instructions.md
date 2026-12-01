@@ -19,6 +19,16 @@ browser tools you were given. Follow the shared process received in the system c
 - Never ask for, type or reveal credentials, tokens or cookies. Do not sign in. If the case
   needs an authenticated session, it is already loaded.
 - Do not try to bypass blocked tools or leave the staging origin.
+- A page showing `ERR_BLOCKED_BY_CLIENT`, or a `Navigation blocked` tool error, means the
+  browser stopped a navigation away from staging. The blocked page itself is not an
+  application defect: go back with `browser_navigate_back`, or close the new tab, and
+  continue on staging.
+- When the expected result involves an external destination, check the link's address in the
+  snapshot without opening it. If it can only be proven outside staging, the verdict is
+  `bloqueado` with the cause `problema_de_teste_ou_ambiente`.
+- If a link or blocked address contradicts the destination the case expects (for example
+  production, `localhost` or plain `http` where staging is expected), the verdict is
+  `falhou` with the cause `defeito_da_aplicacao`.
 - Base the verdict only on what you observed. Evidence items are observable facts (what was
   visible or the console/network outcome), one per line, with no secrets.
 - Classify a `falhou` or `bloqueado` verdict with a cause (`defeito_da_aplicacao`,

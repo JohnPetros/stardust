@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { mkdir, readdir, rm } from 'node:fs/promises'
+import { mkdir, readdir, rm, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 
@@ -10,6 +10,11 @@ import '@playwright/mcp'
 import { chromium } from 'playwright-core'
 
 import { AppError } from '@/errors/app-error'
+import {
+  buildOriginGuardSource,
+  ORIGIN_GUARD_PROBE_URL,
+  ORIGIN_GUARD_READY_TITLE,
+} from '@/mastra/agents/e2e-tester/browser/origin-guard'
 import { BROWSER_TOOLS_ALLOWLIST } from '@/mastra/agents/e2e-tester/constants/browser-tools-allowlist'
 import { STAGING_WEB_URL } from '@/mastra/agents/e2e-tester/constants/staging-target'
 
@@ -19,6 +24,7 @@ const TRACE_LINK_PATTERN = /\[Trace[^\]]*\]\(([^)]+\.trace)\)/
 const START_TRACING_TOOL = 'browser_start_tracing'
 const STOP_TRACING_TOOL = 'browser_stop_tracing'
 const BROWSER_UNAVAILABLE_MESSAGE = 'Não foi possível iniciar o navegador de teste.'
+const ORIGIN_GUARD_FILE = 'origin-guard.cjs'
 
 type JsonSchema = Record<string, unknown>
 
@@ -50,6 +56,8 @@ export type BrowserSessionDependencies = {
   resolveExecutablePath?: () => string
   resolveCliPath?: () => string
   env?: Record<string, string | undefined>
+  /** Overridden only by tests: production keeps the staging default. */
+  allowedOrigin?: string
 }
 
 export type BrowserSessionStartOptions = {
@@ -64,6 +72,7 @@ type BrowserSessionParams = {
   caseDirectory: string
   outputDirectory: string
   signal: AbortSignal
+  allowedOrigin: string
 }
 
 type ToolResult = {
@@ -77,6 +86,7 @@ export class BrowserSession {
   private readonly caseDirectory: string
   private readonly outputDirectory: string
   private readonly signal: AbortSignal
+  private readonly allowedOrigin: string
   private readonly exposedTools: ToolsInput
   private readonly onAbort = () => {
     void this.close()
@@ -89,6 +99,7 @@ export class BrowserSession {
     this.caseDirectory = params.caseDirectory
     this.outputDirectory = params.outputDirectory
     this.signal = params.signal
+    this.allowedOrigin = params.allowedOrigin
     this.exposedTools = this.buildExposedTools()
     this.signal.addEventListener('abort', this.onAbort, { once: true })
   }
@@ -102,6 +113,7 @@ export class BrowserSession {
       resolveExecutablePath = BrowserSession.resolveDefaultExecutablePath,
       resolveCliPath = BrowserSession.resolveDefaultCliPath,
       env = process.env,
+      allowedOrigin = STAGING_WEB_URL,
     } = dependencies
     const { caseDirectory, storageStatePath, signal } = options
     const outputDirectory = join(caseDirectory, 'output')
@@ -110,6 +122,10 @@ export class BrowserSession {
     try {
       signal.throwIfAborted()
       await mkdir(outputDirectory, { recursive: true, mode: 0o700 })
+      const originGuardPath = join(caseDirectory, ORIGIN_GUARD_FILE)
+      await writeFile(originGuardPath, buildOriginGuardSource(allowedOrigin), {
+        mode: 0o600,
+      })
 
       const args = [
         resolveCliPath(),
@@ -124,6 +140,8 @@ export class BrowserSession {
         'devtools',
         '--image-responses',
         'allow',
+        '--init-page',
+        originGuardPath,
       ]
       if (storageStatePath) args.push('--storage-state', storageStatePath)
 
@@ -157,6 +175,7 @@ export class BrowserSession {
         caseDirectory,
         outputDirectory,
         signal,
+        allowedOrigin,
       })
     } catch (error) {
       await client?.disconnect().catch(() => undefined)
@@ -258,13 +277,17 @@ export class BrowserSession {
     wrapped.execute = async (input, context) => {
       const { filename: _filename, ...safeInput } = input ?? {}
 
-      if (name === 'browser_navigate' && !BrowserSession.isStagingUrl(safeInput.url)) {
+      const opensUrl =
+        name === 'browser_navigate' ||
+        (safeInput.url !== undefined && safeInput.url !== null && safeInput.url !== '')
+
+      if (opensUrl && !this.isAllowedUrl(safeInput.url)) {
         return {
           isError: true,
           content: [
             {
               type: 'text',
-              text: `Navigation blocked: only ${STAGING_WEB_URL} is allowed.`,
+              text: `Navigation blocked: only ${this.allowedOrigin} is allowed.`,
             },
           ],
         }
@@ -272,7 +295,12 @@ export class BrowserSession {
 
       if (!tool.execute) throw new Error(`Browser tool ${name} is not executable.`)
 
-      return tool.execute(safeInput, context)
+      // Forward the address that was checked, not the raw text the model wrote.
+      const checkedInput = opensUrl
+        ? { ...safeInput, url: new URL(safeInput.url as string).href }
+        : safeInput
+
+      return tool.execute(checkedInput, context)
     }
 
     return wrapped
@@ -290,15 +318,27 @@ export class BrowserSession {
     return (await tool.execute({}, {})) as ToolResult
   }
 
+  // Proves that the browser started and that the origin guard answers, before any case step.
   private static async probeBrowser(
     rawTools: Record<string, BrowserTool>,
   ): Promise<void> {
-    const result = (await rawTools.browser_navigate.execute?.(
-      { url: 'about:blank' },
-      {},
-    )) as ToolResult | undefined
+    const open = async (url: string): Promise<ToolResult> => {
+      const result = (await rawTools.browser_navigate.execute?.({ url }, {})) as
+        | ToolResult
+        | undefined
 
-    if (!result || result.isError) throw new Error('browser did not start')
+      if (!result || result.isError) throw new Error('browser did not start')
+
+      return result
+    }
+
+    const guard = await open(ORIGIN_GUARD_PROBE_URL)
+
+    if (!BrowserSession.readText(guard).includes(ORIGIN_GUARD_READY_TITLE)) {
+      throw new Error('origin guard did not answer')
+    }
+
+    await open('about:blank')
   }
 
   private static withoutFilename(schema: unknown): unknown {
@@ -331,11 +371,11 @@ export class BrowserSession {
     }
   }
 
-  private static isStagingUrl(url: unknown): boolean {
+  private isAllowedUrl(url: unknown): boolean {
     if (typeof url !== 'string') return false
 
     try {
-      return new URL(url).origin === new URL(STAGING_WEB_URL).origin
+      return new URL(url).origin === new URL(this.allowedOrigin).origin
     } catch {
       return false
     }

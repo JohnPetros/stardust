@@ -12,6 +12,7 @@
     "check:architecture": "depcruise --config .dependency-cruiser.mjs src",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
+    "test:browser": "vitest run --project browser",
     "eval": "node --env-file=../../.env.local --run eval:mastra",
     "db:migration:generate": "drizzle-kit generate",
     "dev:mastra": "mastra dev",

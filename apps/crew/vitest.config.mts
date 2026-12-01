@@ -7,6 +7,9 @@ const integrationTests = [
   'src/mastra/agents/*/controllers/tests/**/*.test.ts',
 ]
 
+// Real Chromium against local servers: run on demand, not in the unit project.
+const browserTests = ['src/mastra/agents/*/browser/tests/**/*.browser.test.ts']
+
 export default defineConfig({
   resolve: {
     alias: {
@@ -37,6 +40,7 @@ export default defineConfig({
             '**/node_modules/**',
             'src/mastra/agents/*/tests/**',
             ...integrationTests,
+            ...browserTests,
           ],
         },
       },
@@ -48,6 +52,16 @@ export default defineConfig({
           fileParallelism: false,
           hookTimeout: 180_000,
           testTimeout: 60_000,
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'browser',
+          include: browserTests,
+          fileParallelism: false,
+          hookTimeout: 60_000,
+          testTimeout: 180_000,
         },
       },
     ],
