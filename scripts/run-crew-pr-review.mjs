@@ -262,6 +262,16 @@ export function describeUnexpectedError(error) {
   return parts.join(' ')
 }
 
+// The run comes from the Crew API: only well-formed identifiers are printed, never the
+// error message or any other field.
+function describeRunFailure(run) {
+  const isIdentifier = (value) =>
+    typeof value === 'string' && /^[a-z_]{1,64}$/.test(value)
+  const status = isIdentifier(run.status) ? run.status : 'invalid'
+  const code = run.error?.code
+  return isIdentifier(code) ? `status=${status} code=${code}` : `status=${status}`
+}
+
 export function validateReview(output, input) {
   const isText = (text) => typeof text === 'string' && text.trim().length > 0
   if (
@@ -505,6 +515,7 @@ export async function runCrewReview({
   if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(created.run_id)) {
     throw new CrewReviewError('Crew returned an invalid run ID')
   }
+  log(`Crew review run created: ${created.run_id}`)
   let output
   for (let attempt = 0; attempt < reviewAttempts; attempt += 1) {
     const run = await crewApi(`${runsUrl}/${created.run_id}`)
@@ -515,7 +526,9 @@ export async function runCrewReview({
       break
     }
     if (!['started', 'running', 'stopping'].includes(run.status)) {
-      throw new CrewReviewError('Crew review failed or returned an unexpected status')
+      throw new CrewReviewError(
+        `Crew review failed or returned an unexpected status (${describeRunFailure(run)})`,
+      )
     }
     await pause(10_000)
   }

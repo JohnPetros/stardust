@@ -140,6 +140,7 @@ function createFixture(options = {}) {
             run_id: RUN_ID,
             status: options.status ?? (pollsCount++ === 0 ? 'running' : 'completed'),
             output: options.output ?? makeOutput(),
+            ...(options.runError !== undefined && { error: options.runError }),
           }
     return { ok: true, json: async () => body }
   }
@@ -396,6 +397,59 @@ test('fails safely on HTTP failures, invalid run IDs, failed runs and polling ti
       runCrewReview(fixture.args),
       /HTTP 401|invalid run ID|review failed|timed out/,
     )
+    assert.equal(fixture.publications.length, 0)
+  }
+})
+
+test('logs the run ID once it is created, so a later failure can be traced', async () => {
+  for (const options of [{}, { status: 'failed' }, { status: 'running' }]) {
+    const fixture = createFixture(options)
+    const logs = []
+    fixture.args.log = (message) => logs.push(message)
+    await runCrewReview(fixture.args).catch(() => {})
+    assert.equal(logs[0], `Crew review run created: ${RUN_ID}`)
+    assert.equal(logs.filter((message) => message.includes(RUN_ID)).length, 1)
+  }
+  for (const options of [{ httpError: 500 }, { runId: 'private-value' }]) {
+    const fixture = createFixture(options)
+    const logs = []
+    fixture.args.log = (message) => logs.push(message)
+    await assert.rejects(runCrewReview(fixture.args))
+    assert.deepEqual(logs, [])
+  }
+})
+
+test('reports the status and error code of a failed run, never its error message', async () => {
+  const prefix = 'Crew review failed or returned an unexpected status'
+  for (const [options, details] of [
+    [
+      { status: 'failed', runError: { code: 'workflow_failed', message: 'private' } },
+      'status=failed code=workflow_failed',
+    ],
+    [{ status: 'failed' }, 'status=failed'],
+    [{ status: 'failed', runError: null }, 'status=failed'],
+    [{ status: 'queued' }, 'status=queued'],
+    ...[
+      undefined,
+      '',
+      'Private',
+      'private value',
+      'private-value',
+      'timeout\nprivate',
+      'a'.repeat(65),
+      ['private'],
+      42,
+    ].map((code) => [
+      { status: 'failed', runError: { code, message: 'private' } },
+      'status=failed',
+    ]),
+    [{ status: 'private\nvalue' }, 'status=invalid'],
+    [{ status: ['private'] }, 'status=invalid'],
+  ]) {
+    const fixture = createFixture(options)
+    await assert.rejects(runCrewReview(fixture.args), {
+      message: `${prefix} (${details})`,
+    })
     assert.equal(fixture.publications.length, 0)
   }
 })
