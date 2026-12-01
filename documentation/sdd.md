@@ -476,17 +476,22 @@ Após alteração de código, execute os detectores de `AGENTS.md` no escopo afe
 `check:code` e `check:types` nos workspaces alterados e nos consumidores, e `test:unit`
 com os arquivos de teste verificados no código. Acrescente `check:architecture`, testes
 de integração (somente os arquivos ou cenários afetados), geração, browser, Supabase Dev e
-build conforme Rules, Spec, paths e risco. Execute `pnpm run check:test-integrity` depois de
+build conforme Rules, Spec, paths e risco. `pnpm run check:changed` executa a maior parte
+dessa seleção ("Verificação do que mudou" em `documentation/tooling.md`); o que ele pula ou
+não seleciona continua exigido. Execute `pnpm run check:test-integrity` depois de
 adicionar, mover ou remover testes. O ratchet de cobertura
 (`pnpm run test:coverage -w <workspace>` e `pnpm run check:coverage <workspace>`) mede o
 workspace inteiro e roda no CI de `@stardust/core`, `@stardust/server`, `@stardust/backoffice` e
 `@stardust/web`; execute-o localmente apenas quando o impacto demonstrado abranger o
 workspace, quando a Spec o exigir ou quando o usuário pedir. Os checks falham se qualquer
-métrica ficar abaixo do baseline versionado em `coverage-baseline.json`. O
+métrica ficar abaixo do baseline versionado em `coverage-baseline.json`. Em PRs, o CI de
+Core, Server e Web também exige cobertura das linhas e branches alteradas, com os limiares
+de "Gates de cobertura" em `documentation/tooling.md`, e o do Core aplica o "Gate de
+mutação" aos casos de uso. O
 `check:test-integrity` exige pareamento
 somente para controllers, jobs, use-cases, entidades/structures/aggregates,
 hooks, views/widgets, Web routes (`app/page|layout|route`) e Server routes
-(`tests/routes`), RPC actions e AI tools; barrels, services/repositories genéricos,
+(`tests/hono/routes`), RPC actions e AI tools; barrels, services/repositories genéricos,
 tipos/código gerado, fixtures, mocks e infraestrutura de testes são excluídos e
 listados no resultado JSON. Testes devem ficar em `scripts/tests/**` ou em
 `tests/` co-localizado com o alvo permitido (domínio, use-case, controller,

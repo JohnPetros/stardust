@@ -253,17 +253,25 @@ presentation change in the Web does not require Server tests, and a change in
 the Server with no observable effect in the browser does not require browser
 tests.
 
+- `pnpm run check:changed` runs most of the detectors below for what changed since the
+  branch left `origin/main`, without whole suites; see "Verificação do que mudou" in
+  `documentation/tooling.md` for the selection and its limits. A skipped check is not a
+  pass: act on the notes it prints.
 - `pnpm run check:code -w <workspace>` and `pnpm run check:types -w <workspace>`
   for each changed workspace and for the affected consumers. The typecheck uses
   the workspace's entire project; do not pass files to `tsc`.
 - `pnpm --filter @stardust/<workspace> run check:complexity` for each workspace with new or
-  changed code. It fails on any warning outside `.code-multivitals-baseline.json`; a non-zero
-  exit is a failed check, and a warning is "pre-existing" only when the baseline or the same
-  command on `origin/main` proves it.
+  changed code, after `git fetch origin`. It compares the change with `origin/main` and fails
+  when a function goes over an error limit or one already over it gets worse; a non-zero exit
+  is a failed check. New warnings are listed and do not block.
 - `pnpm run test:unit -w <workspace> -- <test-files>`, with paths verified in
   the code. In the Web, additionally run
   `pnpm --filter @stardust/web run test:integration <files>` only for the
   affected journeys.
+- PR CI also requires coverage of the changed lines and branches in Core, Server and Web;
+  see "Gates de cobertura" in `documentation/tooling.md` for the thresholds.
+- PR CI also gates the mutation score of the Core use cases; see "Gate de mutação" in
+  `documentation/tooling.md`. Always `await` asynchronous assertions.
 - Run only the tests of the code that changed and of the directly affected
   consumers. A full suite (`pnpm run test:unit`, `test:integration`,
   `test:coverage` and `check:coverage`) only runs when the user asks; the CI

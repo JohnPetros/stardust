@@ -23,10 +23,24 @@ on:
       - ".dependency-cruiser.cjs"
       - "coverage-baseline.json"
       - "scripts/check-coverage-baseline.mjs"
-      - ".code-multivitals-baseline.json"
+      - "scripts/check-changed-coverage.mjs"
+      - "scripts/write-coverage-report.mjs"
+      - "scripts/comment-coverage-report.mjs"
+      - "scripts/upsert-report-comment.mjs"
+      - "scripts/tests/check-changed-coverage.test.mjs"
+      - "scripts/tests/write-coverage-report.test.mjs"
+      - "scripts/tests/comment-coverage-report.test.mjs"
+      - "scripts/merge-server-coverage.mjs"
+      - "scripts/tests/merge-server-coverage.test.mjs"
+      - "scripts/check-changed.mjs"
+      - "scripts/test-mutation.mjs"
+      - "scripts/mutation-targets.mjs"
+      - "scripts/tests/check-changed.test.mjs"
       - ".code-multivitals.json"
       - "scripts/check-complexity.mjs"
+      - "scripts/comment-complexity-report.mjs"
       - "scripts/tests/check-complexity.test.mjs"
+      - "scripts/tests/comment-complexity-report.test.mjs"
 
 permissions:
   contents: read
@@ -84,10 +98,16 @@ jobs:
   check-code-complexity:
     name: check-code-complexity
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          # The complexity gate diffs against the first parent.
+          fetch-depth: 2
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
@@ -102,7 +122,29 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Check complexity
-        run: pnpm --filter @stardust/server run check:complexity
+        id: complexity
+        run: |
+          node --test scripts/tests/check-complexity.test.mjs scripts/tests/comment-complexity-report.test.mjs
+          pnpm --filter @stardust/server run check:complexity --base HEAD^1 --output "$GITHUB_WORKSPACE/complexity-report.md"
+
+      - name: Publish complexity on pull request
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && steps.complexity.outputs.findings != '' }}
+        uses: actions/github-script@v9
+        env:
+          HAS_FINDINGS: ${{ steps.complexity.outputs.findings }}
+        with:
+          script: |
+            const { commentComplexityReport } = await import(
+              `${process.env.GITHUB_WORKSPACE}/scripts/comment-complexity-report.mjs`
+            )
+            const outcome = await commentComplexityReport({
+              github,
+              context,
+              workspace: 'server',
+              reportPath: `${process.env.GITHUB_WORKSPACE}/complexity-report.md`,
+              hasFindings: process.env.HAS_FINDINGS === 'true',
+            })
+            core.info(`Complexity comment: ${outcome}`)
 
   check-types:
     name: Check types
@@ -201,6 +243,8 @@ jobs:
   tests:
     name: Tests
     runs-on: ubuntu-latest
+    outputs:
+      coverage-comment: ${{ steps.coverage-comment.outputs.artifact-id }}
     needs:
       - unit-tests
       - integration-tests
@@ -208,6 +252,9 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          # The changed-lines coverage gate diffs against the first parent.
+          fetch-depth: 2
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
@@ -249,8 +296,78 @@ jobs:
       - name: Merge unit and integration coverage
         run: pnpm --filter @stardust/server run test:coverage:merge --unit-shards=2
 
-      - name: Check coverage baseline
+      - name: Check coverage floors
+        id: floors
         run: pnpm run check:coverage @stardust/server
+
+      - name: Write coverage report
+        if: ${{ !cancelled() && hashFiles('apps/server/coverage/coverage-summary.json') != '' }}
+        run: node scripts/write-coverage-report.mjs server apps/server/coverage/coverage-summary.json apps/server/coverage/coverage-comment.md
+        env:
+          COVERAGE_OUTCOME: ${{ steps.floors.outcome }}
+
+      - name: Check coverage of changed lines
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && hashFiles('apps/server/coverage/lcov.info') != '' }}
+        run: |
+          node --test scripts/tests/check-changed-coverage.test.mjs scripts/tests/write-coverage-report.test.mjs scripts/tests/comment-coverage-report.test.mjs scripts/tests/merge-server-coverage.test.mjs
+          node scripts/check-changed-coverage.mjs server apps/server/coverage/lcov.info --base HEAD^1 --output apps/server/coverage/coverage-comment.md
+
+      - name: Upload coverage comment
+        id: coverage-comment
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && hashFiles('apps/server/coverage/coverage-comment.md') != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: server-coverage-comment
+          path: apps/server/coverage/coverage-comment.md
+          retention-days: 1
+
+      - name: Upload coverage report
+        if: ${{ !cancelled() && hashFiles('apps/server/coverage/lcov.info') != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: server-coverage-report
+          path: |
+            apps/server/coverage/coverage-summary.json
+            apps/server/coverage/lcov.info
+          retention-days: 14
+
+  coverage-comment:
+    name: Publish coverage comment
+    runs-on: ubuntu-latest
+    needs: tests
+    # Only this job can write on the pull request, and it installs no dependencies.
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.tests.outputs.coverage-comment != '' }}
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+
+      - name: Download coverage comment
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: server-coverage-comment
+          path: coverage-comment
+
+      - name: Publish coverage on pull request
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const { commentCoverageReport } = await import(
+              `${process.env.GITHUB_WORKSPACE}/scripts/comment-coverage-report.mjs`
+            )
+            const outcome = await commentCoverageReport({
+              github,
+              context,
+              workspace: 'server',
+              reportPath: `${process.env.GITHUB_WORKSPACE}/coverage-comment/coverage-comment.md`,
+            })
+            core.info(`Coverage comment: ${outcome}`)
 
   build:
     name: Build

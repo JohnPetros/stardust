@@ -30,17 +30,18 @@ eval "$(node ./scripts/export-web-app-e2e-env.mjs)"
 
 ## Scripts de qualidade
 
-| Script                               | Ferramenta              | Comportamento                                                           |
-| ------------------------------------ | ----------------------- | ----------------------------------------------------------------------- | ------ | --------------------------------------------------------------- |
-| `pnpm run format`                    | Biome                   | formata e escreve arquivos                                              |
-| `pnpm run check:code`                | Biome                   | lint/check read-only                                                    |
-| `pnpm run check:types`               | TypeScript              | typecheck sem emissão                                                   |
-| `pnpm run check:architecture`        | dependency-cruiser      | valida dependências entre camadas/apps                                  |
-| `pnpm run check:complexity`          | CodeMultiVitals         | falha quando a complexidade ou a qualidade piora em relação ao baseline |
-| `pnpm run test:unit`                 | Jest/Vitest             | executa testes unitários por workspace                                  |
-| `pnpm run test:integration`          | Jest/Playwright         | executa as integrações declaradas pelos workspaces                      |
-| `pnpm run check:spec-implementation` | Node.js                 | valida o mapa `Path                                                     | Change | ...`da Spec contra Git e filesystem e valida o`plan.md` da Spec |
-| `pnpm run check:web-quality`         | Lighthouse + Playwright | mede páginas em execução e exige o mínimo de cada métrica               |
+| Script                               | Ferramenta              | Comportamento                                                                                      |
+| ------------------------------------ | ----------------------- | -------------------------------------------------------------------------------------------------- |
+| `pnpm run format`                    | Biome                   | formata e escreve arquivos                                                                         |
+| `pnpm run check:changed`             | Node.js                 | verifica só o que mudou desde o ponto em que o branch saiu de `origin/main`                        |
+| `pnpm run check:code`                | Biome                   | lint/check read-only                                                                               |
+| `pnpm run check:types`               | TypeScript              | typecheck sem emissão                                                                              |
+| `pnpm run check:architecture`        | dependency-cruiser      | valida dependências entre camadas/apps                                                             |
+| `pnpm run check:complexity`          | CodeMultiVitals         | falha quando a mudança leva uma função acima de um limite de erro ou piora uma que já estava acima |
+| `pnpm run test:unit`                 | Jest/Vitest             | executa testes unitários por workspace                                                             |
+| `pnpm run test:integration`          | Jest/Playwright         | executa as integrações declaradas pelos workspaces                                                 |
+| `pnpm run check:spec-implementation` | Node.js                 | valida o mapa `Path \| Change \| ...` da Spec contra Git e filesystem e valida o `plan.md` da Spec |
+| `pnpm run check:web-quality`         | Lighthouse + Playwright | mede páginas em execução e exige o mínimo de cada métrica                                          |
 
 Exemplos de ciclo curto:
 
@@ -58,22 +59,24 @@ implementação derivam dela quais checks rodar, quando e em que forma de comand
 
 As suítes completas não são o padrão local. Execute só as verificações que o escopo da
 alteração exige: o comportamento da Spec, as fronteiras de produção alteradas e os
-consumidores diretamente afetados. Determine o impacto pelo diff e pelas dependências
+consumidores diretamente afetados. O comando da seção
+[Verificação do que mudou](#verificação-do-que-mudou) aplica a parte automática
+dessa seleção. Determine o impacto pelo diff e pelas dependências
 reais, não por arquivos de nome parecido nem pelo fato de um app ter sido tocado. Uma
 mudança de apresentação na Web não exige testes do Server; uma mudança no Server sem
 efeito observável no navegador não exige testes de browser. Contratos compartilhados
 acrescentam os testes dos consumidores realmente afetados, não todos os módulos.
 
-| Verificação                 | Durante a implementação                                                                                                                                                                                                        | Verificação integrada                                                                                                                                                                                                                                                  | Após correção                                                                              |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Unit/componente             | Rode os arquivos de teste afetados conforme o comportamento ficar coerente.                                                                                                                                                    | Confirme os resultados do comportamento no escopo e dos consumidores afetados.                                                                                                                                                                                         | Rerrode os arquivos que falharam ou foram invalidados.                                     |
-| Integração do Server        | Escreva as asserções de fronteira; use feedback unit e estático durante a construção.                                                                                                                                          | Agrupe os arquivos de controller, rota ou migration afetados depois da integração, com fixtures descartáveis.                                                                                                                                                          | Rerrode a seleção afetada em sequência.                                                    |
-| Integração Web (Playwright) | Escreva os cenários de rota ou jornada afetados; use feedback de componente e estático durante a construção.                                                                                                                   | Rode somente os arquivos de cenário afetados.                                                                                                                                                                                                                          | Rerrode os cenários afetados.                                                              |
-| Tipos                       | Verifique depois de mudar tipos públicos, schemas, assinaturas ou consumidores.                                                                                                                                                | Rode o typecheck dos workspaces afetados e dos consumidores, com a configuração real.                                                                                                                                                                                  | Rerrode os projetos produtor e consumidor impactados.                                      |
-| Lint                        | `check:code` no workspace alterado, sem escrita.                                                                                                                                                                               | Confirme o lint do escopo.                                                                                                                                                                                                                                             | Reverifique os paths editados.                                                             |
-| Complexidade                | `pnpm --filter @stardust/<workspace> run check:complexity` quando a lógica alterada puder piorar o baseline e sempre que criar ou extrair um arquivo de código novo, inclusive Views (limite de erro de 70 linhas por função). | Rode `check:complexity` no workspace afetado antes de publicar: ele compara com o baseline e reprova funções novas em nível de aviso. Revise as entradas por função e, se forem aceitas, regenere com `update:complexity-baseline`. Registre o resultado e os limites. | Reverifique a lógica alterada; nunca relaxe regras nem atualize o baseline só para passar. |
-| Arquitetura e build         | `check:architecture` quando dependências, exports ou composição mudarem.                                                                                                                                                       | Rode os gates exigidos; o build ocorre na verificação integrada, não a cada edição.                                                                                                                                                                                    | Rerrode os gates cujas entradas ou afirmações mudaram.                                     |
-| Qualidade web               | Quando a mudança alterar a composição, os assets ou o carregamento de uma rota de página da Web, inclua ou mantenha a rota em `scripts/web-quality.config.json`, com os mínimos de cada preset.                                | Rode `pnpm run check:web-quality --route <nome>` contra um build de produção em execução; rotas com `auth: true` usam o exportador `--seed`. Se a rota já existia, meça-a antes da mudança para separar regressão de dívida anterior.                                  | Rerrode a rota afetada.                                                                    |
+| Verificação                 | Durante a implementação                                                                                                                                                                                                              | Verificação integrada                                                                                                                                                                                                                 | Após correção                                                       |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Unit/componente             | Rode os arquivos de teste afetados conforme o comportamento ficar coerente.                                                                                                                                                          | Confirme os resultados do comportamento no escopo e dos consumidores afetados.                                                                                                                                                        | Rerrode os arquivos que falharam ou foram invalidados.              |
+| Integração do Server        | Escreva as asserções de fronteira; use feedback unit e estático durante a construção.                                                                                                                                                | Agrupe os arquivos de controller, rota ou migration afetados depois da integração, com fixtures descartáveis.                                                                                                                         | Rerrode a seleção afetada em sequência.                             |
+| Integração Web (Playwright) | Escreva os cenários de rota ou jornada afetados; use feedback de componente e estático durante a construção.                                                                                                                         | Rode somente os arquivos de cenário afetados.                                                                                                                                                                                         | Rerrode os cenários afetados.                                       |
+| Tipos                       | Verifique depois de mudar tipos públicos, schemas, assinaturas ou consumidores.                                                                                                                                                      | Rode o typecheck dos workspaces afetados e dos consumidores, com a configuração real.                                                                                                                                                 | Rerrode os projetos produtor e consumidor impactados.               |
+| Lint                        | `check:code` no workspace alterado, sem escrita.                                                                                                                                                                                     | Confirme o lint do escopo.                                                                                                                                                                                                            | Reverifique os paths editados.                                      |
+| Complexidade                | `pnpm --filter @stardust/<workspace> run check:complexity` quando a lógica alterada puder aumentar a complexidade e sempre que criar ou extrair um arquivo de código novo, inclusive Views (limite de erro de 70 linhas por função). | Rode `check:complexity` em cada workspace afetado antes de publicar: ele compara a mudança com o merge base de `origin/main`. Registre o resultado, os avisos novos e os limites.                                                     | Reverifique a lógica alterada; nunca relaxe os limites para passar. |
+| Arquitetura e build         | `check:architecture` quando dependências, exports ou composição mudarem.                                                                                                                                                             | Rode os gates exigidos; o build ocorre na verificação integrada, não a cada edição.                                                                                                                                                   | Rerrode os gates cujas entradas ou afirmações mudaram.              |
+| Qualidade web               | Quando a mudança alterar a composição, os assets ou o carregamento de uma rota de página da Web, inclua ou mantenha a rota em `scripts/web-quality.config.json`, com os mínimos de cada preset.                                      | Rode `pnpm run check:web-quality --route <nome>` contra um build de produção em execução; rotas com `auth: true` usam o exportador `--seed`. Se a rota já existia, meça-a antes da mudança para separar regressão de dívida anterior. | Rerrode a rota afetada.                                             |
 
 A integração é um checkpoint, não um ritual por edição. Agrupe as seleções relacionadas
 do Server para reaproveitar o setup das fixtures e serialize os comandos que usam
@@ -88,7 +91,8 @@ amplos ou buscas por palavra-chave que incluam testes alheios.
 | Fronteira                            | Diretório | Forma do comando                                                                                                                  |
 | ------------------------------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | Unit Core, Server, Backoffice ou Web | Raiz      | `pnpm --filter @stardust/<workspace> run test:unit -- <arquivos-de-teste>`                                                        |
-| Integração do Server                 | Raiz      | `pnpm --filter @stardust/server run test:integration <arquivos-de-teste>`, depois de `pnpm --filter @stardust/server run db:test` |
+| Rotas Hono do Server                 | Raiz      | `pnpm --filter @stardust/server run test:hono <arquivos-de-teste>`, depois de `pnpm --filter @stardust/server run db:test`        |
+| Integração do Server (todas)         | Raiz      | `pnpm --filter @stardust/server run test:integration <arquivos-de-teste>`, depois de `pnpm --filter @stardust/server run db:test` |
 | Integração da Web                    | Raiz      | `pnpm --filter @stardust/web run test:integration <arquivos-de-teste>`                                                            |
 
 Os scripts completos (`test:unit`, `test:integration`, `test:coverage` e `check:coverage`)
@@ -109,27 +113,241 @@ Os limites do dependency-cruiser ficam em `.dependency-cruiser.cjs`. Altere essa
 configuração somente para representar limites legítimos, nunca para ocultar uma
 regressão.
 
-O check de complexidade usa `.code-multivitals.json` para os limites e um
-baseline compartilhado em `.code-multivitals-baseline.json`. O CI executa o
-check no escopo principal de cada app ou pacote (`apps/server`, `apps/web`,
-`apps/backoffice` e `packages/core`), tolerando a dívida existente e bloqueando
-novas violações. Para atualizar o baseline, execute:
+## Verificação do que mudou
+
+`pnpm run check:changed` reúne em um comando as verificações locais desta seção
+para o que mudou desde o ponto em que o branch saiu de `origin/main`, incluindo
+alterações não commitadas e arquivos não rastreados. Ele não roda uma suíte
+inteira nem substitui o CI.
 
 ```bash
-pnpm run update:complexity-baseline
+git fetch origin
+pnpm run check:changed --dry-run
+pnpm run check:changed
 ```
 
-O gate roda com `--max-warnings 0`: qualquer aviso fora do baseline falha o check,
-não só os erros. Um código de saída diferente de zero é um check reprovado, nunca uma
-limitação aceita. Rode `pnpm --filter @stardust/<workspace> run check:complexity` em todo
-workspace com código novo ou alterado (inclusive `apps/server`) antes de commitar. Só chame
-um aviso de pré-existente depois de provar que ele consta no baseline ou que o mesmo comando
-o reporta em `origin/main`. Corrija os avisos novos refatorando.
+| Verificação                    | O que entra                                                                                                               |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| Lint                           | Arquivos alterados dentro dos caminhos do `check:code` de cada workspace.                                                 |
+| Complexidade                   | Gate sobre a mudança, quando há código alterado em um workspace com o gate.                                               |
+| Tipos                          | Workspaces alterados e, quando muda algo além de testes, os consumidores.                                                 |
+| Arquitetura                    | `check:architecture` da raiz para Core, Server, Web e Backoffice; o do Crew quando só ele muda.                           |
+| Integridade e scripts          | `check:test-integrity` quando um teste muda, e o teste de mesmo nome de cada script alterado.                             |
+| Testes                         | Testes alterados, os de mesmo nome e os que importam os arquivos alterados (Jest e Vitest). No LSP, só os dois primeiros. |
+| Cobertura das linhas alteradas | Core, Server e Web, medida sobre os testes selecionados.                                                                  |
+| Playwright                     | Apenas os cenários alterados ou informados.                                                                               |
+| Mutação                        | Casos de uso do Core alterados, e todos os do módulo quando um teste deles muda.                                          |
 
-A atualização deve ser feita somente quando a mudança de complexidade for
-intencional e estiver revisada. A detecção de clones fica desabilitada no
-ratchet atual para evitar ruído e custo desproporcional no monorepo; o gate é
-centrado nas métricas por função.
+Opções:
+
+- `--base <ref>` troca o ponto de comparação;
+- `--tests <arquivos>` acrescenta testes, com caminhos relativos à raiz;
+- `--integration` inclui os testes de integração do Server;
+- `--dry-run` lista as verificações e os testes selecionados sem executá-los.
+
+Limites da seleção:
+
+- quando mais de **40** arquivos de teste importam as mudanças de um workspace,
+  rodam só os alterados, os de mesmo nome e os informados. Sem `--tests` para o
+  workspace, a execução fica incompleta; com `--tests`, a cobertura é medida
+  sobre essa seleção;
+- os testes dos consumidores de um pacote não são selecionados; informe os
+  afetados com `--tests`;
+- os testes de integração do Server limpam o banco local. Eles só rodam com
+  `--integration` e Docker ativo, depois de `db:test`, em série e junto dos
+  unitários. A cobertura local do Server conta apenas os testes selecionados,
+  enquanto o CI soma toda a integração;
+- os testes de integração alterados do Crew usam containers descartáveis e rodam
+  quando o Docker está ativo;
+- evals do Crew e testes de scripts que exigem banco não rodam;
+- quando o pacote LSP muda ou não tem build, ele é compilado antes dos testes dos
+  apps.
+
+```bash
+pnpm --filter @stardust/server run db:test
+pnpm run check:changed --integration --tests apps/server/src/tests/hono/routes/auth/SignInRoute.test.ts
+```
+
+O resumo marca cada verificação como `PASS`, `FAIL`, `SKIPPED` ou `REVIEW`. A
+mutação termina em `REVIEW`, porque o gate compara dois lados: confira os scores
+por arquivo com o [Gate de mutação](#gate-de-mutação). O código de saída é `1`
+quando algo falha, `2` quando alguma verificação foi pulada e `0` nos demais
+casos. Uma verificação pulada não conta como aprovada, e as notas impressas ao
+final indicam o que ainda precisa ser escolhido manualmente.
+
+## Gate de complexidade
+
+O CodeMultiVitals é fixado no `package.json` da raiz e no lockfile.
+`.code-multivitals.json` define os limites de aviso e de erro para complexidade
+ciclomática, complexidade cognitiva, tamanho de função, profundidade de
+aninhamento e volume de Halstead; um valor acima do limite atinge aquele nível.
+`scripts/check-complexity.mjs` mede o código de produção com o analisador do
+CodeMultiVitals, excluindo testes, `routeTree.gen.ts` e os tipos gerados do
+Supabase.
+
+O gate julga a mudança, não a base inteira. Ele mede cada arquivo alterado no
+branch de destino e na mudança, na mesma execução, sem baseline versionado. As
+funções são pareadas por arquivo e nome, nunca por número de linha, e a detecção
+de rename do Git acompanha arquivos movidos. Cada métrica é então comparada:
+
+| Função e métrica no branch de destino                                         | Resultado bloqueante                     |
+| ----------------------------------------------------------------------------- | ---------------------------------------- |
+| Função nova                                                                   | Qualquer métrica acima do limite de erro |
+| Métrica no limite de erro ou abaixo dele                                      | Passa a ficar acima do limite de erro    |
+| Complexidade ciclomática, cognitiva ou aninhamento já acima do limite de erro | Qualquer aumento                         |
+| Tamanho de função ou volume de Halstead já acima do limite de erro            | Aumento maior que 10%                    |
+
+Avisos não bloqueiam: a saída lista as métricas que passaram a ficar em nível de
+aviso. O índice de manutenibilidade e a detecção de clones não fazem parte do
+gate. Complexidade ciclomática e tamanho de função incluem as funções aninhadas,
+então um novo handler com desvio dentro de um hook ou componente React também
+aumenta a complexidade da função externa.
+
+Atualize `origin` com `git fetch origin` e rode o gate em todos os workspaces ou
+em um só:
+
+```bash
+pnpm run check:complexity
+pnpm --filter @stardust/core run check:complexity
+pnpm --filter @stardust/core run check:complexity --base <git-ref> --head <git-ref>
+```
+
+Sem `--head`, a comparação é entre a árvore de trabalho, incluindo arquivos não
+rastreados, e o ponto em que o branch saiu de `origin/main`. Use `--base` para
+comparar com outro branch. Um código de saída diferente de zero é um check
+reprovado, nunca uma limitação aceita. Corrija os resultados bloqueantes
+refatorando; nunca relaxe os limites para passar.
+
+Limites da comparação:
+
+- uma função renomeada ou movida para outro arquivo conta como nova;
+- um arquivo cujo rename o Git não reconhece conta como novo; renomeie arquivos
+  versionados com `git mv`;
+- métricas de tamanho ainda podem crescer até 10% a cada PR, sem teto cumulativo;
+- funções com o mesmo nome em um arquivo são pareadas pelas medidas mais
+  próximas;
+- o analisador lê todo arquivo como TSX e o gate falha em um arquivo alterado que
+  não consiga ler, como uma arrow genérica `<T>() => {}` em `.ts`; escreva
+  `<T,>() => {}`.
+
+No CI, Core, Server, Web e Backoffice têm o job `check-code-complexity`, e o
+workflow `Packages complexity CI` roda o mesmo job para `email`, `lsp` e
+`validation`. Cada job roda os testes do checker, executa o gate contra o branch
+de destino (`--base HEAD^1`) e grava o resultado no resumo do job. Quando há
+resultado bloqueante, aviso novo ou uma mudança que não pôde ser medida, o job
+também comenta no PR com `scripts/comment-complexity-report.mjs`. Cada workspace
+mantém um único comentário, atualizado nas execuções seguintes, inclusive para
+`PASS`. Um PR sem nada a reportar não recebe comentário, e PRs de forks não são
+comentados. `--output <path>` grava o relatório publicado no comentário.
+
+## Gates de cobertura
+
+A cobertura tem dois gates no CI: os pisos por workspace e a cobertura das linhas
+alteradas.
+
+### Pisos por workspace
+
+`coverage-baseline.json` guarda o piso de linhas, statements, funções e branches
+de Core, Server, Backoffice e Web. `pnpm run check:coverage <workspace>` falha
+quando qualquer métrica fica abaixo dele. Os pisos ficam cerca de um ponto abaixo
+dos últimos resultados do CI, para absorver pequenas variações. Eleve-os quando os
+resultados subirem e nunca os reduza para uma mudança passar. O Backoffice mantém
+o piso anterior onde um ponto de margem o reduziria.
+
+O Core e a Web já relatavam os arquivos de produção que nenhum teste importa. O
+Server também os inclui, para que um arquivo sem teste apareça com `0%`. Ficam
+fora do relatório do Server os testes, fakers, declarações, barrels `index.ts`,
+pastas `types/`, `database/drizzle/DatabaseAccess.ts` e o seed de
+desenvolvimento (`database/seed.ts` e `database/seeders/`). O provider V8 do
+Server conta como não cobertas todas as linhas de um arquivo que nenhum teste
+carrega, inclusive comentários, e todas as linhas de um arquivo só de tipos:
+mantenha tipos puros em pastas `types/`. O adapter legado `database/supabase`
+continua medido.
+
+### Cobertura das linhas alteradas
+
+Em PRs, os jobs de testes de Core, Server e Web também exigem a cobertura das
+linhas alteradas. `scripts/check-changed-coverage.mjs` cruza o relatório LCOV do
+workspace com as linhas que o PR adiciona ou modifica em `src/` e exige ao menos
+**80% das linhas executáveis** e **70% das branches** nessas linhas. Arquivos
+excluídos do relatório não são medidos, e uma mudança sem linhas executáveis
+passa. Backoffice e os demais pacotes não têm esse gate.
+
+A cobertura da Web vem apenas do Jest: cenários Playwright não contam. No Server
+ela combina testes unitários e de integração, a partir do relatório consolidado
+por `test:coverage:merge`.
+
+Cada job de testes grava no resumo as métricas, os pisos e as linhas sem
+cobertura e envia o resumo e o LCOV como artifact por 14 dias. O comentário de
+cada workspace no PR é publicado pelo job `coverage-comment`, com
+`scripts/comment-coverage-report.mjs`: só esse job tem `pull-requests: write` e
+ele não instala dependências. PRs de forks não são comentados.
+
+Para reproduzir o gate depois de gerar a cobertura de um workspace:
+
+```bash
+node scripts/check-changed-coverage.mjs core packages/core/coverage/lcov.info --base "$(git merge-base origin/main HEAD)" --working-tree
+```
+
+`--working-tree` também mede linhas não commitadas e arquivos não rastreados.
+Cobertura complementa as asserções de comportamento; sozinha, não prova
+aceitação, autorização, falhas ou persistência.
+
+## Gate de mutação
+
+Em PRs que tocam o Core, o workflow `Core mutation CI` roda testes de mutação com
+o Stryker e o runner do Jest. O Stryker introduz pequenos defeitos no código e
+roda os testes relacionados; um defeito que nenhum teste detecta mostra uma
+asserção fraca ou ausente. Os alvos são apenas os casos de uso,
+`packages/core/src/<módulo>/use-cases/*.ts`, sem o `index.ts`. Web, Server e os
+demais pacotes não têm esse gate. O Core declara o `jest-environment-node` na
+mesma versão do seu Jest, porque o runner do Stryker o carrega a partir do pacote.
+
+Os testes de casos de uso devem fixar os valores dos quais o resultado depende.
+Um valor aleatório do faker faz o score variar entre execuções.
+
+O score divide os mutantes detectados (`Killed` e `Timeout`) por todos, exceto
+`Ignored`, `RuntimeError` e `CompileError`. Mutantes sem cobertura contam contra
+o score.
+
+| Caso                                              | Exigência                                           |
+| ------------------------------------------------- | --------------------------------------------------- |
+| Módulo                                            | Ao menos **70%**; já abaixo disso, não pode cair    |
+| Arquivo novo                                      | Ao menos **70%**                                    |
+| Arquivo alterado que estava com 70% ou mais       | Ao menos **70%**                                    |
+| Arquivo alterado que estava abaixo de 70%         | Não pode cair, ou deve atingir 70%                  |
+| Arquivo não alterado                              | Não pode cair                                       |
+
+Os scores são comparados com o branch de destino, sem arredondamento. Um arquivo
+sem mutantes passa. Um relatório ou arquivo ausente reprova. Renomear um caso de
+uso conta como arquivo novo.
+
+O CI mede o branch de destino e o merge do PR em quatro partes cada. O branch de
+destino usa os próprios fontes, testes, configuração do Jest e dependências, e
+recebe apenas as versões do PR para o Stryker e o `jest-environment-node`, além do
+harness (`stryker.config.mjs`, `scripts/test-mutation.mjs` e
+`scripts/mutation-targets.mjs`). O job `Mutation score` aplica o gate com
+`scripts/check-mutation-score.mjs`, grava o resultado no resumo e envia a tabela
+por arquivo no artifact `core-mutation-score`. O job `mutation-comment`, o único
+com `pull-requests: write`, publica no PR a tabela por módulo e os arquivos
+reprovados. PRs de forks não são comentados.
+
+Para rodar localmente:
+
+```bash
+pnpm --filter @stardust/core run test:mutation --files src/ranking/use-cases/GetRankingUseCase.ts
+```
+
+Sem argumentos, o comando seleciona os casos de uso alterados desde o ponto em
+que o branch saiu de `origin/main` e todos os do módulo quando um teste de caso de
+uso muda. Mudanças em configuração compartilhada exigem `--files` ou `--all`, e
+`--base <ref>` troca o ponto de comparação. `--shard N/M` requer `--all` e
+`--dry-run` apenas lista o escopo. Uma seleção vazia falha. Os relatórios HTML e
+JSON ficam em `packages/core/reports/mutation/`. O comando local não aplica o
+gate, que compara os dois lados.
+
+Aguarde toda asserção assíncrona com `await`. Sem ele, o mutante derruba o
+processo do Jest, vira `RuntimeError` e fica fora do score.
 
 ## Scripts por workspace
 
@@ -139,45 +357,45 @@ partir da raiz.
 
 ### Raiz (`stardust`)
 
-| Script                       | Descrição                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `setup`                      | Executa `scripts/setup-project.mjs` para configurar skills, comandos e MCP.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `prepare`                    | Inicializa os hooks do Husky após a instalação das dependências.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `dev`                        | Inicia os processos de desenvolvimento definidos pelos workspaces via Turbo.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `prod`                       | Inicia os processos de produção definidos pelos workspaces via Turbo.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `build`                      | Compila os workspaces e substitui imports de pacotes pelos caminhos de build.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `build:server`               | Compila o Server sem cache e substitui os imports de pacotes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `build:backoffice`           | Compila apenas o Backoffice.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `dev:backoffice`             | Inicia o painel administrativo em `http://localhost:8000`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `dev:studio`                 | Inicia o editor local de animações, preferindo a porta `3030`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `build:studio`               | Compila o player de animações do pacote `@stardust/studio`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `build:web`                  | Compila apenas a Web App.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `build:core`                 | Compila apenas o pacote Core.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `format`                     | Formata os arquivos dos workspaces via Turbo.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `check:code`                 | Executa as verificações Biome dos workspaces via Turbo.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `check:types`                | Executa os typechecks dos workspaces via Turbo.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `check:architecture`         | Verifica as dependências entre camadas com dependency-cruiser.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `check:complexity`           | Verifica complexidade e manutenibilidade contra `.code-multivitals-baseline.json`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `update:complexity-baseline` | Atualiza o baseline compartilhado após uma revisão explícita das alterações de complexidade.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `test`                       | Alias para `test:unit`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `test:unit`                  | Executa os testes unitários dos workspaces via Turbo.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `test:coverage`              | Executa cobertura dos workspaces com ratchet habilitado.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `check:coverage`             | Compara os relatórios de cobertura com `coverage-baseline.json` e falha quando um baseline diminui.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `check:test-integrity`       | Falha quando testes são enfraquecidos ou código testável alterado não tem teste correspondente.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `check:spec-implementation`  | Valida o mapa canônico de paths da Spec contra o diff Git e o filesystem e, quando existe, o `plan.md` da Spec. `--plan-only` valida só o Plan contra a Spec (sem exigir paths entregues); `--require-plan` exige o Plan com todas as linhas `completed` e lê a chave `plan:` do `evaluation.md` irmão: `plan: <path>` exige o Plan, `plan: none` é o opt-out explícito de entregas anteriores ao Plan e a ausência da chave é erro; sem `evaluation.md`, o Plan continua exigido.                                                                                                                                                                                               |
-| `check:web-quality`          | Mede, com Lighthouse (mediana de 3 execuções por rota e preset), as rotas de `scripts/web-quality.config.json` numa aplicação já em execução (`--base <url>`, padrão `http://localhost:3000`; não faz build nem sobe servidor) e falha quando uma métrica não atinge o mínimo declarado: pontuações de categoria (`min`) e LCP, TBT e CLS (`max`). Rotas com `auth: true` entram com `WEB_APP_E2E_EMAIL` e `WEB_APP_E2E_PASSWORD` (`eval "$(node scripts/export-web-app-e2e-env.mjs --seed)"`). Meça um build de produção; contra o servidor de desenvolvimento o script avisa que os números não valem. `--route <nome>`, `--runs <n>` e `--json <caminho>` ajustam a execução. |
-| `test:spec-implementation`   | Executa os testes do checker de conformidade de Spec.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `test:scripts`               | Executa os testes de todos os scripts auxiliares em `scripts/tests/`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `test:integration`           | Executa os testes de integração declarados pelos workspaces via Turbo.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `test:server`                | Executa os testes unitários do `@stardust/server`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `test:backoffice`            | Executa os testes unitários do `@stardust/backoffice`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `test:web`                   | Executa os testes unitários do `@stardust/web`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `test:core`                  | Executa os testes unitários do `@stardust/core`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Script                      | Descrição                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `setup`                     | Executa `scripts/setup-project.mjs` para configurar skills, comandos e MCP.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `prepare`                   | Inicializa os hooks do Husky após a instalação das dependências.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `dev`                       | Inicia os processos de desenvolvimento definidos pelos workspaces via Turbo.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `prod`                      | Inicia os processos de produção definidos pelos workspaces via Turbo.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `build`                     | Compila os workspaces e substitui imports de pacotes pelos caminhos de build.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `build:server`              | Compila o Server sem cache e substitui os imports de pacotes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `build:backoffice`          | Compila apenas o Backoffice.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `dev:backoffice`            | Inicia o painel administrativo em `http://localhost:8000`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `dev:studio`                | Inicia o editor local de animações, preferindo a porta `3030`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `build:studio`              | Compila o player de animações do pacote `@stardust/studio`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `build:web`                 | Compila apenas a Web App.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `build:core`                | Compila apenas o pacote Core.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `format`                    | Formata os arquivos dos workspaces via Turbo.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `check:code`                | Executa as verificações Biome dos workspaces via Turbo.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `check:types`               | Executa os typechecks dos workspaces via Turbo.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `check:architecture`        | Verifica as dependências entre camadas com dependency-cruiser.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `check:complexity`          | Compara a complexidade das funções alteradas com o branch de destino, sem baseline versionado.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `check:changed`             | Roda as verificações locais do que mudou desde o ponto em que o branch saiu de `origin/main`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `test`                      | Alias para `test:unit`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `test:unit`                 | Executa os testes unitários dos workspaces via Turbo.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `test:coverage`             | Executa cobertura dos workspaces com ratchet habilitado.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `check:coverage`            | Compara os relatórios de cobertura com `coverage-baseline.json` e falha quando um baseline diminui.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `check:test-integrity`      | Falha quando testes são enfraquecidos ou código testável alterado não tem teste correspondente.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `check:spec-implementation` | Valida o mapa canônico de paths da Spec contra o diff Git e o filesystem e, quando existe, o `plan.md` da Spec. `--plan-only` valida só o Plan contra a Spec (sem exigir paths entregues); `--require-plan` exige o Plan com todas as linhas `completed` e lê a chave `plan:` do `evaluation.md` irmão: `plan: <path>` exige o Plan, `plan: none` é o opt-out explícito de entregas anteriores ao Plan e a ausência da chave é erro; sem `evaluation.md`, o Plan continua exigido.                                                                                                                                                                                               |
+| `check:web-quality`         | Mede, com Lighthouse (mediana de 3 execuções por rota e preset), as rotas de `scripts/web-quality.config.json` numa aplicação já em execução (`--base <url>`, padrão `http://localhost:3000`; não faz build nem sobe servidor) e falha quando uma métrica não atinge o mínimo declarado: pontuações de categoria (`min`) e LCP, TBT e CLS (`max`). Rotas com `auth: true` entram com `WEB_APP_E2E_EMAIL` e `WEB_APP_E2E_PASSWORD` (`eval "$(node scripts/export-web-app-e2e-env.mjs --seed)"`). Meça um build de produção; contra o servidor de desenvolvimento o script avisa que os números não valem. `--route <nome>`, `--runs <n>` e `--json <caminho>` ajustam a execução. |
+| `test:spec-implementation`  | Executa os testes do checker de conformidade de Spec.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `test:scripts`              | Executa os testes de todos os scripts auxiliares em `scripts/tests/`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `test:integration`          | Executa os testes de integração declarados pelos workspaces via Turbo.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `test:server`               | Executa os testes unitários do `@stardust/server`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `test:backoffice`           | Executa os testes unitários do `@stardust/backoffice`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `test:web`                  | Executa os testes unitários do `@stardust/web`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `test:core`                 | Executa os testes unitários do `@stardust/core`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 `check:test-integrity` exige um teste alterado no mesmo workspace somente para
 source executável em alvos testáveis: controllers, jobs, use-cases, objetos de
 domínio (`entities`, `structures`, `aggregates`), hooks, views/widgets, rotas
-Web (`app/page`, `app/layout`, `app/route`), rotas Server (`tests/routes`),
+Web (`app/page`, `app/layout`, `app/route`), rotas Server (`tests/hono/routes`),
 RPC actions e AI tools.
 Barrels (`index.*`), services/repositories genéricos, constantes, interfaces,
 tipos e código gerado, fixtures, mocks e a própria infraestrutura de testes
@@ -191,37 +409,39 @@ e, por agente, `controllers|browser|evals/fakers|evals/helpers|tests` (por exemp
 `src/mastra/agents/<agente>/browser/tests/`); testes em outros diretórios do Crew, como
 `schemas/tests/`, são rejeitados. Testes colocalizados de views e hooks de `contexts`
 (`ui/**/contexts/**/tests`) também são locais permitidos; testes dedicados de
-constantes, providers e fixtures continuam rejeitados. Um teste fora desses
+constantes, providers, fixtures e clients (objetos `*Client`) continuam rejeitados. Um teste fora desses
 locais aparece em `forbiddenTestPaths` e falha o CI.
 
 ### `apps/server`
 
-| Script                | Descrição                                                                                                 |
-| --------------------- | --------------------------------------------------------------------------------------------------------- |
-| `dev`                 | Inicia a API em modo watch com `.env.local`.                                                              |
-| `lint`                | Executa o lint de `src` com nível de diagnóstico de erro.                                                 |
-| `format`              | Formata `src` e grava as alterações.                                                                      |
-| `check:code`          | Verifica `src` com Biome, sem aplicar correções.                                                          |
-| `check:types`         | Executa o TypeScript sem emitir arquivos.                                                                 |
-| `check:complexity`    | Verifica o escopo `apps/server` contra o baseline compartilhado.                                          |
-| `check:architecture`  | Verifica as dependências arquiteturais do Server com dependency-cruiser.                                  |
-| `check:updates`       | Lista atualizações de dependências com `ncu`.                                                             |
-| `build`               | Compila o Server com tsup.                                                                                |
-| `prod`                | Inicia o build do Server usando `.env`.                                                                   |
-| `db:test`             | Inicia os serviços Supabase necessários e reinicia o banco local de testes.                               |
-| `db:migrate`          | Aplica as migrations Drizzle com `tsx scripts/migrate-database.ts`, inclusive as posteriores à transição. |
-| `db:preflight`        | Verifica o estado de transição ou, com migrations posteriores, o prefixo e o journal completo no ledger.  |
-| `db:prod`             | Vincula a CLI Supabase ao projeto de produção.                                                            |
-| `db:dev`              | Vincula a CLI Supabase ao projeto de desenvolvimento.                                                     |
-| `db:pull`             | Baixa os schemas Auth, Public, Storage e Realtime.                                                        |
-| `db:push`             | Aplica migrations ao projeto Supabase vinculado.                                                          |
-| `db:types`            | Gera os tipos TypeScript do banco de desenvolvimento.                                                     |
-| `db:revert`           | Marca uma migration como revertida; o ID da migration é argumento posicional.                             |
-| `update`              | Atualiza uma dependência específica com `ncu`; o nome da dependência é argumento posicional.              |
-| `test:unit`           | Executa os testes unitários do projeto Server.                                                            |
-| `test:coverage`       | Executa os testes unitários do Server com relatório JSON de cobertura.                                    |
-| `test:coverage:merge` | Consolida a cobertura unitária e dos seis shards de integração do Server antes do ratchet.                |
-| `test:integration`    | Executa os testes de integração do Server.                                                                |
+| Script                | Descrição                                                                                                  |
+| --------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `dev`                 | Inicia a API em modo watch com `.env.local`.                                                               |
+| `lint`                | Executa o lint de `src` com nível de diagnóstico de erro.                                                  |
+| `format`              | Formata `src` e grava as alterações.                                                                       |
+| `check:code`          | Verifica `src` com Biome, sem aplicar correções.                                                           |
+| `check:types`         | Executa o TypeScript sem emitir arquivos.                                                                  |
+| `check:complexity`    | Verifica a complexidade do código alterado em `apps/server`.                                               |
+| `check:architecture`  | Verifica as dependências arquiteturais do Server com dependency-cruiser.                                   |
+| `check:updates`       | Lista atualizações de dependências com `ncu`.                                                              |
+| `build`               | Compila o Server com tsup.                                                                                 |
+| `prod`                | Inicia o build do Server usando `.env`.                                                                    |
+| `db:test`             | Inicia os serviços Supabase necessários e reinicia o banco local de testes.                                |
+| `db:migrate`          | Aplica as migrations Drizzle com `tsx scripts/migrate-database.ts`, inclusive as posteriores à transição.  |
+| `db:preflight`        | Verifica o estado de transição ou, com migrations posteriores, o prefixo e o journal completo no ledger.   |
+| `db:prod`             | Vincula a CLI Supabase ao projeto de produção.                                                             |
+| `db:dev`              | Vincula a CLI Supabase ao projeto de desenvolvimento.                                                      |
+| `db:pull`             | Baixa os schemas Auth, Public, Storage e Realtime.                                                         |
+| `db:push`             | Aplica migrations ao projeto Supabase vinculado.                                                           |
+| `db:types`            | Gera os tipos TypeScript do banco de desenvolvimento.                                                      |
+| `db:revert`           | Marca uma migration como revertida; o ID da migration é argumento posicional.                              |
+| `update`              | Atualiza uma dependência específica com `ncu`; o nome da dependência é argumento posicional.               |
+| `test:unit`           | Executa o projeto Jest `unit` do Server (controllers, jobs, tools e demais testes sem serviço externo).    |
+| `test:coverage`       | Executa os testes unitários do Server com relatório JSON de cobertura.                                     |
+| `test:coverage:merge` | Consolida a cobertura unitária e dos seis shards de integração do Server em resumo e LCOV antes dos gates. |
+| `test:hono`           | Executa o projeto Jest `hono` do Server (testes de rotas HTTP; exige Supabase local).                      |
+| `test:inngest`        | Executa o projeto Jest `inngest` do Server (exige Supabase local e o Inngest Dev Server).                  |
+| `test:integration`    | Executa os projetos `hono` e `inngest` do Server.                                                          |
 
 Exemplos de comandos de banco:
 
@@ -247,7 +467,7 @@ los.
 | `format`             | Formata `src` e grava as alterações.                                         |
 | `check:code`         | Verifica `src` com Biome, sem aplicar correções.                             |
 | `check:types`        | Gera os tipos do React Router e executa o TypeScript.                        |
-| `check:complexity`   | Verifica o escopo `apps/backoffice` contra o baseline compartilhado.         |
+| `check:complexity`   | Verifica a complexidade do código alterado em `apps/backoffice`.             |
 | `check:architecture` | Verifica as dependências arquiteturais do Backoffice com dependency-cruiser. |
 | `test:unit`          | Executa os testes unitários do Backoffice.                                   |
 | `test:coverage`      | Executa os testes unitários do Backoffice com relatório JSON de cobertura.   |
@@ -260,16 +480,19 @@ los.
 | `dev`                      | Inicia a Web App em desenvolvimento na porta `3000`.                      |
 | `build`                    | Gera o build de produção da Web App com Next.js.                          |
 | `start`                    | Inicia o build standalone usando a porta definida em `PORT`.              |
-| `check:code`               | Verifica `src` com Biome, sem aplicar correções.                          |
+| `check:code`               | Verifica `src` e `tests` com Biome, sem aplicar correções.                |
 | `check:types`              | Executa o TypeScript sem emitir arquivos.                                 |
-| `check:complexity`         | Verifica o escopo `apps/web` contra o baseline compartilhado.             |
+| `check:complexity`         | Verifica a complexidade do código alterado em `apps/web`.                 |
 | `check:architecture`       | Verifica as dependências arquiteturais da Web App com dependency-cruiser. |
 | `lint`                     | Executa o lint de `src` com nível de diagnóstico de erro.                 |
 | `format`                   | Formata `src` e grava as alterações.                                      |
-| `test:unit`                | Executa os testes unitários da Web App.                                   |
+| `test:unit`                | Executa os projetos Jest `widgets`, `handlers` e `app`.                   |
+| `test:widgets`             | Executa o projeto Jest `widgets` (hooks e views de `src/ui`).             |
+| `test:handlers`            | Executa o projeto Jest `handlers` (actions e controllers).                |
+| `test:app`                 | Executa o projeto Jest `app` (páginas, slots e rotas).                    |
 | `test:coverage`            | Executa os testes unitários da Web App com relatório JSON de cobertura.   |
 | `test:unit:watch`          | Executa os testes unitários da Web App em modo watch.                     |
-| `test:integration`         | Executa os testes Playwright com a configuração de integração.            |
+| `test:integration`         | Executa os testes Playwright de `apps/web/tests`.                         |
 | `test:integration:ui`      | Abre a interface do Playwright para os testes de integração.              |
 | `test:integration:debug`   | Executa os testes Playwright em modo de depuração.                        |
 | `test:integration:install` | Instala o navegador Chromium usado pela integração.                       |
@@ -281,23 +504,24 @@ los.
 | `build`              | Compila o pacote Core com tsup.                                        |
 | `check:types`        | Executa o TypeScript sem emitir arquivos.                              |
 | `check:code`         | Verifica `src` com Biome, sem aplicar correções.                       |
-| `check:complexity`   | Verifica o escopo `packages/core` contra o baseline compartilhado.     |
+| `check:complexity`   | Verifica a complexidade do código alterado em `packages/core`.         |
 | `check:architecture` | Verifica as dependências arquiteturais do Core com dependency-cruiser. |
 | `lint`               | Executa o lint de `src` com nível de diagnóstico de erro.              |
 | `format`             | Formata `src` e grava as alterações.                                   |
 | `test:unit`          | Executa os testes unitários do Core.                                   |
 | `test:coverage`      | Executa os testes unitários do Core com relatório JSON de cobertura.   |
+| `test:mutation`      | Roda testes de mutação nos casos de uso do Core (ver "Gate de mutação"). |
 
 ### `packages/email`
 
-| Script             | Descrição                                                       |
-| ------------------ | --------------------------------------------------------------- |
-| `dev`              | Inicia o editor de emails na porta `3001`.                      |
-| `build`            | Exporta os templates de email para `build`.                     |
-| `format`           | Formata os templates e partials.                                |
-| `check:code`       | Verifica templates e partials com Biome.                        |
-| `check:types`      | Executa o TypeScript sem emitir arquivos.                       |
-| `check:complexity` | Verifica os templates de email contra o baseline compartilhado. |
+| Script             | Descrição                                                 |
+| ------------------ | --------------------------------------------------------- |
+| `dev`              | Inicia o editor de emails na porta `3001`.                |
+| `build`            | Exporta os templates de email para `build`.               |
+| `format`           | Formata os templates e partials.                          |
+| `check:code`       | Verifica templates e partials com Biome.                  |
+| `check:types`      | Executa o TypeScript sem emitir arquivos.                 |
+| `check:complexity` | Verifica a complexidade dos templates de email alterados. |
 
 ### `packages/studio`
 
@@ -323,26 +547,26 @@ em `lottie.json`; não usa o fluxo autenticado do Backoffice administrativo.
 
 ### `packages/lsp`
 
-| Script             | Descrição                                                         |
-| ------------------ | ----------------------------------------------------------------- |
-| `build`            | Compila o pacote LSP com tsup.                                    |
-| `check:types`      | Executa o TypeScript sem emitir arquivos.                         |
-| `check:code`       | Verifica `src` com Biome, sem aplicar correções.                  |
-| `check:complexity` | Verifica o escopo `packages/lsp` contra o baseline compartilhado. |
-| `lint`             | Executa o lint dos arquivos TypeScript de `src`.                  |
-| `format`           | Formata os arquivos TypeScript de `src`.                          |
-| `test:unit`        | Executa os testes Node do LSP com o carregador tsx.               |
+| Script             | Descrição                                                     |
+| ------------------ | ------------------------------------------------------------- |
+| `build`            | Compila o pacote LSP com tsup.                                |
+| `check:types`      | Executa o TypeScript sem emitir arquivos.                     |
+| `check:code`       | Verifica `src` com Biome, sem aplicar correções.              |
+| `check:complexity` | Verifica a complexidade do código alterado em `packages/lsp`. |
+| `lint`             | Executa o lint dos arquivos TypeScript de `src`.              |
+| `format`           | Formata os arquivos TypeScript de `src`.                      |
+| `test:unit`        | Executa os testes Node do LSP com o carregador tsx.           |
 
 ### `packages/validation`
 
-| Script             | Descrição                                                                |
-| ------------------ | ------------------------------------------------------------------------ |
-| `build`            | Compila o pacote Validation com tsup.                                    |
-| `check:types`      | Executa o TypeScript sem emitir arquivos.                                |
-| `check:code`       | Verifica `src` com Biome, sem aplicar correções.                         |
-| `check:complexity` | Verifica o escopo `packages/validation` contra o baseline compartilhado. |
-| `lint`             | Executa o lint de `src` com nível de diagnóstico de erro.                |
-| `format`           | Formata `src` e grava as alterações.                                     |
+| Script             | Descrição                                                            |
+| ------------------ | -------------------------------------------------------------------- |
+| `build`            | Compila o pacote Validation com tsup.                                |
+| `check:types`      | Executa o TypeScript sem emitir arquivos.                            |
+| `check:code`       | Verifica `src` com Biome, sem aplicar correções.                     |
+| `check:complexity` | Verifica a complexidade do código alterado em `packages/validation`. |
+| `lint`             | Executa o lint de `src` com nível de diagnóstico de erro.            |
+| `format`           | Formata `src` e grava as alterações.                                 |
 
 ## Seed local por módulo
 
@@ -534,6 +758,14 @@ pnpm --filter @stardust/server run db:test
 pnpm --filter @stardust/server run test:integration
 ```
 
+Os projetos Jest do Server separam os testes por tipo: `unit` (controllers, jobs e
+tools, sem serviço externo), `hono` (rotas HTTP) e `inngest` (Inngest Functions
+executadas por um Inngest Dev Server real). `test:integration` executa `hono` e
+`inngest`; use `test:hono` ou `test:inngest` para um deles. O projeto `inngest`
+exige o container `inngest` do `docker-compose.yml`, que chama o Server de volta em
+`host.docker.internal:3334`. Pare o Server local antes de executá-lo, porque a
+fixture ocupa essa porta fixa.
+
 As portas host padrão são Kong `54321`, PostgreSQL `54322`, Mailpit HTTP
 `54324`/SMTP `54325`, Redis `6379` e MinIO API `9000`/console `9001`, sempre
 publicadas em loopback. Quando outro stack ocupar esses ports, configure no
@@ -595,10 +827,8 @@ rota protegida além da tela de login. Credenciais devem permanecer em
    aplicáveis do preflight.
 7. Build no CI, depois dos checks aplicáveis.
 
-Os checks do PR são a composição dos checks normais. A cobertura possui um
-quality ratchet por workspace para Core, Server, Backoffice e Web; os thresholds
-versionados em `coverage-baseline.json` nunca podem diminuir sem uma alteração
-revisada desse arquivo.
+Os checks do PR são a composição dos checks normais. A cobertura segue os gates
+descritos em [Gates de cobertura](#gates-de-cobertura).
 
 No Server, o ratchet considera a cobertura conjunta dos testes unitários e dos
 seis shards de integração, incluindo os adapters Drizzle exercitados pelas

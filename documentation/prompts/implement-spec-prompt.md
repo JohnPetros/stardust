@@ -245,19 +245,22 @@ After integrating all implementation flows and the generated artifacts:
    filesystem. With `--require-plan` it also requires the `plan.md` of the current revision, with
    one row per mapped path, linked `RF-*`/`CA-*` IDs that exist in the Spec and every row
    `completed`. It is structural and does not replace tests, sensors, Reviewers nor Evaluation.
-3. Run `format`, `check:code` and `check:types` in the affected workspaces and in their
-   consumers, `test:unit` with the affected test files, `check:test-integrity` and
-   `check:architecture` when applicable, per "Execução local escopada" in
-   `documentation/tooling.md`. Coverage/ratchet and full suites only come in with demonstrated
-   impact on the workspace, a Spec requirement or a user request (CI runs them).
+3. Run `format`, `check:code` and `check:types` in the affected workspaces and in their consumers,
+   `test:unit` with the affected test files, `check:test-integrity` and `check:architecture` when
+   applicable, per "Execução local escopada" in `documentation/tooling.md`; `pnpm run
+   check:changed` runs most of this selection ("Verificação do que mudou"), and what it skips or
+   leaves out still applies. Coverage/ratchet and full suites only come in with demonstrated
+   impact on the workspace, a Spec requirement or a user request (CI runs them). In Core, Server
+   and Web, PR CI also gates the coverage of the changed lines and branches (see "Gates de
+   cobertura" in `documentation/tooling.md`): write the tests that cover the changed behavior.
+   Changed Core use cases also pass the CI mutation score gate ("Gate de mutação"): run
+   `test:mutation` on them and strengthen the assertions that let mutants survive.
    Run `pnpm --filter @stardust/<workspace> run check:complexity` for every workspace that
-   gains or changes code, Server included (new files and extracted Views count). The gate runs
-   with `--max-warnings 0` against `.code-multivitals-baseline.json`, so any warning outside the
-   baseline fails the check, not only errors: a non-zero exit is a failed check, never an
-   accepted limitation. Call a warning pre-existing only after proving it is in the baseline or
-   that the same command reports it on `origin/main`. Fix new warnings by refactoring; update the
-   baseline only when the change is intentional and the user approved it. Record each static
-   category explicitly. A runner designated in the main task owns the integration
+   gains or changes code, Server included (new files and extracted Views count). The gate compares
+   the change with the merge base of `origin/main` (see "Gate de complexidade" in
+   `documentation/tooling.md`): a non-zero exit is a failed check, never an accepted limitation.
+   Fix blocking results by refactoring, never by loosening the limits. New warnings do not block;
+   report them. Record each static category explicitly. A runner designated in the main task owns the integration
    commands and results.
 4. Run the contracted integration selections (Server, browser, jobs) against the
    integrated candidate, with exact files/scenarios and CI-compatible fixtures,
