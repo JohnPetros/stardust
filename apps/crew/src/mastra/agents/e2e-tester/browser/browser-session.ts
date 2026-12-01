@@ -160,14 +160,9 @@ export class BrowserSession {
         },
       })
 
-      const toolsets = await client.listToolsets()
-      const rawTools = toolsets[SERVER_NAME]
-
-      if (!rawTools?.browser_navigate) {
-        throw new Error('browser tools are missing')
-      }
-
-      await BrowserSession.probeBrowser(rawTools)
+      const rawTools = await BrowserSession.openBrowser(client, signal)
+      // The signal may abort between the end of the startup and this line.
+      signal.throwIfAborted()
 
       return new BrowserSession({
         client,
@@ -318,11 +313,53 @@ export class BrowserSession {
     return (await tool.execute({}, {})) as ToolResult
   }
 
+  // The MCP client cannot be interrupted, so an abort ends the wait and disconnects it. The
+  // client retries tool discovery and may start the server again while it disconnects, so it
+  // is disconnected once more after the abandoned startup settles.
+  private static openBrowser(
+    client: BrowserMcpClient,
+    signal: AbortSignal,
+  ): Promise<Record<string, BrowserTool>> {
+    signal.throwIfAborted()
+    const startup = BrowserSession.listAndProbe(client, signal)
+
+    return new Promise((resolve, reject) => {
+      const release = () => client.disconnect().catch(() => undefined)
+      const onAbort = () => {
+        void Promise.allSettled([startup, release()]).then(release)
+        reject(signal.reason)
+      }
+
+      signal.addEventListener('abort', onAbort, { once: true })
+      void startup
+        .then(resolve, reject)
+        .finally(() => signal.removeEventListener('abort', onAbort))
+    })
+  }
+
+  private static async listAndProbe(
+    client: BrowserMcpClient,
+    signal: AbortSignal,
+  ): Promise<Record<string, BrowserTool>> {
+    const toolsets = await client.listToolsets()
+    const rawTools = toolsets[SERVER_NAME]
+
+    if (!rawTools?.browser_navigate) {
+      throw new Error('browser tools are missing')
+    }
+
+    await BrowserSession.probeBrowser(rawTools, signal)
+
+    return rawTools
+  }
+
   // Proves that the browser started and that the origin guard answers, before any case step.
   private static async probeBrowser(
     rawTools: Record<string, BrowserTool>,
+    signal: AbortSignal,
   ): Promise<void> {
     const open = async (url: string): Promise<ToolResult> => {
+      signal.throwIfAborted()
       const result = (await rawTools.browser_navigate.execute?.({ url }, {})) as
         | ToolResult
         | undefined

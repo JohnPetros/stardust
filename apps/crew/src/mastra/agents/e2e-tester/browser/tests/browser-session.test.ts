@@ -110,6 +110,15 @@ class FakeMcp {
   }
 }
 
+function deferred<T>() {
+  let resolve: (value: T) => void = () => undefined
+  const promise = new Promise<T>((settle) => {
+    resolve = settle
+  })
+
+  return { promise, resolve }
+}
+
 describe('BrowserSession', () => {
   let root: string
   let caseDirectory: string
@@ -494,6 +503,49 @@ describe('BrowserSession', () => {
     ).catch((caught) => caught)
 
     expect(error.details).toEqual({ code: 'browser_unavailable' })
+  })
+
+  it('stops waiting and releases the client when aborted while the tools are listed', async () => {
+    const mcp = new FakeMcp()
+    const listing = deferred<{ browser: Record<string, BrowserTool> }>()
+    mcp.listToolsets.mockReturnValueOnce(listing.promise)
+    const reason = new AppError('cancelled', 'Cancelado', { code: 'cancelled' })
+    const starting = start(mcp)
+    await vi.waitFor(() => expect(mcp.listToolsets).toHaveBeenCalled())
+
+    controller.abort(reason)
+
+    await expect(starting).rejects.toBe(reason)
+    expect(mcp.disconnect).toHaveBeenCalled()
+    const releases = mcp.disconnect.mock.calls.length
+
+    // The client may start the server again while it retries, so it is released once more.
+    listing.resolve({ browser: mcp.tools })
+
+    await vi.waitFor(() =>
+      expect(mcp.disconnect.mock.calls.length).toBeGreaterThan(releases),
+    )
+    expect(mcp.tools.browser_navigate.execute).not.toHaveBeenCalled()
+  })
+
+  it('stops waiting and releases the client when aborted during the browser probe', async () => {
+    const mcp = new FakeMcp()
+    const navigation = deferred<unknown>()
+    const navigate = vi.fn(() => navigation.promise)
+    mcp.tools.browser_navigate = { id: 'browser_navigate', execute: navigate }
+    const reason = new AppError('timeout', 'Tempo esgotado', { code: 'timeout' })
+    const starting = start(mcp)
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalled())
+
+    controller.abort(reason)
+
+    await expect(starting).rejects.toBe(reason)
+    expect(mcp.disconnect).toHaveBeenCalled()
+
+    navigation.resolve(NAVIGATION_RESULT)
+    await new Promise((resolve) => setImmediate(resolve))
+
+    expect(navigate).toHaveBeenCalledTimes(1)
   })
 
   it('does not start when the signal is already aborted', async () => {

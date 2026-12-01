@@ -483,9 +483,9 @@ export class E2eTestWorkflow {
     }
   }
 
-  // The case limit aborts the session signal only during startup, where the session reads it
-  // on entry and on failure. A started session follows the run signal, so a case that
-  // exceeds its limit keeps its evidence until it is stored and the case closes.
+  // The case limit aborts the session signal only during startup, which then stops and
+  // releases the browser. A started session follows the run signal, so a case that exceeds
+  // its limit keeps its evidence until it is stored and the case closes.
   private async openSession(
     options: Parameters<BrowserSessionStarter>[0],
     runSignal: AbortSignal,
