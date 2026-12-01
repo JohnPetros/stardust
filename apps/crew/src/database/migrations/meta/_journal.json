@@ -8,6 +8,13 @@
       "when": 1793201123793,
       "tag": "0000_noisy_goblin_queen",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795387771154,
+      "tag": "0001_agent_run_artifacts",
+      "breakpoints": true
     }
   ]
 }

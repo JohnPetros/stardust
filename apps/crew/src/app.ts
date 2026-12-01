@@ -3,7 +3,9 @@ import { createHash } from 'node:crypto'
 import { AppError } from '@/errors/app-error'
 import type { ZodType } from 'zod'
 
+import type { AgentRunArtifact } from '@/database/models/agent-run-artifacts-model'
 import type { AgentRun } from '@/database/models/agent-runs-model'
+import type { AgentRunArtifactsRepository } from '@/database/repositories/agent-run-artifacts-repository'
 import type { AgentRunsRepository } from '@/database/repositories/agent-runs-repository'
 import { describeError } from '@/utils/describe-error'
 
@@ -13,6 +15,7 @@ const DEFAULT_HEARTBEAT_INTERVAL_MS = 15_000
 const DEFAULT_STALE_AFTER_MS = 60_000
 const RECOVERY_INTERVAL_MS = 60_000
 const RETENTION_MS = 30 * 24 * 60 * 60 * 1000
+const ARTIFACT_RETENTION_MS = 7 * 24 * 60 * 60 * 1000
 const DEFAULT_SHUTDOWN_GRACE_MS = 300_000
 
 const RUN_FAILURES = {
@@ -22,14 +25,20 @@ const RUN_FAILURES = {
   composio_tools_missing: 'As ferramentas de leitura do GitHub não estão disponíveis.',
   workflow_failed: 'O fluxo de revisão falhou.',
   interrupted: 'A revisão foi interrompida antes de terminar.',
+  cancelled: 'A execução foi cancelada.',
 } as const
 
 type RunFailureCode = keyof typeof RUN_FAILURES
 
+export type AgentPolicy = {
+  timeoutMs: number
+  failureMessages?: Record<string, string>
+}
+
 export type RunWorkflow = (
   workflowId: string,
   inputData: unknown,
-  options: { abortSignal: AbortSignal },
+  options: { abortSignal: AbortSignal; runId: string },
 ) => Promise<unknown>
 
 export type AppLogger = {
@@ -49,7 +58,9 @@ export type CreateRunInput = {
 
 type AppDependencies = {
   agentRunsRepository: AgentRunsRepository
+  agentRunArtifactsRepository: AgentRunArtifactsRepository
   runWorkflow: RunWorkflow
+  agentPolicies?: Record<string, AgentPolicy>
   logger?: AppLogger
   now?: () => Date
   runTimeoutMs?: number
@@ -60,12 +71,15 @@ type AppDependencies = {
 
 type InFlightRun = {
   agent: string
+  controller: AbortController
   settled: Promise<void>
 }
 
 export class App {
   private readonly agentRunsRepository: AgentRunsRepository
+  private readonly agentRunArtifactsRepository: AgentRunArtifactsRepository
   private readonly runWorkflow: RunWorkflow
+  private readonly agentPolicies: Record<string, AgentPolicy>
   private readonly logger: AppLogger
   private readonly now: () => Date
   private readonly runTimeoutMs: number
@@ -80,7 +94,9 @@ export class App {
 
   constructor({
     agentRunsRepository,
+    agentRunArtifactsRepository,
     runWorkflow,
+    agentPolicies = {},
     logger = console,
     now = () => new Date(),
     runTimeoutMs = DEFAULT_RUN_TIMEOUT_MS,
@@ -89,7 +105,9 @@ export class App {
     staleAfterMs = DEFAULT_STALE_AFTER_MS,
   }: AppDependencies) {
     this.agentRunsRepository = agentRunsRepository
+    this.agentRunArtifactsRepository = agentRunArtifactsRepository
     this.runWorkflow = runWorkflow
+    this.agentPolicies = agentPolicies
     this.logger = logger
     this.now = now
     this.runTimeoutMs = runTimeoutMs
@@ -197,6 +215,47 @@ export class App {
     return run
   }
 
+  async stopRun(agent: string, runId: string): Promise<AgentRun> {
+    const run = await this.getRun(agent, runId)
+
+    if (run.status === 'completed' || run.status === 'failed') return run
+
+    const inFlightRun = this.inFlightRuns.get(runId)
+
+    if (!inFlightRun) return run
+
+    await this.agentRunsRepository.markStopping([runId])
+    this.logStatus(runId, 'stopping')
+    inFlightRun.controller.abort(
+      new AppError(RUN_FAILURES.cancelled, 'Execução cancelada', { code: 'cancelled' }),
+    )
+
+    return this.getRun(agent, runId)
+  }
+
+  async getRunArtifact(
+    agent: string,
+    runId: string,
+    artifactId: string,
+  ): Promise<AgentRunArtifact> {
+    await this.getRun(agent, runId)
+
+    const artifact = await this.agentRunArtifactsRepository.findByRunAndId(
+      runId,
+      artifactId,
+    )
+
+    if (!artifact) {
+      this.throwAppError(
+        'artifact_not_found',
+        'Artifact não encontrado.',
+        'Artifact não encontrado',
+      )
+    }
+
+    return artifact
+  }
+
   async getLastReview({
     agent,
     subjectKey,
@@ -234,9 +293,13 @@ export class App {
   }
 
   async purgeOldRuns(): Promise<number> {
-    return this.agentRunsRepository.removeFinishedBefore(
-      new Date(this.now().getTime() - RETENTION_MS),
+    const now = this.now().getTime()
+
+    await this.agentRunArtifactsRepository.removeCreatedBefore(
+      new Date(now - ARTIFACT_RETENTION_MS),
     )
+
+    return this.agentRunsRepository.removeFinishedBefore(new Date(now - RETENTION_MS))
   }
 
   async shutdown({
@@ -350,16 +413,30 @@ export class App {
     return typeof code === 'string' ? code : undefined
   }
 
-  private resolveFailureCode(error: unknown, signal: AbortSignal): RunFailureCode {
-    if (signal.aborted) return 'timeout'
+  private resolveFailureCode(agent: string, error: unknown, signal: AbortSignal): string {
+    if (signal.aborted) {
+      return this.getErrorCode(signal.reason) === 'cancelled' ? 'cancelled' : 'timeout'
+    }
 
     const code = this.getErrorCode(error)
+    const agentMessages = this.agentPolicies[agent]?.failureMessages
 
-    if (code && code in RUN_FAILURES && code !== 'interrupted') {
-      return code as RunFailureCode
+    if (
+      code &&
+      code !== 'interrupted' &&
+      (code in RUN_FAILURES || (agentMessages && code in agentMessages))
+    ) {
+      return code
     }
 
     return 'workflow_failed'
+  }
+
+  private resolveFailureMessage(agent: string, code: string): string {
+    return (
+      this.agentPolicies[agent]?.failureMessages?.[code] ??
+      RUN_FAILURES[code as RunFailureCode]
+    )
   }
 
   private waitForAbort(signal: AbortSignal): Promise<never> {
@@ -394,16 +471,18 @@ export class App {
   private async executeRun(
     run: AgentRun,
     request: Pick<CreateRunInput, 'workflowId' | 'input' | 'outputSchema'>,
+    controller: AbortController,
   ) {
-    const controller = new AbortController()
     const timer = setTimeout(
       () =>
         controller.abort(
-          new AppError(RUN_FAILURES.timeout, 'Tempo limite excedido', {
-            code: 'timeout',
-          }),
+          new AppError(
+            this.resolveFailureMessage(run.agent, 'timeout'),
+            'Tempo limite excedido',
+            { code: 'timeout' },
+          ),
         ),
-      this.runTimeoutMs,
+      this.agentPolicies[run.agent]?.timeoutMs ?? this.runTimeoutMs,
     )
 
     const aborted = this.waitForAbort(controller.signal)
@@ -413,6 +492,7 @@ export class App {
 
       const workflowRun = this.runWorkflow(request.workflowId, request.input, {
         abortSignal: controller.signal,
+        runId: run.id,
       })
 
       workflowRun.catch(() => {})
@@ -460,13 +540,13 @@ export class App {
   }
 
   private async recordFailure(run: AgentRun, error: unknown, signal: AbortSignal) {
-    const errorCode = this.resolveFailureCode(error, signal)
+    const errorCode = this.resolveFailureCode(run.agent, error, signal)
 
     await this.finishRun(run, {
       id: run.id,
       status: 'failed',
       errorCode,
-      errorMessage: RUN_FAILURES[errorCode],
+      errorMessage: this.resolveFailureMessage(run.agent, errorCode),
     })
   }
 
@@ -474,7 +554,8 @@ export class App {
     run: AgentRun,
     request: Pick<CreateRunInput, 'workflowId' | 'input' | 'outputSchema'>,
   ) {
-    const settled = this.executeRun(run, request)
+    const controller = new AbortController()
+    const settled = this.executeRun(run, request, controller)
       .catch((error: unknown) => {
         this.logger.error(
           `crew: run ${run.id} could not be recorded: ${describeError(error)}`,
@@ -485,7 +566,7 @@ export class App {
         this.changeActiveRunsCount(run.agent, -1)
       })
 
-    this.inFlightRuns.set(run.id, { agent: run.agent, settled })
+    this.inFlightRuns.set(run.id, { agent: run.agent, controller, settled })
   }
 
   private async failStaleRuns(): Promise<number> {

@@ -279,10 +279,14 @@ validation.
 
 ### Release E2E
 
-`hermes-e2e-testing.yaml` runs on release PRs. It verifies that the staging Web
-App is available (it does not deploy), runs the E2E tests of the PRDs listed in
-the PR on staging and publishes the requirements matrix on the PR. Release
-branches must keep the exact SHA that was validated.
+`crew-e2e-testing.yaml` (workflow `Crew release E2E testing`) runs on release PRs.
+It first proves that the release head belongs to `main`, verifies that the staging
+Web App and Crew are available (it does not deploy), runs the Crew `e2e-tester`
+agent on staging for the affected `RP-*` requirements of each PRD listed in the PR
+(read from `## Requisitos afetados` of the source PRs) and publishes the
+per-requirement results on the PR, with the evidence as Actions artifacts. Release
+branches must keep the exact SHA that was validated. `create-release.yaml` requires a
+successful `Crew release E2E testing` run for the same PR and head SHA.
 
 ### Merge
 

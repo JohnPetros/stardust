@@ -26,6 +26,9 @@ const ALLOWED_TEST_PATH_PATTERNS = [
   /^apps\/(?:web|backoffice)\/src\/ui\/(?:[^/]+\/)*hooks\/tests(?:\/|$)/,
   /^apps\/(?:web|backoffice)\/src\/ui\/(?:[^/]+\/)*widgets\/(?:[^/]+\/)*tests(?:\/|$)/,
   /^apps\/(?:web|backoffice)\/src\/ui\/(?:[^/]+\/)*contexts\/(?:[^/]+\/)*tests(?:\/|$)/,
+  /^apps\/crew\/src\/(?:middlewares|controllers|utils|mastra\/workflows)\/tests\//,
+  /^apps\/crew\/src\/mastra\/agents\/[^/]+\/(?:controllers|browser|evals\/(?:fakers|helpers))\/tests\//,
+  /^apps\/crew\/src\/mastra\/agents\/[^/]+\/tests\//,
   /^(?:apps|packages)\/[^/]+\/src\/[^/]+\.(?:test|spec)\.[cm]?[jt]sx?$/,
 ]
 const FORBIDDEN_TEST_SUBJECT_PATTERNS = [
