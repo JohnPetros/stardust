@@ -891,16 +891,23 @@ valida o workspace e a imagem sem segredos de inferência.
 `pull_request_target`, executa `scripts/run-crew-pr-review.mjs` do base confiável
 sem instalar dependências nem executar código do PR, aguarda somente os CIs
 aplicáveis (incluindo Crew quando disparado) e publica resumo e comentários
-inline via token do Actions. Configure os secrets `CREW_API_URL` e
+inline via token do Actions. O formato fica em
+`scripts/format-crew-pr-review.mjs`: o resumo traz veredito, contagem por
+severidade e uma tabela de apontamentos com link para cada comentário inline. Os
+links dos comentários novos são gravados em uma atualização da revisão logo após
+a publicação; se ela falhar, o resumo permanece sem esses links e o check
+registra um aviso. Configure os secrets `CREW_API_URL` e
 `PR_REVIEWER_API_KEY` para o serviço Crew já implantado. O caller fica ativo após
 ser incorporado ao `main`; não faz deploy. A primeira revisão de um PR é `full`;
 os pushes seguintes são `incremental`, a partir do último commit com revisão
 completa do bot, limitada ao que pertence ao PR (sem o que veio de merges de
 `main`), com fallback para `full` quando o histórico foi reescrito. Os CIs
 aplicáveis continuam sendo avaliados pelo PR inteiro. Revisões parciais ou bloqueadas falham
-o check. Uma falha inesperada registra só um resumo seguro (classe do erro, código, comando,
+o check. O log registra o ID da run criada no Crew, e uma run com falha ou status
+inesperado informa só o status e o código do erro (identificadores em minúsculas com `_`),
+nunca a mensagem. Uma falha inesperada registra só um resumo seguro (classe do erro, código, comando,
 status de saída e HTTP, endpoint do repositório), nunca mensagens, saídas de subprocesso nem
-segredos. Como o script roda do `main`, uma correção nele só vale para os PRs seguintes. Testes determinísticos: `node --test scripts/tests/run-crew-pr-review.test.mjs`.
+segredos. Como o script roda do `main`, uma correção nele só vale para os PRs seguintes. Testes determinísticos: `node --test scripts/tests/run-crew-pr-review.test.mjs scripts/tests/format-crew-pr-review.test.mjs`.
 
 O agente `e2e-tester` do Crew executa o E2E de release no staging. Localmente, o
 Chromium fixado pelo `playwright-core` é instalado com

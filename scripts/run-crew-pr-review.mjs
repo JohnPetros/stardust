@@ -3,6 +3,13 @@ import { readFileSync } from 'node:fs'
 import { matchesGlob, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
+import {
+  formatFinding,
+  formatReviewSummary,
+  REVIEW_AREAS,
+  SEVERITIES,
+} from './format-crew-pr-review.mjs'
+
 const CI_WORKFLOWS = [
   'core-package-ci.yaml',
   'server-app-ci.yaml',
@@ -13,14 +20,6 @@ const CI_WORKFLOWS = [
 const MAX_DIFF_BYTES = 180_000
 const BOT_LOGIN = 'github-actions[bot]'
 const REVIEW_MARKER = /^<!-- crew-code-review:([0-9a-f]{40}):complete -->/
-const SEVERITY_COLORS = { P1: 'd73a4a', P2: 'f57c00', P3: 'd4a72c' }
-const REVIEW_AREAS = [
-  'security',
-  'requirements',
-  'architecture',
-  'regression',
-  'performance',
-]
 const sleep = (milliseconds) => new Promise((done) => setTimeout(done, milliseconds))
 
 class CrewReviewError extends Error {}
@@ -33,9 +32,9 @@ function git(...args) {
   })
 }
 
-function github(path, body) {
+function github(path, body, method = 'POST') {
   const args = ['api', path]
-  if (body) args.push('--method', 'POST', '--input', '-')
+  if (body) args.push('--method', method, '--input', '-')
   return JSON.parse(
     execFileSync('gh', args, {
       input: body ? JSON.stringify(body) : undefined,
@@ -263,6 +262,16 @@ export function describeUnexpectedError(error) {
   return parts.join(' ')
 }
 
+// The run comes from the Crew API: only well-formed identifiers are printed, never the
+// error message or any other field.
+function describeRunFailure(run) {
+  const isIdentifier = (value) =>
+    typeof value === 'string' && /^[a-z_]{1,64}$/.test(value)
+  const status = isIdentifier(run.status) ? run.status : 'invalid'
+  const code = run.error?.code
+  return isIdentifier(code) ? `status=${status} code=${code}` : `status=${status}`
+}
+
 export function validateReview(output, input) {
   const isText = (text) => typeof text === 'string' && text.trim().length > 0
   if (
@@ -280,7 +289,7 @@ export function validateReview(output, input) {
   )
   for (const finding of output.findings) {
     if (
-      !Object.hasOwn(SEVERITY_COLORS, finding.severity) ||
+      !SEVERITIES.includes(finding.severity) ||
       !REVIEW_AREAS.includes(finding.area) ||
       !isText(finding.path) ||
       !Number.isSafeInteger(finding.line) ||
@@ -296,20 +305,66 @@ export function validateReview(output, input) {
   return output
 }
 
-function buildReviewBody(output, commentsCount, input) {
-  const labels = { complete: 'Completa', partial: 'Parcial', blocked: 'Bloqueada' }
+function buildReviewBody(output, findings, findingUrls, input) {
   const marker = `<!-- crew-code-review:${output.head_sha}:${output.review_status} -->`
+  const summary = formatReviewSummary({ output, findings, findingUrls, input })
+  return `${marker}\n${summary}`
+}
+
+function isSameComment(first, second) {
   return (
-    `${marker}\n## Revisão de código do Crew\n\n` +
-    `Commit revisado: \`${output.head_sha}\`\nEstado: **${labels[output.review_status]}**\n` +
-    (input.review_mode === 'incremental'
-      ? `Escopo: **Incremental**, apenas as alterações desde \`${input.range_base_sha}\`\n`
-      : '') +
-    `Apontamentos nesta publicação: **${commentsCount}**\n\n${output.summary}\n\n` +
-    (output.review_status !== 'complete'
-      ? '**A revisão não foi concluída integralmente. Execute novamente após resolver o bloqueio.**'
-      : '')
+    first.path === second.path && first.line === second.line && first.body === second.body
   )
+}
+
+// One entry per distinct finding, with the inline comment that carries it.
+function listInlineFindings(findings) {
+  const inlineFindings = []
+  for (const finding of findings) {
+    const { path, line } = finding
+    const comment = { path, line, side: 'RIGHT', body: formatFinding(finding) }
+    if (!inlineFindings.some((known) => isSameComment(known.comment, comment))) {
+      inlineFindings.push({ finding, comment })
+    }
+  }
+  return inlineFindings
+}
+
+async function publishReview({ api, root, output, input, log }) {
+  const inlineFindings = listInlineFindings(output.findings)
+  const findings = inlineFindings.map(({ finding }) => finding)
+  const buildBody = (published) =>
+    buildReviewBody(
+      output,
+      findings,
+      inlineFindings.map(
+        ({ comment }) =>
+          published.find((candidate) => isSameComment(candidate, comment))?.html_url,
+      ),
+      input,
+    )
+  const existingComments = await listPages(api, `${root}/comments`)
+  const comments = inlineFindings
+    .map(({ comment }) => comment)
+    .filter((comment) => !existingComments.some((known) => isSameComment(known, comment)))
+  const review = await api(`${root}/reviews`, {
+    commit_id: input.head_sha,
+    event: 'COMMENT',
+    body: buildBody(existingComments),
+    ...(comments.length > 0 && { comments }),
+  })
+  // Comment URLs only exist after publication, so the summary is linked afterwards.
+  if (comments.length > 0) {
+    try {
+      const body = buildBody(await listPages(api, `${root}/comments`))
+      await api(`${root}/reviews/${review.id}`, { body }, 'PUT')
+    } catch (error) {
+      log(
+        `::warning title=Crew PR review::The summary has no finding links (${describeUnexpectedError(error)}).`,
+      )
+    }
+  }
+  return comments.length
 }
 
 export async function runCrewReview({
@@ -460,6 +515,7 @@ export async function runCrewReview({
   if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(created.run_id)) {
     throw new CrewReviewError('Crew returned an invalid run ID')
   }
+  log(`Crew review run created: ${created.run_id}`)
   let output
   for (let attempt = 0; attempt < reviewAttempts; attempt += 1) {
     const run = await crewApi(`${runsUrl}/${created.run_id}`)
@@ -470,42 +526,17 @@ export async function runCrewReview({
       break
     }
     if (!['started', 'running', 'stopping'].includes(run.status)) {
-      throw new CrewReviewError('Crew review failed or returned an unexpected status')
+      throw new CrewReviewError(
+        `Crew review failed or returned an unexpected status (${describeRunFailure(run)})`,
+      )
     }
     await pause(10_000)
   }
   if (!output) throw new CrewReviewError('Crew review timed out')
   await assertCurrentHead()
-  const existingComments = await listPages(api, `${root}/comments`)
-  const comments = []
-  for (const finding of output.findings) {
-    const badge = `![${finding.severity}](https://img.shields.io/badge/prioridade-${finding.severity}-${SEVERITY_COLORS[finding.severity]}?style=flat)`
-    const body = `${badge} **${finding.title}**\n\n${finding.body}`
-    if (
-      existingComments.some(
-        (comment) =>
-          comment.path === finding.path &&
-          comment.line === finding.line &&
-          comment.body === body,
-      ) ||
-      comments.some(
-        (comment) =>
-          comment.path === finding.path &&
-          comment.line === finding.line &&
-          comment.body === body,
-      )
-    )
-      continue
-    comments.push({ path: finding.path, line: finding.line, side: 'RIGHT', body })
-  }
-  await api(`${root}/reviews`, {
-    commit_id: pr.head.sha,
-    event: 'COMMENT',
-    body: buildReviewBody(output, comments.length, input),
-    ...(comments.length > 0 && { comments }),
-  })
+  const commentsCount = await publishReview({ api, root, output, input, log })
   log(
-    `Crew review published: ${output.review_status}, ${comments.length} inline finding(s).`,
+    `Crew review published: ${output.review_status}, ${commentsCount} inline finding(s).`,
   )
   if (output.review_status !== 'complete')
     throw new CrewReviewError('Crew review is incomplete; see PR review')
