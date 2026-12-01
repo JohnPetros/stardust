@@ -5,7 +5,7 @@ plan: ./plan.md
 spec_revision: 9
 status: ready
 base_commit: 8e42b51aff962518e530c98cc295a545fea173ac
-evaluated_commit: 204c45714cb2ea33f426fa61a7cef1a2feca43bb
+evaluated_commit: e248a26a35e21e5cf9caa9add073acf364868a8a
 last_updated_at: 2026-12-01
 ---
 
@@ -16,7 +16,7 @@ last_updated_at: 2026-12-01
 - Spec: `./spec.md`
 - Plan: `./plan.md`
 - Base commit: `8e42b51aff962518e530c98cc295a545fea173ac` (`origin/main`)
-- Evaluated commit: `204c45714` (merge de `origin/main` `db5e69ac4` sobre `b6681e70c`, branch `chore/crew-e2e-tester`); os commits seguintes levam só estes artefatos SDD
+- Evaluated commit: `e248a26a3` (correção do feedback do PR sobre `9fedcd68a`, merge de `origin/main` `c5bdc8a03`, branch `chore/crew-e2e-tester`); os commits seguintes levam só estes artefatos SDD
 
 ## Criteria evidence
 
@@ -29,8 +29,8 @@ last_updated_at: 2026-12-01
 | CA-05 | Passed | EV-34 — plano com 15 casos aceito e com 16 recusado; EV-35; repetido em EV-40 | none |
 | CA-06 | Passed | EV-20 (wrapper em `browser_navigate` e `browser_tabs`, e navegador real); repetido em EV-35; repetido em EV-40 | none |
 | CA-07 | Passed | EV-20 — e2e-test-workflow.test.ts; repetido em EV-35; repetido em EV-40 | none |
-| CA-08 | Passed | EV-34 — caso excedido bloqueado, evidências gravadas e caso seguinte executado; EV-35; repetido em EV-40 | none |
-| CA-09 | Passed | EV-34 — falha de launch no login ou na sessão antes de qualquer sessão falha o run; EV-34 (navegador real, AV-10); EV-35; repetido em EV-40 | none |
+| CA-08 | Passed | EV-34 — caso excedido bloqueado, evidências gravadas e caso seguinte executado; EV-35; repetido em EV-40; repetido em EV-46 | none |
+| CA-09 | Passed | EV-34 — falha de launch no login ou na sessão antes de qualquer sessão falha o run; EV-34 (navegador real, AV-10); EV-35; repetido em EV-40; repetido em EV-46 | none |
 | CA-10 | Passed | EV-20 — workflow tests (DT-13); repetido em EV-35; repetido em EV-40 | none |
 | CA-11 | Passed | EV-20 — workflow tests (inclui segredo cruzando o corte); repetido em EV-35; repetido em EV-40 | none |
 | CA-12 | Passed | EV-20 — trace-sanitizer.test.ts; repetido em EV-35; repetido em EV-40 | none |
@@ -38,7 +38,7 @@ last_updated_at: 2026-12-01
 | CA-14 | Passed | EV-23 — suíte get-artifact; repetido em EV-40 | none |
 | CA-15 | Passed | EV-20, EV-23 — purge no App e cascade no banco; repetido em EV-40 | none |
 | CA-16 | Passed | EV-20, EV-23 — App.stopRun e controller stop; repetido em EV-40 | none |
-| CA-17 | Passed | EV-20, EV-21 — cancelamento do workflow, abort da sessão, `close` e códigos `cancelled`/`timeout` no App; EV-20 — nenhum processo Chromium após `close` na suíte real; repetido em EV-35; repetido em EV-40 | none |
+| CA-17 | Passed | EV-20, EV-21 — cancelamento do workflow, abort da sessão, `close` e códigos `cancelled`/`timeout` no App; EV-20 — nenhum processo Chromium após `close` na suíte real; repetido em EV-35; repetido em EV-40; repetido em EV-46 | none |
 | CA-18 | Passed | EV-06 — prepare-crew-e2e-manifest.test.mjs | none |
 | CA-19 | Passed | EV-34 — AV-04; pausa interrompida pelo sinal e `exec node` no workflow | entrega de sinais do runner do GitHub não reproduzida |
 | CA-20 | Passed | EV-34 — AV-04, inclusive `prepare` com falha | none |
@@ -64,6 +64,7 @@ CA-24 e CA-25 foram retirados na Spec revisão 6 (Q18); EV-11 permanece como his
 
 - Revisão 9, recheck (2026-12-01, candidato com a renomeação): `PASS`, sem achado bloqueante, alto ou médio; um baixo de registro (ACH-44), resolvido sem nova rodada (EV-41).
 - Candidato integrado `204c45714`: sem nova rodada; o `PASS` da revisão 9 é retido porque o merge não alterou o código revisado (EV-42).
+- Correção do feedback do PR (`e248a26a3`, 2026-12-01), recheck do delta: `PASS`, sem achado; leitura de código sem executar sensores (EV-48).
 - Revisão 8, recheck (2026-12-01, mesmo candidato com as correções): `PASS`; ACH-33 a ACH-39 resolvidos; quatro achados baixos não bloqueantes (ACH-40 a ACH-43), tratados depois sem nova rodada (EV-35).
 - Revisão 8, rodada 1 (2026-12-01, árvore de trabalho sobre `bae680ad9`): `FAIL`; achados F1 a F7 conferidos no código pela task principal (ACH-33 a ACH-39, EV-33).
 - Revisões 6 e 7: não executado.
@@ -106,6 +107,7 @@ CA-24 e CA-25 foram retirados na Spec revisão 6 (Q18); EV-11 permanece como his
 | Candidato integrado: AV-02, AV-03, AV-04, AV-06, AV-10, teste do seed, `check:code` e `check:types` de Crew e Server, `check:architecture` do Crew, builds, `check:spec-implementation --require-plan` | passed | EV-43 |
 | AV-05 no candidato integrado: build da imagem, launches na imagem e `/health` | passed | EV-44 |
 | `pnpm run check:changed` | saída 2: todas as verificações executadas passed; testes do `apps/server` skipped (nenhum teste Jest importa o arquivo alterado) | EV-45 |
+| Feedback do PR (`e248a26a3`): Crew `format`, `check:code`, `check:types`, `check:architecture`; AV-02 (169), AV-03 (35), AV-10 três vezes (30/30); `build:crew`; AV-04 e testes dos scripts de revisão vindos do `main`; `check:test-integrity` e `check:spec-implementation --require-plan` | passed | EV-46 |
 | `check:complexity` | `@stardust/server`: passed contra `db5e69ac4`; `apps/crew` e `scripts/`: not applicable — `scripts/check-complexity.mjs` não os cobre (lacuna AV-09) | EV-43, EV-45 |
 
 ## Warnings and findings
@@ -151,10 +153,11 @@ CA-24 e CA-25 foram retirados na Spec revisão 6 (Q18); EV-11 permanece como his
 - ACH-39 (baixo, resolved) — F7: faltam as asserções do plano com 15 casos e do caso seguinte ao excedido.
 - Resolução de ACH-33 a ACH-39 (EV-34, confirmada no recheck): o login sinaliza `isBrowserUnavailable` quando o Chromium não inicia e o workflow aplica a regra da primeira sessão; teste de 20 MB com tamanhos reais; a sessão iniciada segue o sinal do run, e o prazo do caso só aborta o sinal durante a inicialização (ver ACH-41) e 30 s para finalizar o trace; `exec node` e pausas interrompíveis; `prepare` com falha reprova a conclusão; bloqueio afirmado em `workerblank`; asserções que faltavam.
 - ACH-40 (baixo, resolved) — N1: o limite de 30 s para finalizar o trace não tinha teste; `traceStopTimeoutMs` injetável e teste que falha sem o limite (EV-35).
-- ACH-41 (baixo, accepted_non_blocking) — N2: o prazo do caso não interrompe a inicialização real, porque `BrowserSession.start` só lê o sinal na entrada e na falha; uma inicialização travada passa dos 5 min até os timeouts do MCP. Comportamento anterior a esta rodada; comentário, nome do teste e texto corrigidos.
+- ACH-41 (baixo, resolved) — N2: o prazo do caso não interrompia a inicialização real, porque `BrowserSession.start` só lia o sinal na entrada e na falha. Aceito como não bloqueante na revisão 8 e reaberto pelo review do Codex no PR (P2), que apontou também o cancelamento do run. Corrigido em `e248a26a3`: a inicialização termina no abort, o cliente MCP é desconectado, inclusive depois de a inicialização abandonada terminar, e o sinal é conferido antes de devolver a sessão (EV-46, EV-47, EV-48).
 - ACH-42 (baixo, resolved) — N3: o teste de caso excedido dependia de 100 ms para o segundo caso; prazo de 1 s e ferramenta travada por 2 s.
 - ACH-43 (baixo, resolved) — N4: citações, linha de AV-05 e Handoff desatualizados (EV-35).
 - ACH-44 (baixo, resolved) — o parágrafo de lanes do Plan contradizia os Builders das tasks retomadas como Direct; corrigido (EV-41).
+- ACH-45 (baixo, accepted_non_blocking) — review do Crew no PR (`e79b59166`, nove apontamentos, 2 P2 e 7 P3), conferidos por leitura do código e dos documentos, sem alteração: três improcedentes (a exceção para executar scripts do head está em `crew-app-rules.md`; o limite de artifacts por caso e por run existe no workflow; a leitura com `data` serve só à rota de download), um já atendido (variáveis documentadas e presentes no Coolify, EV-37), três decisões ou limites registrados (seccomp, DT-14; iframes fora da guarda; `test:browser` fora do CI) e dois válidos de baixo impacto não alterados: purge sem lote e `cancelled` aceito de um workflow, que nenhum workflow lança e cuja regra a Spec contrata (decisão do usuário em 2026-12-01 de não emendar).
 
 ## Preventive analysis of findings
 
@@ -175,6 +178,8 @@ CA-24 e CA-25 foram retirados na Spec revisão 6 (Q18); EV-11 permanece como his
 | ACH-36, ACH-37 | caminhos de cancelamento e de falha do workflow sem teste | testes dos scripts e prova local de sinal; sem Rule nova | completed |
 | ACH-40 a ACH-43 | bordas de teste, redação e registro | corrigidos ou aceitos; sem Rule nova | completed |
 | ACH-44 | nota de ownership não atualizada com as retomadas | parágrafo corrigido; sem Rule nova | completed |
+| ACH-41 (reaberto) | limite aceito que um revisor externo tratou como defeito; os testes não cobriam o abort durante a inicialização | testes com listagem e sonda pendentes; sem Rule nova | completed |
+| ACH-45 | apontamentos sem o contexto completo das Rules, da Spec e dos chamadores, ou sobre limites já decididos | resposta registrada em cada conversa do PR; sem Rule nova | completed |
 | ACH-30 | pré-condição operacional da renomeação não contratada | secret criado (EV-32); informar no PR o nível divergente e o CD de staging; sem Rule nova | pending |
 | ACH-31 | renomeação do seed fora do mapa | commit próprio `57255cdc2`; sem Rule nova | completed |
 | ACH-32 | Spec de outra entrega ainda declara o nome antigo | informar na descrição do PR para reconciliação pelo usuário; sem Rule nova | pending |
@@ -221,13 +226,13 @@ CA-24 e CA-25 foram retirados na Spec revisão 6 (Q18); EV-11 permanece como his
 
 ## Handoff
 
-- Spec revision and branch/candidate: `9` `in_progress`, `chore/crew-e2e-tester`, base `8e42b51af`, candidato `204c45714` (inclui `origin/main` `db5e69ac4`)
+- Spec revision and branch/candidate: `9` `in_progress`, `chore/crew-e2e-tester`, base `8e42b51af`, candidato `e248a26a3` (inclui `origin/main` `c5bdc8a03`)
 - Criteria verified / unverified: todos os critérios ativos verificados; MV-02 passou; MV-04 após o merge; o que a Spec deixa sem prova está em R-09
 - Interrupted or uncommitted paths and their ownership: nenhum além destes artefatos SDD, commitados para a publicação; o `apps/crew/.env.local` do usuário ainda usa o nome antigo da senha do Explorer e não foi editado
-- Latest reusable results and stale evidence: EV-43, EV-44 e EV-45 no candidato integrado; revisão retida (EV-41, EV-42); EV-18 e EV-34 substituídos para AV-04 e AV-05; EV-17 (AV-09) retida; EV-02 a EV-04, EV-07 a EV-10 e EV-13 a EV-16 substituídos; EV-11 é histórico de verificação retirada
+- Latest reusable results and stale evidence: EV-46 a EV-48 no candidato atual; AV-02 e AV-10 anteriores substituídos pela mudança na sessão do navegador; AV-05 (EV-44) retida: `Dockerfile.crew`, dependências, argumentos e caminhos de launch inalterados, e `build:crew` repetido; AV-06 (EV-43) retida: o merge e a correção não tocam o workflow nem o gate; verificações do Server (EV-43) retidas, sem mudança no Server; EV-18 e EV-34 substituídos para AV-04 e AV-05; EV-17 (AV-09) retida; EV-02 a EV-04, EV-07 a EV-10 e EV-13 a EV-16 substituídos; EV-11 é histórico de verificação retirada
 - Processes/ports started by the task and cleanup: `crew-db` do compose parado; contêiner e imagem de smoke removidos; contêineres de teste encerrados pelo Testcontainers
 - Specific blockers: nenhum para publicar; a conclusão publicada depende do CI e das conversas de review do PR
-- Next action: publicar pelo fluxo `open-pr` e acompanhar CI e review; MV-04 após o merge
+- Next action: enviar a correção, responder e resolver as conversas do PR e acompanhar o CI; MV-04 após o merge
 
 ## Evidence log
 
@@ -276,8 +281,11 @@ CA-24 e CA-25 foram retirados na Spec revisão 6 (Q18); EV-11 permanece como his
 - EV-43 — verificações no candidato integrado (2026-12-01): `check:test-integrity --base origin/main` passed (18 arquivos de teste); `check:spec-implementation --base origin/main --require-plan` passed; Crew `check:code`, `check:types`, `check:architecture` e `build:crew` passed; Server `check:code`, `check:types`, `check:complexity` (contra `db5e69ac4`) e `build` passed; teste do seed 8 testes; AV-02 167 testes; AV-03 35 testes; AV-04 76 testes; AV-06: buscas vazias e diff de `create-release.yaml` 5+/5-; AV-10 30/30.
 - EV-44 — AV-05 no candidato integrado (2026-12-01): `docker build --file Dockerfile.crew` passed; usuário `node`; perfil seccomp SHA-256 `cc3e61ca…c7849`. Na imagem, sem rede e com o perfil: `playwright-core` e o `cli.js` do MCP resolvidos de `/app`, probe da guarda respondido, `about:blank` aberto, endereço externo com `ERR_BLOCKED_BY_CLIENT` e processos Chromium do MCP e do login sem `--no-sandbox`. Contêiner com credenciais fictícias e `crew-db` local: `/health` 200. Contêiner e imagem removidos; `crew-db` parado.
 - EV-45 — `pnpm run check:changed` no candidato integrado contra `db5e69ac4` (2026-12-01): lint, complexidade, tipos de Server e Crew, arquitetura, integridade e testes de scripts (84) passed; Crew unit 12 arquivos, 230 testes; integração 5 arquivos, 24 testes. Saída 2 porque os testes do `apps/server` foram skipped: o único código alterado ali é `seed-config.ts`, coberto por `scripts/tests/seed-database.test.mjs`, executado entre os testes de scripts. Evals do Crew não executados (serviços pagos).
+- EV-46 — correção do feedback do PR (2026-12-01): `origin/main` `c5bdc8a03` integrado sem conflito em `9fedcd68a` (seis arquivos: scripts e testes da revisão de PR, `tooling.md` e `conclude-spec-prompt.md`; nada em `apps/crew`). Antes da correção, os dois testes novos de abort falharam por tempo esgotado. Em `e248a26a3`: `format`, `check:code`, `check:types` (a primeira execução falhou com TS2550 nos testes novos, corrigidos) e `check:architecture` passaram; AV-02 6 arquivos, 169 testes; AV-03 7 arquivos, 35 testes; AV-10 três vezes, 30/30; `build:crew` passou; `node --test` de AV-04 e dos dois testes de revisão: 81 de 82 no Node 22.17, em que `run-crew-pr-review.test.mjs` não carrega TypeScript; esse arquivo passou com `--experimental-strip-types` (32 testes; o CI usa Node 24); `check:test-integrity --base origin/main` (18 arquivos) e `check:spec-implementation --require-plan` (101 linhas) passaram. AV-03 e AV-10 rodaram antes da correção de tipo, que mudou só o teste unit da sessão.
+- EV-47 — prova temporária com Chromium e `@playwright/mcp` reais, removida depois (2026-12-01): abort em vários instantes da inicialização; 25 execuções canceladas devolveram o motivo do sinal em até 454 ms e, quatro segundos depois, não restava processo do MCP nem do Chromium; três execuções que iniciaram antes do abort serviram de controle positivo (13 processos detectados).
+- EV-48 — Implementation Reviewer sobre o delta da correção (2026-12-01): `PASS`, sem achado; leitura do código e das fontes instaladas de `@mastra/mcp` 2.8.0, sem executar sensores.
 
 ## Conclusion
 
 - State: `ready`
-- Next action: publicação autorizada pelo fluxo `open-pr`; CI e review do PR; MV-04 após o merge
+- Next action: CI e conversas de review do PR; MV-04 após o merge
