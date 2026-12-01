@@ -218,6 +218,22 @@ test('builds the failure comment used when the manifest does not exist', () => {
   assert.match(comment, /\*\*reprovado\*\*/)
 })
 
+test('a failed prepare job is never approved, even with a manifest and no PRD', () => {
+  const manifest = manifestOf()
+  const options = { prepareResult: 'failure' }
+  const comment = buildConclusionComment(manifest, [], options)
+  assert.match(comment, /preparação da validação terminou com o estado \*\*failure\*\*/)
+  assert.match(comment, /Resultado geral: \*\*reprovado\*\*\./)
+  assert.equal(evaluateConclusion(manifest, [], options).failed, true)
+
+  const success = { prepareResult: 'success' }
+  assert.match(
+    buildConclusionComment(manifest, [], success),
+    /Resultado geral: \*\*aprovado\*\*\./,
+  )
+  assert.equal(evaluateConclusion(manifest, [], success).failed, false)
+})
+
 test('finds only the comment with the marker published by the Actions bot', () => {
   const comments = [
     { id: 1, user: { login: 'someone' }, body: `${CONCLUSION_MARKER}\nfake` },

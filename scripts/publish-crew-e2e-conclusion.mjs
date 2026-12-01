@@ -85,15 +85,27 @@ function evaluateMilestone(manifest, milestone, results) {
   }
 }
 
+// The manifest can exist even though `prepare` failed afterwards, in a health wait.
+function hasPrepareFailed(prepareResult) {
+  return Boolean(prepareResult) && prepareResult !== 'success'
+}
+
+function prepareNotice(prepareResult) {
+  return `> A preparação da validação terminou com o estado **${sanitizeText(prepareResult || 'desconhecido', 40)}**`
+}
+
 // A milestone missing from `results` (or with an invalid result) is `bloqueado`; the
-// conclusion fails unless every milestone is `passou` or `não_aplicável`.
-export function evaluateConclusion(manifest, results) {
+// conclusion fails unless `prepare` succeeded and every milestone is `passou` or
+// `não_aplicável`.
+export function evaluateConclusion(manifest, results, { prepareResult } = {}) {
   const milestones = manifest.milestones.map((milestone) =>
     evaluateMilestone(manifest, milestone, results),
   )
   return {
     milestones,
-    failed: milestones.some((item) => !PASSING_STATUSES.includes(item.status)),
+    failed:
+      hasPrepareFailed(prepareResult) ||
+      milestones.some((item) => !PASSING_STATUSES.includes(item.status)),
   }
 }
 
@@ -139,9 +151,14 @@ function header({ headSha, runUrl }) {
   ]
 }
 
-export function buildConclusionComment(manifest, results, { runUrl } = {}) {
-  const { milestones, failed } = evaluateConclusion(manifest, results)
+export function buildConclusionComment(
+  manifest,
+  results,
+  { runUrl, prepareResult } = {},
+) {
+  const { milestones, failed } = evaluateConclusion(manifest, results, { prepareResult })
   const lines = header({ headSha: manifest.head_sha, runUrl })
+  if (hasPrepareFailed(prepareResult)) lines.push(`${prepareNotice(prepareResult)}.`, '')
   if (milestones.length === 0) {
     lines.push(
       'Nenhum PRD afetado foi declarado no release PR. Nenhuma sessão de navegador foi iniciada.',
@@ -169,7 +186,7 @@ export function buildConclusionComment(manifest, results, { runUrl } = {}) {
 export function buildPrepareFailureComment({ headSha, runUrl, prepareResult }) {
   return [
     ...header({ headSha, runUrl }),
-    `> A preparação da validação terminou com o estado **${sanitizeText(prepareResult || 'desconhecido', 40)}**: nenhum milestone foi testado.`,
+    `${prepareNotice(prepareResult)}: nenhum milestone foi testado.`,
     '',
     'Resultado geral: **reprovado**.',
     '',
@@ -271,17 +288,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     const runUrl = env.RUN_URL
     const repository = manifest?.repository ?? env.REPOSITORY
     const pullNumber = manifest?.pull_request ?? Number(env.PR_NUMBER)
+    const prepareResult = env.PREPARE_RESULT
+    const results = manifest ? readResults(readOption(args, '--results')) : []
     const body = manifest
-      ? buildConclusionComment(manifest, readResults(readOption(args, '--results')), {
-          runUrl,
-        })
-      : buildPrepareFailureComment({
-          headSha: env.HEAD_SHA,
-          runUrl,
-          prepareResult: env.PREPARE_RESULT,
-        })
+      ? buildConclusionComment(manifest, results, { runUrl, prepareResult })
+      : buildPrepareFailureComment({ headSha: env.HEAD_SHA, runUrl, prepareResult })
     const failed = manifest
-      ? evaluateConclusion(manifest, readResults(readOption(args, '--results'))).failed
+      ? evaluateConclusion(manifest, results, { prepareResult }).failed
       : true
     await publishConclusion({ repository, pullNumber, body, failed })
     process.exitCode = failed ? 1 : 0
