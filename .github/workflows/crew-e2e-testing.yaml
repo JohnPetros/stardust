@@ -198,7 +198,8 @@ jobs:
         run: |
           set -euo pipefail
 
-          node scripts/run-crew-e2e-tester.mjs \
+          # `exec` makes Node the entry process, which receives the cancellation signals.
+          exec node scripts/run-crew-e2e-tester.mjs \
             --manifest manifest.json \
             --milestone "$MILESTONE_NUMBER" \
             --agents "$RUNNER_TEMP/agents.md" \

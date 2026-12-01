@@ -386,6 +386,31 @@ test('the exit-trap stop is a single short attempt, the normal stop keeps retryi
   assert.equal(normalRun.pauses.filter((ms) => ms === 5_000).length, 2)
 })
 
+test('the exit trap interrupts the polling pause', async () => {
+  const controller = new AbortController()
+  const crew = createCrew({ statuses: ['running'] })
+  const startedAt = Date.now()
+  const { result } = await execute({
+    crew,
+    run: {
+      signal: controller.signal,
+      pause: undefined,
+      request: (url, init) => {
+        if (init.signal.aborted) {
+          return Promise.reject(new DOMException('aborted', 'AbortError'))
+        }
+        if (init.method === 'GET') setTimeout(() => controller.abort(), 20)
+        return crew.request(url, init)
+      },
+    },
+  })
+  assert.equal(result.status, 'bloqueado')
+  assert.match(result.limitations[0], /interrompida/)
+  assert.equal(stopCalls(crew).length, 1)
+  // The default pause is 10 s: finishing sooner proves the signal cut it short.
+  assert.ok(Date.now() - startedAt < 5_000)
+})
+
 test('a Crew run that fails is blocked without a stop and reports only the code', async () => {
   const crew = createCrew({
     run: () =>

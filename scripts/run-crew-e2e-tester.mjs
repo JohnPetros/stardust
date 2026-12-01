@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 
 const ENVIRONMENT = 'staging'
@@ -34,7 +35,11 @@ const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 const SHA = /^[0-9a-f]{40}$/
 const REQUIREMENT = /^RP-[A-Za-z0-9._-]+$/
 const CASE_ID = /^CT-\d{2}$/
-const sleep = (milliseconds) => new Promise((done) => setTimeout(done, milliseconds))
+// An aborted signal ends the pause at once, so the exit trap reaches the stop in time.
+const sleep = (milliseconds, signal) =>
+  delay(milliseconds, undefined, { signal }).catch((error) => {
+    if (error?.name !== 'AbortError') throw error
+  })
 
 export class CrewE2eError extends Error {}
 
@@ -342,7 +347,7 @@ function createCrewClient({
   async function send(url, { method = 'GET', body, idempotencyKey, parse }) {
     let lastStatus = null
     for (let attempt = 1; attempt <= attempts; attempt += 1) {
-      if (attempt > 1) await pause(RETRY_PAUSE_MS)
+      if (attempt > 1) await pause(RETRY_PAUSE_MS, signal)
       const timeout = AbortSignal.timeout(timeoutMs)
       let response
       try {
@@ -480,7 +485,7 @@ export async function runCrewE2eTester({
         throw new CrewE2eError(`O run do Crew falhou com o código ${code}.`)
       } else if (['started', 'running', 'stopping'].includes(run.status)) {
         log(`Crew E2E status: ${run.status} (attempt ${attempt}/${pollAttempts})`)
-        await pause(POLL_INTERVAL_MS)
+        await pause(POLL_INTERVAL_MS, signal)
       } else {
         throw new CrewE2eError('O Crew devolveu um status de run inesperado.')
       }
