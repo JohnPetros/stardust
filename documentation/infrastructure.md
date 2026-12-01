@@ -82,8 +82,8 @@ por clientes que alcancem o Server diretamente. Nenhuma chave Redis ou identidad
 **Crew (só Runtime):** `CREW_ENV=prod`, `CREW_HOST=0.0.0.0`, `CREW_PORT=4111`,
 `CREW_DATABASE_URL`, `ANTHROPIC_API_KEY`, `COMPOSIO_API_KEY`, `COMPOSIO_USER_ID`,
 `COMPOSIO_GITHUB_CONNECTED_ACCOUNT_ID`, `PR_REVIEWER_API_KEY`, `E2E_TESTER_API_KEY`
-(obrigatória, o boot falha sem ela) e `CREW_E2E_EXPLORER_PASSWORD` (opcional no boot,
-com o mesmo valor do secret `USER_EXPLORER_PASSWORD` do environment `staging`; sem
+(obrigatória, o boot falha sem ela) e `USER_EXPLORER_PASSWORD` (opcional no boot,
+com o mesmo nome e valor do secret do GitHub lido pelo CD de staging do Server; sem
 ela, todo run do `e2e-tester` falha com `explorer_credentials_missing`). Use PostgreSQL
 persistente próprio com suporte a pgvector; não use o banco dos apps de produto.
 O proxy e o health check do Coolify devem apontar para a porta interna `4111`,
@@ -93,7 +93,7 @@ A imagem do Crew executa o Chromium do `e2e-tester` com o sandbox ligado, o que 
 perfil seccomp customizado: `apps/crew/seccomp-chromium.json` (o perfil padrão do Docker
 com `clone`, `unshare` e user namespaces permitidos). Copie o arquivo para o host do
 Coolify e aplique-o ao container do Crew nas opções customizadas do Docker, com
-`--security-opt seccomp=<caminho no host>`. Sem o perfil, o sandbox não inicia e todo caso
+`--security-opt seccomp=<caminho no host>`. Sem o perfil, o sandbox não inicia e o run
 do `e2e-tester` falha com `browser_unavailable`; não use `--no-sandbox` nem
 `seccomp=unconfined` sem uma nova decisão registrada.
 
@@ -314,8 +314,12 @@ workflows do GitHub Actions e pelo painel do Coolify.
 | `E2E_TESTER_API_KEY`           | Autenticação do `e2e-tester` no serviço Crew (mesmo valor configurado no Coolify) |
 
 No Coolify, o runtime do Crew também recebe `E2E_TESTER_API_KEY` e
-`CREW_E2E_EXPLORER_PASSWORD` (mesmo valor do secret `USER_EXPLORER_PASSWORD` do
-environment `staging`). Os secrets do E2E anterior (URL da API, chave do perfil e credenciais da GitHub App de publicação) foram removidos do GitHub.
+`USER_EXPLORER_PASSWORD` (mesmo nome e valor do secret do GitHub lido pelo CD de
+staging do Server).
+
+Remoção pendente, a fazer depois do merge: os secrets do E2E anterior (URL da API,
+chave do perfil e as duas credenciais da GitHub App de publicação) ainda precisam
+ser removidos do GitHub.
 
 ### GitHub Variables do Server de staging
 

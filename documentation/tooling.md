@@ -651,10 +651,10 @@ para manter banco/porta/host separados dos apps de produto. Inicie o banco com
 `docker compose --env-file .env.local --profile crew up -d --wait crew-db`.
 
 Use `pnpm --filter @stardust/crew run <script>` para `check:code`, `check:types`,
-`check:architecture`, `test:unit`, `test:integration` e `eval`; use
+`check:architecture`, `test:unit`, `test:integration`, `test:browser` e `eval`; use
 `pnpm run build:crew` para compilar. Os testes unitários usam modelos simulados;
-integrações precisam de Docker; evals fazem chamadas pagas à Anthropic e ao
-Composio. Node 24.11+ é recomendado para o toolchain de build. O CI próprio
+integrações precisam de Docker; `test:browser` usa um Chromium real contra servidores
+locais; evals fazem chamadas pagas à Anthropic e ao Composio. Node 24.11+ é recomendado para o toolchain de build. O CI próprio
 valida o workspace e a imagem sem segredos de inferência.
 
 `Crew PR review` usa
@@ -678,8 +678,8 @@ Chromium fixado pelo `playwright-core` é instalado com
 `@playwright/mcp/cli.js` é resolvido pelo diretório do `package.json` do pacote
 (o `exports` do pacote não expõe esse subpath). Além das variáveis do revisor, o
 `.env.local` raiz precisa de `E2E_TESTER_API_KEY` (obrigatória no boot) e
-`CREW_E2E_EXPLORER_PASSWORD` (opcional no boot; mesmo valor do secret
-`USER_EXPLORER_PASSWORD` do staging; sem ela os runs falham com
+`USER_EXPLORER_PASSWORD` (opcional no boot; mesmo nome e valor do secret do GitHub
+lido pelo CD de staging do Server; sem ela os runs falham com
 `explorer_credentials_missing`). A eval ao vivo roda os quatro casos contra o
 staging com chamadas pagas à Anthropic, nunca no CI:
 `pnpm --filter @stardust/crew run eval -- src/mastra/agents/e2e-tester/tests/e2e-tester.test.ts`.
@@ -687,10 +687,16 @@ O workflow `Crew release E2E testing` usa os secrets `CREW_API_URL` e
 `E2E_TESTER_API_KEY`; os scripts do caller têm testes determinísticos com GitHub e
 Crew falsos: `node --test scripts/tests/prepare-crew-e2e-manifest.test.mjs
 scripts/tests/run-crew-e2e-tester.test.mjs scripts/tests/publish-crew-e2e-conclusion.test.mjs`.
-Limitação conhecida: só `browser_navigate` é restrito à origem do staging; cliques,
-redirecionamentos e abas podem sair dela (os cookies são escopados por origem), e a
-mitigação é a allowlist de ferramentas e o tratamento do conteúdo das páginas como dado
-não confiável. O fluxo está descrito em `documentation/infrastructure.md`.
+No navegador do executor, documentos de nível superior só vêm da origem do staging: o
+wrapper das ferramentas recusa outra `url` (`browser_navigate` e `browser_tabs`) e a
+guarda de origem (`browser/origin-guard.ts`, carregada por `--init-page`) bloqueia
+cliques, scripts, formulários, abas novas e redirecionamentos. Sub-recursos, iframes,
+`fetch` e WebSocket não são restritos. O login determinístico usa outro navegador, fora
+da guarda, e confere a origem antes de preencher cada campo. A guarda desativa o cache
+HTTP desse navegador. Execute `pnpm --filter @stardust/crew run test:browser` (Chromium
+instalado, sem credenciais nem rede externa; fora da CI) antes de adotar qualquer troca
+de versão de `@playwright/mcp` ou `playwright-core` e depois de mudar a guarda ou a
+sessão de navegador. O fluxo está descrito em `documentation/infrastructure.md`.
 
 `Crew app CD` usa `.github/workflows/crew-app-production-cd.yaml` e
 `scripts/deploy-crew.mjs` para deploys no Coolify após pushes relevantes em

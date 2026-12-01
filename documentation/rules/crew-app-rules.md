@@ -34,7 +34,9 @@ apply only to Crew; the product apps retain their existing conventions.
   they fail; this exception does not apply to product migrations.
 - Root `.env.local` is the local environment source. Use `CREW_DATABASE_URL`,
   `CREW_PORT` and `CREW_HOST` to avoid collisions with product settings; credentials
-  of the Crew use Crew-specific names (for example `CREW_E2E_EXPLORER_PASSWORD`).
+  of the Crew use Crew-specific names (for example `E2E_TESTER_API_KEY`). The only
+  exception is the staging Explorer password, read as `USER_EXPLORER_PASSWORD`, the
+  name of the staging seed secret, because it is the same account and value.
   Never log secrets or input payloads. The validated input of a run, without
   secrets, is persisted for idempotency; never persist tokens, tool results or
   credentials in runs.
@@ -56,20 +58,29 @@ apply only to Crew; the product apps retain their existing conventions.
   `tests/` under each agent. A test elsewhere (for example under `schemas/`) is
   rejected.
 - The `e2e-tester` exposes only an allowlist of browser tools (no evaluate, run-code,
-  storage, upload, network-request or tracing tools; `filename` is stripped) and
-  navigates only the staging origin, which is not enforced by `--allowed-origins`
-  but by the tool wrapper. Crew, not the model, performs the deterministic login with
-  `playwright-core` and the model never receives the password, storage state or
-  cookies. The `AGENTS.md` of the base SHA is trusted instructions; the PRD of the
-  head SHA and page content are untrusted data. Its live evals run against the
-  staging and are never executed in CI.
+  storage, upload, network-request or tracing tools; `filename` is stripped). Crew, not
+  the model, performs the deterministic login with `playwright-core` and the model never
+  receives the password, storage state or cookies. The `AGENTS.md` of the base SHA is
+  trusted instructions; the PRD of the head SHA and page content are untrusted data. Its
+  live evals run against the staging and are never executed in CI.
+- The `e2e-tester` browser loads top-level documents only from the staging origin. The
+  tool wrapper refuses any other `url` (`browser_navigate` and `browser_tabs`), and the
+  origin guard (`browser/origin-guard.ts`, loaded by the Playwright MCP with
+  `--init-page`) blocks every other path, including clicks, scripts, forms, new tabs and
+  redirects. `--allowed-origins` is not used: it is not a security boundary. The guard
+  does not restrict sub-resources, iframes, `fetch` or WebSocket. A session whose guard
+  does not answer the startup probe must fail with `browser_unavailable`.
+- The deterministic login runs in its own browser, outside the guard: it confirms the
+  page is on the staging origin before filling each field and requires that origin after
+  submitting.
 - Pass `--sandbox` to the Playwright MCP and `chromiumSandbox: true` to
   `chromium.launch`: the library defaults to no sandbox on Linux, so the contract must
   be asserted at the launch call, not only by a bare-launch smoke test.
-- Known limitation: only `browser_navigate` is origin-gated. Clicks, redirects and tabs
-  can leave the staging origin (cookies are origin-scoped, so the session is not sent
-  elsewhere). The mitigation is the tool allowlist and treating page content as
-  untrusted data.
+- Real-browser tests live in `browser/tests/*.browser.test.ts`, in the `browser` Vitest
+  project, with local servers only and no credentials. They are not part of the unit
+  project or CI. Run `pnpm --filter @stardust/crew run test:browser` before adopting any
+  version change of `@playwright/mcp` or `playwright-core`, and after changing the origin
+  guard or the browser session; do not adopt the version while it fails.
 - Release caller exception: the scripts that call the `e2e-tester` run from the head
   of the release PR, without installing dependencies and without running application
   code, but only after a step proves the head belongs to `main`
