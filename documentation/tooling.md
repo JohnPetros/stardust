@@ -380,7 +380,7 @@ reverte também o reset de Auth; o pool fecha ao concluir ou falhar.
 
 `pnpm --filter @stardust/server run db:seed:staging` (`seed.ts --environment staging`)
 carrega o mesmo catálogo versionado e as contas de demonstração no projeto de staging
-(`rveubqzvfbqbcpmuevnm`), sem ler o `.env.local`: `DATABASE_URL`, `SEED_EXPLORER_PASSWORD`
+(`rveubqzvfbqbcpmuevnm`), sem ler o `.env.local`: `DATABASE_URL`, `USER_EXPLORER_PASSWORD`
 e `SEED_ADMIN_PASSWORD` vêm só de variáveis de ambiente (no CD, de secrets do
 environment `staging`). A guarda recusa, antes de qualquer escrita, a ausência das
 senhas, o host de produção (`aukqejqsiqsqowafpppb`) ou de outro projeto e `MODE=production`;
@@ -679,7 +679,7 @@ Chromium fixado pelo `playwright-core` é instalado com
 (o `exports` do pacote não expõe esse subpath). Além das variáveis do revisor, o
 `.env.local` raiz precisa de `E2E_TESTER_API_KEY` (obrigatória no boot) e
 `CREW_E2E_EXPLORER_PASSWORD` (opcional no boot; mesmo valor do secret
-`SEED_EXPLORER_PASSWORD` do staging; sem ela os runs falham com
+`USER_EXPLORER_PASSWORD` do staging; sem ela os runs falham com
 `explorer_credentials_missing`). A eval ao vivo roda os quatro casos contra o
 staging com chamadas pagas à Anthropic, nunca no CI:
 `pnpm --filter @stardust/crew run eval -- src/mastra/agents/e2e-tester/tests/e2e-tester.test.ts`.

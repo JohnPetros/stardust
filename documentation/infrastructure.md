@@ -83,7 +83,7 @@ por clientes que alcancem o Server diretamente. Nenhuma chave Redis ou identidad
 `CREW_DATABASE_URL`, `ANTHROPIC_API_KEY`, `COMPOSIO_API_KEY`, `COMPOSIO_USER_ID`,
 `COMPOSIO_GITHUB_CONNECTED_ACCOUNT_ID`, `PR_REVIEWER_API_KEY`, `E2E_TESTER_API_KEY`
 (obrigatória, o boot falha sem ela) e `CREW_E2E_EXPLORER_PASSWORD` (opcional no boot,
-com o mesmo valor do secret `SEED_EXPLORER_PASSWORD` do environment `staging`; sem
+com o mesmo valor do secret `USER_EXPLORER_PASSWORD` do environment `staging`; sem
 ela, todo run do `e2e-tester` falha com `explorer_credentials_missing`). Use PostgreSQL
 persistente próprio com suporte a pgvector; não use o banco dos apps de produto.
 O proxy e o health check do Coolify devem apontar para a porta interna `4111`,
@@ -308,13 +308,13 @@ workflows do GitHub Actions e pelo painel do Coolify.
 | `DISCORD_WEBHOOK_URL`           | Notificações de deploy no Discord                                  |
 | `DATABASE_URL` (environment `staging`) | Conexão do projeto Supabase de staging (`rveubqzvfbqbcpmuevnm`) usada por migrations e seed |
 | `S3_ACCOUNT_ID`, `S3_BUCKET_NAME`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` (environment `staging`) | Credenciais e bucket do R2 de staging, usados só por `scripts/seed-staging-assets.mjs` |
-| `SEED_EXPLORER_PASSWORD`, `SEED_ADMIN_PASSWORD` (environment `staging`) | Senhas das duas contas de demonstração do seed de staging |
+| `USER_EXPLORER_PASSWORD`, `SEED_ADMIN_PASSWORD` (environment `staging`) | Senhas das duas contas de demonstração do seed de staging |
 | `CREW_API_URL`                | URL base HTTPS do serviço Crew implantado, sem o path do reviewer |
 | `PR_REVIEWER_API_KEY`          | Autenticação do `pr-reviewer` no serviço Crew                     |
 | `E2E_TESTER_API_KEY`           | Autenticação do `e2e-tester` no serviço Crew (mesmo valor configurado no Coolify) |
 
 No Coolify, o runtime do Crew também recebe `E2E_TESTER_API_KEY` e
-`CREW_E2E_EXPLORER_PASSWORD` (mesmo valor do secret `SEED_EXPLORER_PASSWORD` do
+`CREW_E2E_EXPLORER_PASSWORD` (mesmo valor do secret `USER_EXPLORER_PASSWORD` do
 environment `staging`). Os secrets do E2E anterior (URL da API, chave do perfil e credenciais da GitHub App de publicação) foram removidos do GitHub.
 
 ### GitHub Variables do Server de staging
@@ -336,7 +336,7 @@ O workflow `server-app-staging-cd.yml` (`Server app staging CD`) roda no environ
 2. `db:migrate`;
 3. `db:preflight` (`server-owned`);
 4. `node scripts/seed-staging-assets.mjs`: envia as dez imagens `images/planets/planet-<id>-image.webp` ao R2 de staging com `Content-Type: image/webp` e `CacheControl: no-cache`, confirma a leitura pública de cada uma em `STAGING_CDN_URL` e nunca lista, apaga nem altera policy de nenhum objeto; recusa antes de qualquer chamada ao R2 se faltarem credenciais, se `S3_BUCKET_NAME` diferir de `STAGING_ASSETS_BUCKET`, se for igual a `PRODUCTION_ASSETS_BUCKET` ou se `MODE=production`;
-5. `pnpm --filter @stardust/server run db:seed:staging`: recarrega o catálogo e as contas de demonstração só no projeto de staging, com as senhas de `SEED_EXPLORER_PASSWORD` e `SEED_ADMIN_PASSWORD`; recusa produção ou outro projeto antes de qualquer escrita;
+5. `pnpm --filter @stardust/server run db:seed:staging`: recarrega o catálogo e as contas de demonstração só no projeto de staging, com as senhas de `USER_EXPLORER_PASSWORD` e `SEED_ADMIN_PASSWORD`; recusa produção ou outro projeto antes de qualquer escrita;
 6. webhook do Coolify (`COOLIFY_WEBHOOK_SERVER_STG`), espera do deploy, conferência do SHA implantado e health `2xx` em `SERVER_STG_HEALTH_URL`.
 
 O grupo de concorrência `stardust-web-staging` é compartilhado com o CD da Web e com o E2E de release, sem cancelamento, para que o seed nunca recarregue o banco durante o E2E. O workflow não depende de `PRODUCTION_RELEASES_PAUSED`. Nenhum passo toca produção.
