@@ -27,6 +27,7 @@ import {
 const BASE = 'a'.repeat(40)
 const HEAD = 'b'.repeat(40)
 const RUN_ID = '00000000-0000-4000-8000-000000000001'
+const COMMENT_URL = 'https://github.com/JohnPetros/stardust/pull/1#discussion_r1'
 const REPOSITORY = 'JohnPetros/stardust'
 const PR = {
   number: 1,
@@ -67,6 +68,7 @@ function makeOutput(overrides = {}) {
 function createFixture(options = {}) {
   const requests = []
   const publications = []
+  const updates = []
   const gitCalls = []
   const ciCalls = []
   let pollsCount = 0
@@ -89,7 +91,12 @@ function createFixture(options = {}) {
       return args.includes('--diff-filter=D') ? '' : `${changedPath}\0`
     return `diff --git a/${changedPath} b/${changedPath}\n--- a/${changedPath}\n+++ b/${changedPath}\n@@ -1 +1,2 @@\n first\n+second\n`
   }
-  const api = async (path, body) => {
+  const api = async (path, body, method) => {
+    if (method === 'PUT') {
+      if (options.updateError) throw options.updateError
+      updates.push({ path, body: body.body })
+      return { id: 123 }
+    }
     if (body) {
       publications.push(body)
       return { id: 123 }
@@ -115,7 +122,12 @@ function createFixture(options = {}) {
       return { workflow_runs: options.runs ? options.runs(runs, ciCalls.length) : runs }
     }
     if (path.includes('/reviews?')) return options.reviews ?? []
-    if (path.includes('/comments?')) return options.comments ?? []
+    if (path.includes('/comments?')) {
+      const published = publications.flatMap(({ comments = [] }) =>
+        comments.map((comment) => ({ ...comment, html_url: COMMENT_URL })),
+      )
+      return [...(options.comments ?? []), ...published]
+    }
     return options.currentPr?.() ?? PR
   }
   const request = async (url, config) => {
@@ -134,6 +146,7 @@ function createFixture(options = {}) {
   return {
     requests,
     publications,
+    updates,
     gitCalls,
     ciCalls,
     args: {
@@ -176,10 +189,15 @@ test('calls Crew with the strict input and publishes RIGHT-side findings on the 
   const review = fixture.publications[0]
   assert.equal(review.commit_id, HEAD)
   assert.equal(review.event, 'COMMENT')
-  assert.match(review.body, /Estado: \*\*Completa\*\*/)
+  assert.ok(review.body.startsWith(`<!-- crew-code-review:${HEAD}:complete -->\n`))
+  assert.match(review.body, /## 📋 Resumo da revisão/)
+  assert.match(review.body, /Mudanças solicitadas, com 1 P2/)
   assert.equal(review.comments[0].side, 'RIGHT')
   assert.equal(review.comments[0].line, 2)
-  assert.match(review.comments[0].body, /!\[P2\].*\*\*Valide a entrada\*\*/)
+  assert.match(
+    review.comments[0].body,
+    /^### 🟠 P2 · Segurança\n\n\*\*Valide a entrada\*\*\n\n/,
+  )
   assert.ok(fixture.gitCalls.every((args) => args[0] !== 'checkout'))
 })
 
@@ -392,11 +410,45 @@ test('deduplicates inline comments across a partial retry and within one result'
   })
   await runCrewReview(fixture.args)
   assert.equal(fixture.publications[0].comments, undefined)
+  assert.match(fixture.publications[0].body, /com 1 P2/)
+  assert.equal(fixture.updates.length, 0)
   const duplicate = createFixture({
     output: makeOutput({ findings: [FINDING, FINDING] }),
   })
   await runCrewReview(duplicate.args)
   assert.equal(duplicate.publications[0].comments.length, 1)
+})
+
+test('links each summary row to its inline comment after publishing', async () => {
+  const fixture = createFixture()
+  await runCrewReview(fixture.args)
+  const link = `[Valide a entrada](${COMMENT_URL})`
+  assert.ok(!fixture.publications[0].body.includes(COMMENT_URL))
+  assert.equal(fixture.updates.length, 1)
+  assert.equal(fixture.updates[0].path, `repos/${REPOSITORY}/pulls/1/reviews/123`)
+  assert.ok(fixture.updates[0].body.includes(link))
+  assert.ok(
+    fixture.updates[0].body.startsWith(`<!-- crew-code-review:${HEAD}:complete -->`),
+  )
+})
+
+test('links comments that already exist without updating the review', async () => {
+  const first = createFixture()
+  await runCrewReview(first.args)
+  const [comment] = first.publications[0].comments
+  const fixture = createFixture({ comments: [{ ...comment, html_url: COMMENT_URL }] })
+  await runCrewReview(fixture.args)
+  assert.ok(fixture.publications[0].body.includes(`](${COMMENT_URL})`))
+  assert.equal(fixture.updates.length, 0)
+})
+
+test('keeps the published review when linking the summary fails', async () => {
+  const messages = []
+  const fixture = createFixture({ updateError: new Error('private response') })
+  await runCrewReview({ ...fixture.args, log: (message) => messages.push(message) })
+  assert.equal(fixture.publications.length, 1)
+  assert.ok(messages.some((message) => message.includes('no finding links (Error)')))
+  assert.ok(messages.every((message) => !message.includes('private response')))
 })
 
 test('paginates GitHub reviews before deciding to spend on another run', async () => {
@@ -607,7 +659,7 @@ test('publishes an incremental review while selecting CI by the whole PR', async
   const ciRangeCall = fixture.gitCalls.find((args) => args.includes('--no-renames'))
   assert.equal(ciRangeCall.at(-1), `${BASE}..${HEAD}`)
   const review = fixture.publications[0]
-  assert.match(review.body, /Escopo: \*\*Incremental\*\*.*`c{40}`/)
+  assert.match(review.body, /revisão incremental desde `c{7}`/)
   assert.ok(review.body.startsWith(`<!-- crew-code-review:${HEAD}:complete -->`))
 })
 
