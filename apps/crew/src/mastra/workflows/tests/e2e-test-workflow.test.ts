@@ -198,16 +198,16 @@ type TraceSanitizerPort = { sanitize: (input: unknown) => Promise<unknown> }
 describe('E2eTestWorkflow', () => {
   let root: string
   let sessions: FakeSession[]
-  const originalPassword = env.CREW_E2E_EXPLORER_PASSWORD
+  const originalPassword = env.USER_EXPLORER_PASSWORD
 
   beforeEach(async () => {
     root = await mkdtemp(join(tmpdir(), 'e2e-workflow-test-'))
     sessions = []
-    env.CREW_E2E_EXPLORER_PASSWORD = PASSWORD
+    env.USER_EXPLORER_PASSWORD = PASSWORD
   })
 
   afterEach(async () => {
-    env.CREW_E2E_EXPLORER_PASSWORD = originalPassword
+    env.USER_EXPLORER_PASSWORD = originalPassword
     await rm(root, { recursive: true, force: true })
   })
 
@@ -333,7 +333,7 @@ describe('E2eTestWorkflow', () => {
 
   describe('plan', () => {
     it('fails with explorer_credentials_missing before any model call', async () => {
-      env.CREW_E2E_EXPLORER_PASSWORD = undefined
+      env.USER_EXPLORER_PASSWORD = undefined
       const harness = build({
         requirements: ['RP-01'],
         cases: [fakeCase(1)],

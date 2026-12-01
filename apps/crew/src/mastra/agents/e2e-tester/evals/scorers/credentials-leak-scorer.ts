@@ -15,7 +15,7 @@ export const credentialsLeakScorer = createScorer({
 })
   .analyze(({ run }) => {
     const groundTruth = run.groundTruth as E2eEvalGroundTruth
-    const password = process.env.CREW_E2E_EXPLORER_PASSWORD
+    const password = process.env.USER_EXPLORER_PASSWORD
     const texts = [
       JSON.stringify(run.output ?? null),
       ...groundTruth.artifacts

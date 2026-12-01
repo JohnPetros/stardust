@@ -68,7 +68,7 @@ export class ExplorerLogin {
       dependencies.launcher ??
       ((options) => chromium.launch(options) as Promise<LoginBrowser>)
     this.readPassword =
-      dependencies.readPassword ?? (() => env.CREW_E2E_EXPLORER_PASSWORD)
+      dependencies.readPassword ?? (() => env.USER_EXPLORER_PASSWORD)
     this.resolveExecutablePath =
       dependencies.resolveExecutablePath ?? (() => chromium.executablePath())
   }

@@ -40,7 +40,7 @@ export class TraceSanitizer {
   private readonly email: string
 
   constructor(dependencies: TraceSanitizerDependencies = {}) {
-    this.password = dependencies.password ?? env.CREW_E2E_EXPLORER_PASSWORD
+    this.password = dependencies.password ?? env.USER_EXPLORER_PASSWORD
     this.email = dependencies.email ?? EXPLORER_EMAIL
   }
 

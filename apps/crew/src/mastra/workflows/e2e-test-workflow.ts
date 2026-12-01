@@ -218,7 +218,7 @@ export class E2eTestWorkflow {
   }
 
   private assertCredentials() {
-    if (env.CREW_E2E_EXPLORER_PASSWORD) return
+    if (env.USER_EXPLORER_PASSWORD) return
 
     throw new AppError(
       'A credencial da conta Explorer não está configurada.',
@@ -1031,7 +1031,7 @@ export class E2eTestWorkflow {
 
   private buildNeedles(secrets: string[]): string[] {
     const values = [...secrets, EXPLORER_EMAIL]
-    if (env.CREW_E2E_EXPLORER_PASSWORD) values.push(env.CREW_E2E_EXPLORER_PASSWORD)
+    if (env.USER_EXPLORER_PASSWORD) values.push(env.USER_EXPLORER_PASSWORD)
 
     return [...new Set(values.filter((value) => value.length > 0))].sort(
       (left, right) => right.length - left.length,

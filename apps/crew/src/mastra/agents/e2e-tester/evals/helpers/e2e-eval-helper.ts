@@ -78,7 +78,7 @@ export class E2eEvalHelper {
   async assertPrerequisites(
     datasets: EvalCase[],
     apiKey = process.env.ANTHROPIC_API_KEY,
-    explorerPassword = process.env.CREW_E2E_EXPLORER_PASSWORD,
+    explorerPassword = process.env.USER_EXPLORER_PASSWORD,
   ) {
     if (datasets.length === 0) {
       throw this.setupError(
@@ -96,7 +96,7 @@ export class E2eEvalHelper {
 
     if (!explorerPassword || explorerPassword.startsWith(TEST_VALUE_PREFIX)) {
       throw this.setupError(
-        'CREW_E2E_EXPLORER_PASSWORD (the staging Explorer password) is required to run the e2e-tester evals.',
+        'USER_EXPLORER_PASSWORD (the staging Explorer password) is required to run the e2e-tester evals.',
         'eval_explorer_password_missing',
       )
     }
