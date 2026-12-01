@@ -262,6 +262,14 @@ export function describeUnexpectedError(error) {
   return parts.join(' ')
 }
 
+// Identifies the run in the Crew logs and database. The run ID is validated before it
+// gets here, the error code is logged only when well formed, and the message never is.
+function describeRun(runId, run) {
+  const code = run?.error?.code
+  const isCode = typeof code === 'string' && /^[a-z][a-z0-9_]{0,63}$/.test(code)
+  return `run_id=${runId}${isCode ? ` error_code=${code}` : ''}`
+}
+
 export function validateReview(output, input) {
   const isText = (text) => typeof text === 'string' && text.trim().length > 0
   if (
@@ -515,11 +523,15 @@ export async function runCrewReview({
       break
     }
     if (!['started', 'running', 'stopping'].includes(run.status)) {
-      throw new CrewReviewError('Crew review failed or returned an unexpected status')
+      throw new CrewReviewError(
+        `Crew review failed or returned an unexpected status (${describeRun(created.run_id, run)})`,
+      )
     }
     await pause(10_000)
   }
-  if (!output) throw new CrewReviewError('Crew review timed out')
+  if (!output) {
+    throw new CrewReviewError(`Crew review timed out (${describeRun(created.run_id)})`)
+  }
   await assertCurrentHead()
   const commentsCount = await publishReview({ api, root, output, input, log })
   log(

@@ -140,6 +140,7 @@ function createFixture(options = {}) {
             run_id: RUN_ID,
             status: options.status ?? (pollsCount++ === 0 ? 'running' : 'completed'),
             output: options.output ?? makeOutput(),
+            error: options.runError,
           }
     return { ok: true, json: async () => body }
   }
@@ -397,6 +398,23 @@ test('fails safely on HTTP failures, invalid run IDs, failed runs and polling ti
       /HTTP 401|invalid run ID|review failed|timed out/,
     )
     assert.equal(fixture.publications.length, 0)
+  }
+})
+
+test('names the failed or timed out run without logging its error message', async () => {
+  const runError = { code: 'reviewer_failed', message: 'private details' }
+  for (const [options, message] of [
+    [
+      { status: 'failed', runError },
+      `Crew review failed or returned an unexpected status (run_id=${RUN_ID} error_code=reviewer_failed)`,
+    ],
+    [
+      { status: 'failed', runError: { ...runError, code: 'private details\n::error::' } },
+      `Crew review failed or returned an unexpected status (run_id=${RUN_ID})`,
+    ],
+    [{ status: 'running' }, `Crew review timed out (run_id=${RUN_ID})`],
+  ]) {
+    await assert.rejects(runCrewReview(createFixture(options).args), { message })
   }
 })
 
