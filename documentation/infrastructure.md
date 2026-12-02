@@ -436,6 +436,16 @@ A Web carrega as animações das galáxias de `lotties/galaxies/` no storage (R2
 | Cloudflare          | DNS e (futuro) CDN/DDoS protection    | Cloudflare       |
 | Doop                | Fonte canônica do design, lida e editada pelo Doop MCP | Doop Cloud       |
 
+### Ferramentas locais de autoria
+
+| Ferramenta  | Uso                                                                                         | Execução                       |
+| ----------- | ------------------------------------------------------------------------------------------- | ------------------------------ |
+| HyperFrames | Produção dos vídeos pré-renderizados (`packages/motion-studio`), licença Apache-2.0          | CLI local e app desktop        |
+
+O HyperFrames é dependência de desenvolvimento de `packages/motion-studio` e não entra
+em nenhuma imagem de deploy. A renderização é local; o HyperFrames Cloud e o MCP
+hospedado da HeyGen, cobrados por crédito, não foram adotados.
+
 ---
 
 ## Notas operacionais

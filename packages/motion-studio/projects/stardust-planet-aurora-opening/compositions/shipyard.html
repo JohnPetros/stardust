@@ -1,0 +1,173 @@
+<!--
+  Beats 1–2 of STORYBOARD.md (0–7 s): the academy's orbital shipyard above Aurora. Shuttles bring
+  recruits in, the beacons blink, and the camera pushes into the central hangar's lit opening,
+  whose yellow fills the frame and hands over to the hangar scene.
+  Layers come from assets/images/. The station plate (1672×941) is shown 1497.6 px wide, so its central
+  opening (plate 839, 468) sits at (962.7, 360) in the frame.
+-->
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #2b1037;
+    }
+    .sy-layer {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+    }
+    #sy-planet {
+      position: absolute;
+      left: 310px;
+      top: 520px;
+      width: 1300px;
+      height: 1313.6px;
+    }
+    #sy-station,
+    #sy-beacons {
+      position: absolute;
+      left: 211.2px;
+      top: -59px;
+      width: 1497.6px;
+      height: 842.9px;
+    }
+    .sy-shuttle {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 300px;
+      height: 150.4px;
+      background: url("assets/images/shuttle.png") center / 100% 100% no-repeat;
+    }
+  </style>
+  <div id="root" data-composition-id="shipyard" data-width="1920" data-height="1080">
+    <!-- Stars are drawn by the script below from a fixed seed. -->
+    <svg id="sy-stars" class="sy-layer" viewBox="0 0 1920 1080" aria-hidden="true" data-layout-allow-overflow></svg>
+
+    <div id="sy-planet-cam" class="sy-layer" data-layout-allow-overflow>
+      <img id="sy-planet" src="assets/images/aurora-planet.png" alt="" />
+    </div>
+
+    <div id="sy-station-cam" class="sy-layer" data-layout-allow-overflow>
+      <img id="sy-station" src="assets/images/shipyard-station.png" alt="" />
+      <!-- Beacon glows over the station's mast lights, in plate coordinates. -->
+      <svg id="sy-beacons" viewBox="0 0 1672 941" aria-hidden="true">
+        <defs>
+          <radialGradient id="sy-beacon-glow">
+            <stop offset="0" stop-color="#fff6c8" stop-opacity="1" />
+            <stop offset="0.35" stop-color="#ffd65e" stop-opacity="0.85" />
+            <stop offset="1" stop-color="#ffd65e" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+        <circle class="sy-beacon" cx="837" cy="246" r="30" fill="url(#sy-beacon-glow)" />
+        <circle class="sy-beacon" cx="473" cy="349" r="26" fill="url(#sy-beacon-glow)" />
+        <circle class="sy-beacon" cx="1201" cy="349" r="26" fill="url(#sy-beacon-glow)" />
+        <circle class="sy-beacon" cx="219" cy="388" r="24" fill="url(#sy-beacon-glow)" />
+        <circle class="sy-beacon" cx="1456" cy="388" r="24" fill="url(#sy-beacon-glow)" />
+        <circle class="sy-beacon" cx="24" cy="534" r="22" fill="url(#sy-beacon-glow)" />
+        <circle class="sy-beacon" cx="142" cy="519" r="22" fill="url(#sy-beacon-glow)" />
+        <circle class="sy-beacon" cx="385" cy="504" r="22" fill="url(#sy-beacon-glow)" />
+        <circle class="sy-beacon" cx="565" cy="499" r="22" fill="url(#sy-beacon-glow)" />
+        <circle class="sy-beacon" cx="1108" cy="500" r="22" fill="url(#sy-beacon-glow)" />
+        <circle class="sy-beacon" cx="1289" cy="505" r="22" fill="url(#sy-beacon-glow)" />
+        <circle class="sy-beacon" cx="1531" cy="519" r="22" fill="url(#sy-beacon-glow)" />
+        <circle class="sy-beacon" cx="1649" cy="535" r="22" fill="url(#sy-beacon-glow)" />
+      </svg>
+      <!-- Shuttles carrying recruits; C flies into the central hangar ahead of the camera. -->
+      <div id="sy-shuttle-a" class="sy-shuttle"></div>
+      <div id="sy-shuttle-b" class="sy-shuttle"></div>
+      <div id="sy-shuttle-c" class="sy-shuttle"></div>
+    </div>
+  </div>
+
+  <script>
+    window.__timelines = window.__timelines || {};
+
+    // Deterministic stars: white four-point sparkles and dots, as in the style frame.
+    (function drawStars() {
+      let seed = 681;
+      const rand = () => {
+        seed = (seed + 0x6d2b79f5) | 0;
+        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+      const svg = document.getElementById("sy-stars");
+      const ns = "http://www.w3.org/2000/svg";
+      for (let i = 0; i < 70; i++) {
+        const dot = document.createElementNS(ns, "circle");
+        dot.setAttribute("cx", (rand() * 1920).toFixed(1));
+        dot.setAttribute("cy", (rand() * 1080).toFixed(1));
+        dot.setAttribute("r", (2 + rand() * 2.5).toFixed(1));
+        dot.setAttribute("fill", "#ffffff");
+        dot.setAttribute("opacity", (0.55 + rand() * 0.45).toFixed(2));
+        svg.appendChild(dot);
+      }
+      for (let i = 0; i < 22; i++) {
+        const size = 9 + rand() * 13;
+        const g = document.createElementNS(ns, "g");
+        g.setAttribute("transform", `translate(${(rand() * 1920).toFixed(1)} ${(rand() * 1080).toFixed(1)})`);
+        const star = document.createElementNS(ns, "path");
+        const s = size, k = size * 0.18;
+        star.setAttribute("d", `M0 ${-s} Q${k} ${-k} ${s} 0 Q${k} ${k} 0 ${s} Q${-k} ${k} ${-s} 0 Q${-k} ${-k} 0 ${-s} Z`);
+        star.setAttribute("fill", "#ffffff");
+        star.setAttribute("class", i % 3 === 0 ? "sy-twinkle" : "sy-sparkle");
+        g.appendChild(star);
+        svg.appendChild(g);
+      }
+    })();
+
+    // The camera pushes toward the central hangar's opening, then brings it down to the frame's centre.
+    const FOCUS = "962.7px 360px";
+    gsap.set(["#sy-station-cam", "#sy-planet-cam", "#sy-stars"], { transformOrigin: FOCUS });
+    gsap.set(".sy-twinkle", { transformOrigin: "50% 50%" });
+    gsap.set(".sy-beacon", { transformOrigin: "50% 50%", opacity: 0.2, scale: 0.8 });
+    gsap.set(".sy-shuttle", { transformOrigin: "50% 50%" });
+    gsap.set("#sy-shuttle-a", { x: -340, y: 40, scale: 0.85 });
+    gsap.set("#sy-shuttle-b", { x: 1980, y: 120, scaleX: -0.75, scaleY: 0.75 });
+    gsap.set("#sy-shuttle-c", { x: -260, y: 640, scale: 1.1 });
+
+    const tl = gsap.timeline({ paused: true });
+
+    // 0–5 s · A slow push with parallax: stars barely move, the planet a little, the station most.
+    tl.fromTo("#sy-stars", { scale: 1, x: 0 }, { scale: 1.04, x: -24, duration: 5, ease: "sine.inOut" }, 0);
+    tl.fromTo("#sy-planet-cam", { scale: 1, x: 0 }, { scale: 1.1, x: -14, duration: 5, ease: "sine.inOut" }, 0);
+    tl.fromTo("#sy-station-cam", { scale: 1 }, { scale: 1.32, duration: 5, ease: "sine.inOut" }, 0);
+
+    // 5–6.45 s · Into the central hangar: the push accelerates until its opening fills the frame.
+    tl.to("#sy-stars", { scale: 1.3, y: 60, duration: 1.45, ease: "power3.in" }, 5);
+    tl.to("#sy-planet-cam", { scale: 2.4, x: 0, y: 180, duration: 1.45, ease: "power3.in" }, 5);
+    tl.to("#sy-station-cam", { scale: 16, duration: 1.45, ease: "power3.in" }, 5);
+    tl.to("#sy-station-cam", { y: 180, duration: 1.45, ease: "power2.in" }, 5);
+
+    // Aurora turns slowly under the station.
+    gsap.set("#sy-planet", { transformOrigin: "50% 50%" });
+    tl.fromTo("#sy-planet", { rotation: 0 }, { rotation: -6, duration: 6.45, ease: "none" }, 0);
+
+    // Beacons blink on their own rhythms.
+    document.querySelectorAll(".sy-beacon").forEach((beacon, i) => {
+      const period = 1.3 + (i % 4) * 0.17;
+      for (let at = 0.15 + ((i * 0.53) % period); at < 6.4; at += period) {
+        tl.to(beacon, { opacity: 1, scale: 1.25, duration: 0.08, ease: "power2.out" }, at);
+        tl.to(beacon, { opacity: 0.2, scale: 0.8, duration: 0.55, ease: "power1.in" }, at + 0.12);
+      }
+    });
+
+    // A few sparkles twinkle.
+    tl.to(".sy-twinkle", { scale: 0.55, duration: 0.45, ease: "sine.inOut", yoyo: true, repeat: 5, stagger: 0.21 }, 0.3);
+
+    // Shuttles arrive and fly into the hangars, shrinking with distance.
+    tl.to("#sy-shuttle-a", { x: 488, y: 308, scale: 0.28, duration: 3.6, ease: "sine.inOut" }, 0.2);
+    tl.to("#sy-shuttle-a", { opacity: 0, duration: 0.35, ease: "power1.in" }, 3.45);
+    tl.to("#sy-shuttle-b", { x: 1135, y: 308, scaleX: -0.26, scaleY: 0.26, duration: 3.6, ease: "sine.inOut" }, 1.2);
+    tl.to("#sy-shuttle-b", { opacity: 0, duration: 0.35, ease: "power1.in" }, 4.45);
+    tl.to("#sy-shuttle-c", { x: 812.7, y: 285, scale: 0.09, duration: 2.9, ease: "power2.inOut" }, 2.4);
+    tl.to("#sy-shuttle-c", { opacity: 0, duration: 0.3, ease: "power1.in" }, 5.0);
+
+    window.__timelines["shipyard"] = tl;
+  </script>
+</template>

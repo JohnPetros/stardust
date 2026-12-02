@@ -1,0 +1,661 @@
+<!--
+  Beats 2–8 of STORYBOARD.md (6–30 s): inside the hangar. The scene starts under the yellow of the
+  shipyard's hangar opening, then plays the dormant rocket, the arrival, Faísca waking, the
+  everything-at-once gag, the question and the fade out.
+  Times in the script are written in video seconds through T(), since this scene starts at 6 s.
+  The hangar plate is 1672×941 shown at 1920 px wide; overlays drawn on it use plate coordinates.
+-->
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+    .hg-full {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+    }
+    .hg-plate {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080.6px;
+    }
+    #hg-door-plane {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 912px;
+      height: 1463px;
+      overflow: hidden;
+      transform-origin: 0 0;
+    }
+    #hg-door-backing {
+      position: absolute;
+      inset: 0;
+      background: #b9a6d9;
+    }
+    .hg-door-panel {
+      position: absolute;
+      top: 0;
+      height: 1463px;
+    }
+    #hg-crowd {
+      position: absolute;
+      left: 0;
+      top: 549px;
+      width: 579.6px;
+      height: 327.2px;
+    }
+    .hg-walker {
+      position: absolute;
+      top: 0;
+      height: 327.2px;
+      overflow: hidden;
+    }
+    .hg-walker div {
+      position: absolute;
+      top: 0;
+      width: 579.6px;
+      height: 327.2px;
+      background: url("assets/images/recruits-walking.png") 0 0 / 100% 100% no-repeat;
+    }
+    #hg-rocket {
+      position: absolute;
+      left: 1230px;
+      top: 202px;
+      width: 457.4px;
+      height: 810px;
+    }
+    #hg-rocket img,
+    #hg-rocket svg {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 457.4px;
+      height: 810px;
+    }
+    #hg-tapper {
+      position: absolute;
+      left: 1605px;
+      top: 567.5px;
+      width: 248.1px;
+      height: 391px;
+    }
+    #hg-tapper-bob,
+    #hg-tapper-flip,
+    #hg-tapper img {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 248.1px;
+      height: 391px;
+    }
+    /* Characters: each wrapper is a point at the character's feet, so moves and squashes pivot there. */
+    .hg-actor,
+    .hg-actor > div,
+    .hg-actor > div > div {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 0;
+      height: 0;
+    }
+    #hg-recruit {
+      left: 600px;
+      top: 978px;
+    }
+    #hg-panda {
+      left: 930px;
+      top: 975px;
+    }
+    .hg-pose {
+      position: absolute;
+      max-width: none;
+    }
+    #hg-flash {
+      background: #fed65e;
+    }
+    #hg-roomflash {
+      background: #ffffff;
+    }
+    #hg-fade {
+      background: #000000;
+    }
+  </style>
+  <div id="root" data-composition-id="hangar" data-width="1920" data-height="1080">
+    <div id="hg-world" class="hg-full">
+      <!-- The camera: every layer of the room moves together. -->
+      <div id="hg-cam" class="hg-full" data-layout-allow-overflow>
+        <img id="hg-bg" class="hg-plate" src="assets/images/hangar.png" alt="" />
+
+        <!-- On the plate: the floor under the door light while the door is shut, light shafts and dust. -->
+        <svg id="hg-bgfx" class="hg-plate" viewBox="0 0 1672 941" aria-hidden="true">
+          <defs>
+            <linearGradient id="hg-shaft-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ffffff" stop-opacity="0.42" />
+              <stop offset="1" stop-color="#ffffff" stop-opacity="0.05" />
+            </linearGradient>
+          </defs>
+          <polygon id="hg-spill-cover" points="146,847 297,756 517,731 711,731 1006,861 729,944" fill="#decbf4" />
+          <g id="hg-shafts">
+            <polygon points="700,642 792,642 562,941 420,941" fill="url(#hg-shaft-fill)" />
+            <polygon points="880,642 1012,642 802,941 622,941" fill="url(#hg-shaft-fill)" />
+            <polygon points="1062,642 1118,642 952,941 872,941" fill="url(#hg-shaft-fill)" />
+          </g>
+          <g id="hg-dust" fill="#ffffff">
+            <circle class="hg-mote" cx="640" cy="700" r="3.5" opacity="0.8" />
+            <circle class="hg-mote" cx="560" cy="820" r="2.5" opacity="0.7" />
+            <circle class="hg-mote" cx="700" cy="760" r="3" opacity="0.75" />
+            <circle class="hg-mote" cx="500" cy="900" r="3.5" opacity="0.6" />
+            <circle class="hg-mote" cx="860" cy="690" r="2.5" opacity="0.8" />
+            <circle class="hg-mote" cx="800" cy="780" r="3.5" opacity="0.7" />
+            <circle class="hg-mote" cx="930" cy="720" r="3" opacity="0.65" />
+            <circle class="hg-mote" cx="720" cy="880" r="2.5" opacity="0.7" />
+            <circle class="hg-mote" cx="1040" cy="700" r="3" opacity="0.7" />
+            <circle class="hg-mote" cx="990" cy="800" r="2.5" opacity="0.6" />
+            <circle class="hg-mote" cx="950" cy="880" r="3.5" opacity="0.55" />
+            <circle class="hg-mote" cx="610" cy="760" r="2" opacity="0.8" />
+          </g>
+        </svg>
+
+        <!-- The sliding door, mapped onto the doorway in perspective by the script. -->
+        <div id="hg-door-plane">
+          <div id="hg-door-backing"></div>
+          <img id="hg-door-left" class="hg-door-panel" src="assets/images/door-left.png" alt="" style="left: 0; width: 465px" />
+          <img id="hg-door-right" class="hg-door-panel" src="assets/images/door-right.png" alt="" style="left: 448px; width: 464px" />
+        </div>
+
+        <svg id="hg-doorfx" class="hg-plate" viewBox="0 0 1672 941" aria-hidden="true">
+          <defs>
+            <radialGradient id="hg-bloom-fill">
+              <stop offset="0" stop-color="#fff3c4" stop-opacity="0.9" />
+              <stop offset="1" stop-color="#ffe9a8" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <ellipse id="hg-bloom" cx="240" cy="560" rx="230" ry="440" fill="url(#hg-bloom-fill)" />
+        </svg>
+
+        <!-- Other recruits pass along the back wall, behind the rocket; each walks on its own step. -->
+        <div id="hg-crowd">
+          <div class="hg-walker" style="left: 5px; width: 162px"><div style="left: -5px"></div></div>
+          <div class="hg-walker" style="left: 191px; width: 175.6px"><div style="left: -191px"></div></div>
+          <div class="hg-walker" style="left: 388px; width: 185.6px"><div style="left: -388px"></div></div>
+        </div>
+
+        <!-- Landing lights, behind the rocket, blended as light so they brighten the dark window. -->
+        <svg id="hg-fx-back" class="hg-full" viewBox="0 0 1920 1080" aria-hidden="true" style="mix-blend-mode: screen">
+          <defs>
+            <linearGradient id="hg-beam-fill" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0" stop-color="#ffe9a3" stop-opacity="0.75" />
+              <stop offset="1" stop-color="#ffe9a3" stop-opacity="0" />
+            </linearGradient>
+            <radialGradient id="hg-pool-fill">
+              <stop offset="0" stop-color="#fff0b8" stop-opacity="0.9" />
+              <stop offset="1" stop-color="#ffe9a3" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <g id="hg-landing">
+            <polygon points="1268,1000 1300,1000 1240,380 1090,380" fill="url(#hg-beam-fill)" />
+            <polygon points="1620,1000 1652,1000 1830,380 1680,380" fill="url(#hg-beam-fill)" />
+            <ellipse cx="1458" cy="1006" rx="300" ry="36" fill="url(#hg-pool-fill)" />
+          </g>
+        </svg>
+
+        <!-- The rocket, with its lights and Faísca drawn on it in the rocket image's coordinates. -->
+        <div id="hg-rocket">
+          <img src="assets/shared/images/rocket/rocket.png" alt="" />
+          <svg id="hg-rocket-fx" viewBox="0 0 929 1645" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <radialGradient id="hg-halo-fill">
+                <stop offset="0" stop-color="#ffe27a" stop-opacity="0" />
+                <stop offset="0.58" stop-color="#ffe27a" stop-opacity="0" />
+                <stop offset="0.6" stop-color="#ffe27a" stop-opacity="0.75" />
+                <stop offset="1" stop-color="#ffe27a" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient id="hg-window-light">
+                <stop offset="0" stop-color="#fff4c4" />
+                <stop offset="0.6" stop-color="#fccc48" />
+                <stop offset="1" stop-color="#f39a2b" />
+              </radialGradient>
+              <radialGradient id="hg-bulb-glow">
+                <stop offset="0" stop-color="#ffe36e" stop-opacity="0.95" />
+                <stop offset="1" stop-color="#ffe36e" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient id="fz-glow-fill">
+                <stop offset="0" stop-color="#ffe9a3" stop-opacity="0.9" />
+                <stop offset="0.45" stop-color="#fccc48" stop-opacity="0.35" />
+                <stop offset="1" stop-color="#fccc48" stop-opacity="0" />
+              </radialGradient>
+              <clipPath id="hg-lower-glass">
+                <circle cx="464" cy="941" r="117" />
+              </clipPath>
+              <clipPath id="fz-window">
+                <circle cx="200" cy="200" r="162" />
+              </clipPath>
+              <clipPath id="fz-body-clip">
+                <path d="M205 88 C220 118 258 142 266 190 C276 252 243 296 200 296 C157 296 124 260 132 206 C137 174 155 162 168 143 C172 166 183 172 191 160 C200 142 208 116 205 88 Z" />
+              </clipPath>
+            </defs>
+
+            <!-- Glows around the portholes start outside their rims and are blended as light. -->
+            <circle id="hg-halo" cx="464" cy="572" r="260" fill="url(#hg-halo-fill)" style="mix-blend-mode: screen" />
+            <circle id="hg-halo-low" cx="464" cy="941" r="250" fill="url(#hg-halo-fill)" style="mix-blend-mode: screen" />
+            <circle id="hg-lower-light" cx="464" cy="941" r="117" fill="url(#hg-window-light)" clip-path="url(#hg-lower-glass)" />
+
+            <!-- Lights on the red band and the nose: dark studs that pop on in beat 6. -->
+            <g id="hg-lights">
+              <g transform="translate(464 150)"><circle class="hg-bulb-glow" r="44" fill="url(#hg-bulb-glow)" /><circle r="16" fill="#8e1b2b" stroke="#2e1a3c" stroke-width="6" /><circle class="hg-bulb" r="10" fill="#ffe36e" /></g>
+              <g transform="translate(330 1305)"><circle class="hg-bulb-glow" r="44" fill="url(#hg-bulb-glow)" /><circle r="17" fill="#8e1b2b" stroke="#2e1a3c" stroke-width="6" /><circle class="hg-bulb" r="11" fill="#ffe36e" /></g>
+              <g transform="translate(397 1305)"><circle class="hg-bulb-glow" r="44" fill="url(#hg-bulb-glow)" /><circle r="17" fill="#8e1b2b" stroke="#2e1a3c" stroke-width="6" /><circle class="hg-bulb" r="11" fill="#ffe36e" /></g>
+              <g transform="translate(464 1305)"><circle class="hg-bulb-glow" r="44" fill="url(#hg-bulb-glow)" /><circle r="17" fill="#8e1b2b" stroke="#2e1a3c" stroke-width="6" /><circle class="hg-bulb" r="11" fill="#ffe36e" /></g>
+              <g transform="translate(531 1305)"><circle class="hg-bulb-glow" r="44" fill="url(#hg-bulb-glow)" /><circle r="17" fill="#8e1b2b" stroke="#2e1a3c" stroke-width="6" /><circle class="hg-bulb" r="11" fill="#ffe36e" /></g>
+              <g transform="translate(598 1305)"><circle class="hg-bulb-glow" r="44" fill="url(#hg-bulb-glow)" /><circle r="17" fill="#8e1b2b" stroke="#2e1a3c" stroke-width="6" /><circle class="hg-bulb" r="11" fill="#ffe36e" /></g>
+            </g>
+
+            <!-- Faísca, from ../stardust-faisca-character-test, fitted to the upper porthole (glass r = 116). -->
+            <g transform="translate(464 572) scale(0.716) translate(-200 -200)">
+              <g clip-path="url(#fz-window)" data-layout-allow-overflow>
+                <circle id="fz-glow" cx="200" cy="205" r="150" fill="url(#fz-glow-fill)" />
+                <g transform="translate(118 132)"><path class="fz-sparkle" d="M0 -16 Q3 -3 16 0 Q3 3 0 16 Q-3 3 -16 0 Q-3 -3 0 -16 Z" fill="#fccc48" stroke="#2e1a3c" stroke-width="3" stroke-linejoin="round" /></g>
+                <g transform="translate(288 118)"><path class="fz-sparkle" d="M0 -20 Q4 -4 20 0 Q4 4 0 20 Q-4 4 -20 0 Q-4 -4 0 -20 Z" fill="#fccc48" stroke="#2e1a3c" stroke-width="3" stroke-linejoin="round" /></g>
+                <g transform="translate(96 246)"><path class="fz-sparkle" d="M0 -13 Q2.5 -2.5 13 0 Q2.5 2.5 0 13 Q-2.5 2.5 -13 0 Q-2.5 -2.5 0 -13 Z" fill="#fccc48" stroke="#2e1a3c" stroke-width="3" stroke-linejoin="round" /></g>
+                <g transform="translate(306 238)"><path class="fz-sparkle" d="M0 -15 Q3 -3 15 0 Q3 3 0 15 Q-3 3 -15 0 Q-3 -3 0 -15 Z" fill="#fccc48" stroke="#2e1a3c" stroke-width="3" stroke-linejoin="round" /></g>
+                <g transform="translate(250 318)"><path class="fz-sparkle" d="M0 -11 Q2 -2 11 0 Q2 2 0 11 Q-2 2 -11 0 Q-2 -2 0 -11 Z" fill="#fccc48" stroke="#2e1a3c" stroke-width="3" stroke-linejoin="round" /></g>
+                <g transform="translate(200 214) scale(1.22) translate(-200 -200)">
+                  <g id="fz-lean">
+                    <g id="fz-body">
+                      <path id="fz-flame" d="M205 88 C220 118 258 142 266 190 C276 252 243 296 200 296 C157 296 124 260 132 206 C137 174 155 162 168 143 C172 166 183 172 191 160 C200 142 208 116 205 88 Z" fill="#fccc48" />
+                      <ellipse id="fz-shade" cx="250" cy="300" rx="84" ry="54" fill="#f39a2b" clip-path="url(#fz-body-clip)" />
+                      <path d="M205 88 C220 118 258 142 266 190 C276 252 243 296 200 296 C157 296 124 260 132 206 C137 174 155 162 168 143 C172 166 183 172 191 160 C200 142 208 116 205 88 Z" fill="none" stroke="#2e1a3c" stroke-width="9" stroke-linejoin="round" />
+                      <path d="M146 214 Q147 186 166 168" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity="0.85" />
+                      <circle cx="146" cy="234" r="4.5" fill="#fff" opacity="0.85" />
+                      <ellipse class="fz-blush" cx="160" cy="246" rx="14" ry="8" fill="#f58fa0" />
+                      <ellipse class="fz-blush" cx="242" cy="246" rx="14" ry="8" fill="#f58fa0" />
+                      <g id="fz-look">
+                        <g id="fz-eye-l" class="fz-eye">
+                          <ellipse cx="172" cy="220" rx="14" ry="19" fill="#241634" />
+                          <circle cx="177" cy="211" r="5.5" fill="#fff" />
+                          <circle cx="167" cy="228" r="2.6" fill="#fff" />
+                        </g>
+                        <g id="fz-eye-r" class="fz-eye">
+                          <ellipse cx="230" cy="220" rx="14" ry="19" fill="#241634" />
+                          <circle cx="235" cy="211" r="5.5" fill="#fff" />
+                          <circle cx="225" cy="228" r="2.6" fill="#fff" />
+                        </g>
+                        <path class="fz-lid" d="M155 220 L189 220" stroke="#241634" stroke-width="6" stroke-linecap="round" />
+                        <path class="fz-lid" d="M213 220 L247 220" stroke="#241634" stroke-width="6" stroke-linecap="round" />
+                      </g>
+                      <path class="fz-closed" d="M158 222 Q172 234 186 222" fill="none" stroke="#241634" stroke-width="6" stroke-linecap="round" />
+                      <path class="fz-closed" d="M216 222 Q230 234 244 222" fill="none" stroke="#241634" stroke-width="6" stroke-linecap="round" />
+                      <path class="fz-happy" d="M158 226 Q172 208 186 226" fill="none" stroke="#241634" stroke-width="6" stroke-linecap="round" />
+                      <path class="fz-happy" d="M216 226 Q230 208 244 226" fill="none" stroke="#241634" stroke-width="6" stroke-linecap="round" />
+                    </g>
+                  </g>
+                </g>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <!-- A passing recruit who taps the hull (from the right, facing left). -->
+        <div id="hg-tapper">
+          <div id="hg-tapper-bob">
+            <div id="hg-tapper-flip"><img src="assets/images/recruit-tapping.png" alt="" /></div>
+          </div>
+        </div>
+
+        <!-- Our recruit: walking, then standing with its back to us, facing the rocket. -->
+        <div id="hg-recruit" class="hg-actor">
+          <div id="hg-recruit-act">
+            <div>
+              <img id="hg-recruit-walking" class="hg-pose" src="assets/shared/images/recruit/recruit-walking.png" alt="" style="left: -153.4px; top: -514.6px; width: 314.4px; height: 519.5px" />
+              <img id="hg-recruit-standing" class="hg-pose" src="assets/shared/images/recruit/recruit-standing.png" alt="" style="left: -152.5px; top: -514.7px; width: 305.3px; height: 519.5px" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Panda: one wrapper, four poses at the same scale, anchored at his feet. -->
+        <div id="hg-panda" class="hg-actor">
+          <div id="hg-panda-act">
+            <div id="hg-panda-flip">
+              <img id="hg-panda-leading" class="hg-pose" src="assets/shared/images/panda/panda-leading.png" alt="" style="left: -138.6px; top: -501.5px; width: 332.6px; height: 502px" />
+              <img id="hg-panda-presenting" class="hg-pose" src="assets/shared/images/panda/panda-presenting.png" alt="" style="left: -172.1px; top: -512.7px; width: 392.9px; height: 513.6px" />
+              <img id="hg-panda-surprised" class="hg-pose" src="assets/shared/images/panda/panda-surprised.png" alt="" style="left: -209.6px; top: -511.8px; width: 432.2px; height: 512.3px" />
+              <img id="hg-panda-sooty" class="hg-pose" src="assets/shared/images/panda/panda-sooty.png" alt="" style="left: -175.7px; top: -515.4px; width: 346px; height: 515.8px" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Lamps, the engine's smoke and Panda's question, in front of everything. -->
+        <svg id="hg-fx" class="hg-full" viewBox="0 0 1920 1080" aria-hidden="true" data-layout-allow-overflow>
+          <g transform="translate(1284 1004)">
+            <path d="M-26 0 A26 17 0 0 1 26 0 Z" fill="#6b5889" stroke="#2e1a3c" stroke-width="5" stroke-linejoin="round" />
+            <circle class="hg-lamp" cy="-9" r="6" fill="#ffe36e" />
+          </g>
+          <g transform="translate(1636 1004)">
+            <path d="M-26 0 A26 17 0 0 1 26 0 Z" fill="#6b5889" stroke="#2e1a3c" stroke-width="5" stroke-linejoin="round" />
+            <circle class="hg-lamp" cy="-9" r="6" fill="#ffe36e" />
+          </g>
+          <!-- Smoke puffs: every outline first, then every fill, so the cloud has one outer outline. -->
+          <g id="hg-smoke">
+            <g id="hg-smoke-outline" fill="#2e1a3c"></g>
+            <g id="hg-smoke-fill" fill="#ece6f2"></g>
+          </g>
+          <g transform="translate(930 378)">
+            <g id="hg-question">
+              <path d="M-26 -40 C-26 -72 28 -74 28 -42 C28 -16 0 -14 0 12" fill="none" stroke="#2e1a3c" stroke-width="32" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cy="44" r="17" fill="#2e1a3c" />
+              <path d="M-26 -40 C-26 -72 28 -74 28 -42 C28 -16 0 -14 0 12" fill="none" stroke="#ffffff" stroke-width="17" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cy="44" r="9.5" fill="#ffffff" />
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <div id="hg-roomflash" class="hg-full"></div>
+    </div>
+
+    <div id="hg-flash" class="hg-full"></div>
+    <div id="hg-fade" class="hg-full"></div>
+  </div>
+
+  <script>
+    window.__timelines = window.__timelines || {};
+
+    // This scene starts at 6 s; write every time in video seconds.
+    const T = (seconds) => seconds - 6;
+    const PLATE = 1920 / 1672;
+    const svgNs = "http://www.w3.org/2000/svg";
+
+    // --- Door: map the 912×1463 door plane onto the doorway's quad (plate px, grown 3 px). ---
+    (function placeDoor() {
+      const [p0, p1, p2, p3] = [
+        [151, 226],
+        [296, 249],
+        [296, 759],
+        [151, 845],
+      ].map(([x, y]) => ({ x: x * PLATE, y: y * PLATE }));
+      const w = 912;
+      const h = 1463;
+      const dx1 = p1.x - p2.x, dx2 = p3.x - p2.x, dx3 = p0.x - p1.x + p2.x - p3.x;
+      const dy1 = p1.y - p2.y, dy2 = p3.y - p2.y, dy3 = p0.y - p1.y + p2.y - p3.y;
+      const det = dx1 * dy2 - dx2 * dy1;
+      const g = (dx3 * dy2 - dx2 * dy3) / det;
+      const k = (dx1 * dy3 - dx3 * dy1) / det;
+      const a = p1.x - p0.x + g * p1.x, b = p3.x - p0.x + k * p3.x;
+      const d = p1.y - p0.y + g * p1.y, e = p3.y - p0.y + k * p3.y;
+      const m = [a / w, d / w, 0, g / w, b / h, e / h, 0, k / h, 0, 0, 1, 0, p0.x, p0.y, 0, 1];
+      document.getElementById("hg-door-plane").style.transform = `matrix3d(${m.join(",")})`;
+    })();
+
+    // --- Smoke: puffs gathered around Panda, each starting at the engine nozzle. ---
+    const NOZZLE = { x: 1458, y: 900 };
+    const PUFFS = [
+      [930, 700, 120], [820, 770, 100], [1045, 765, 105], [900, 565, 100], [1025, 600, 92],
+      [800, 630, 86], [960, 885, 110], [835, 905, 92], [1085, 890, 92], [1150, 765, 82],
+      [960, 480, 86], [1065, 505, 72], [1210, 870, 74], [1310, 890, 66],
+    ];
+    (function drawSmoke() {
+      const outline = document.getElementById("hg-smoke-outline");
+      const fill = document.getElementById("hg-smoke-fill");
+      PUFFS.forEach(([cx, cy, r], i) => {
+        for (const [parent, radius] of [[outline, r + 8], [fill, r]]) {
+          const c = document.createElementNS(svgNs, "circle");
+          c.setAttribute("cx", cx);
+          c.setAttribute("cy", cy);
+          c.setAttribute("r", radius);
+          c.setAttribute("class", `hg-puff hg-puff-${i}`);
+          parent.appendChild(c);
+        }
+      });
+    })();
+
+    // --- Starting state. Pivots are set before any tween renders (see the package README). ---
+    gsap.set("#hg-world", { opacity: 0 });
+    gsap.set(["#hg-flash", "#hg-roomflash", "#hg-fade"], { opacity: 0 });
+    gsap.set("#hg-cam", { transformOrigin: "0 0", scale: 1.06, x: -57.6, y: -32.4 });
+    gsap.set("#hg-bloom", { opacity: 0 });
+    gsap.set("#hg-crowd", { x: -300 });
+    gsap.set(".hg-walker", { transformOrigin: "50% 100%" });
+    gsap.set("#hg-tapper", { transformOrigin: "50% 100%", x: 330 });
+    gsap.set("#hg-tapper-flip", { transformOrigin: "50% 50%", scaleX: -1 });
+    gsap.set(["#hg-recruit", "#hg-recruit-act", "#hg-panda", "#hg-panda-act", "#hg-panda-flip"], { transformOrigin: "0 0" });
+    gsap.set("#hg-recruit", { x: -338, y: -48, scale: 0.86, opacity: 0 });
+    gsap.set("#hg-recruit-standing", { opacity: 0 });
+    gsap.set("#hg-panda", { x: -668, y: -45, scale: 0.86, opacity: 0 });
+    gsap.set(["#hg-panda-presenting", "#hg-panda-surprised", "#hg-panda-sooty"], { opacity: 0 });
+    gsap.set("#hg-question", { transformOrigin: "50% 100%", scale: 0 });
+    gsap.set("#hg-landing", { opacity: 0 });
+    gsap.set([".hg-lamp", ".hg-bulb", ".hg-bulb-glow", "#hg-lower-light", "#hg-halo-low"], { opacity: 0 });
+    gsap.set(".hg-bulb", { transformOrigin: "50% 50%" });
+    gsap.set(["#hg-halo", "#hg-halo-low"], { transformOrigin: "50% 50%" });
+    gsap.set("#hg-halo", { opacity: 0.12 });
+    gsap.set("#hg-smoke", { opacity: 0 });
+    gsap.set(".hg-puff", { transformOrigin: "50% 50%" });
+    PUFFS.forEach(([cx, cy], i) => gsap.set(`.hg-puff-${i}`, { x: NOZZLE.x - cx, y: NOZZLE.y - cy, scale: 0.12 }));
+
+    // Faísca starts dormant: a dull ember with closed eyes.
+    const DORMANT = { flame: "#b8743a", shade: "#8a4f26" };
+    const AWAKE = { flame: "#fccc48", shade: "#f39a2b" };
+    const FLASH = { flame: "#fff4c4", shade: "#ffd66b" };
+    const SHY = { flame: "#f2b843", shade: "#e48a2a" };
+    gsap.set(["#fz-body", "#fz-lean", ".fz-eye"], { transformOrigin: "50% 100%" });
+    gsap.set(".fz-sparkle", { transformOrigin: "50% 50%", scale: 0, rotation: -45 });
+    gsap.set("#fz-glow", { transformOrigin: "50% 50%", scale: 0.55, opacity: 0.25 });
+    gsap.set("#fz-flame", { fill: DORMANT.flame });
+    gsap.set("#fz-shade", { fill: DORMANT.shade });
+    gsap.set(".fz-eye", { scaleY: 0, opacity: 0 });
+    gsap.set([".fz-lid", ".fz-happy", ".fz-blush"], { opacity: 0 });
+    gsap.set(".fz-closed", { opacity: 1 });
+    gsap.set("#fz-body", { scale: 0.86 });
+
+    const tl = gsap.timeline({ paused: true });
+
+    // A quick acting "take": squash, change, settle.
+    const take = (target, at, change) => {
+      tl.to(target, { scaleY: 0.94, scaleX: 1.04, duration: 0.08, ease: "power2.in" }, at);
+      change(at + 0.08);
+      tl.to(target, { scaleY: 1, scaleX: 1, duration: 0.3, ease: "back.out(2.2)" }, at + 0.08);
+    };
+    const swap = (from, to, at) => {
+      tl.set(from, { opacity: 0 }, at);
+      tl.set(to, { opacity: 1 }, at);
+    };
+
+    // ---------- Beat 2 · 6.2–7.3 s · Out of the hangar opening's yellow, into the room. ----------
+    tl.to("#hg-flash", { opacity: 1, duration: 0.2, ease: "power1.in" }, T(6.2));
+    tl.set("#hg-world", { opacity: 1 }, T(6.4));
+    tl.to("#hg-flash", { opacity: 0, duration: 0.85, ease: "power2.out" }, T(6.45));
+    tl.to("#hg-cam", { scale: 1, x: 0, y: 0, duration: 1.4, ease: "expo.out" }, T(6.4));
+
+    // ---------- Beat 3 · 7–12 s · The dormant rocket; recruits pass; a tap; nothing happens. ----------
+    // The light shafts drift and swell: time passing.
+    tl.fromTo("#hg-shafts", { x: -40 }, { x: 60, duration: 6, ease: "sine.inOut" }, T(6.4));
+    tl.to("#hg-shafts", { opacity: 0.55, duration: 1.5, ease: "sine.inOut", yoyo: true, repeat: 1 }, T(8.4));
+    document.querySelectorAll(".hg-mote").forEach((mote, i) => {
+      tl.to(mote, { x: 14 + (i % 4) * 6, y: -30 - (i % 3) * 12, duration: 9 + (i % 3), ease: "sine.inOut" }, T(6.4));
+    });
+
+    // Faísca breathes slowly, a dim ember.
+    tl.to("#fz-body", { scaleY: 0.89, scaleX: 0.85, duration: 1, ease: "sine.inOut", yoyo: true, repeat: 9 }, T(6.2));
+    tl.to("#fz-glow", { opacity: 0.35, duration: 1, ease: "sine.inOut", yoyo: true, repeat: 9 }, T(6.2));
+    tl.to("#hg-halo", { opacity: 0.2, duration: 1, ease: "sine.inOut", yoyo: true, repeat: 9 }, T(6.2));
+
+    // Three recruits walk along the back wall and behind the rocket, each on its own step.
+    tl.to("#hg-crowd", { x: 1950, duration: 5.4, ease: "none" }, T(6.4));
+    document.querySelectorAll(".hg-walker").forEach((walker, i) => {
+      tl.fromTo(walker, { y: 0, rotation: -2 }, { y: -7, rotation: 2, duration: 0.15 + i * 0.012, ease: "sine.inOut", yoyo: true, repeat: 33 }, T(6.4) + i * 0.06);
+    });
+
+    // One recruit comes in from the right, taps the hull twice, waits, gives up and leaves.
+    tl.to("#hg-tapper", { x: 0, duration: 0.95, ease: "power1.out" }, T(8.45));
+    tl.fromTo("#hg-tapper-bob", { y: 0 }, { y: -6, duration: 0.16, ease: "sine.inOut", yoyo: true, repeat: 5 }, T(8.45));
+    for (const at of [9.6, 9.95]) {
+      tl.to("#hg-tapper", { rotation: -5, duration: 0.09, ease: "power2.out" }, T(at));
+      tl.to("#hg-tapper", { rotation: 0, duration: 0.14, ease: "power2.in" }, T(at + 0.09));
+    }
+    tl.to("#hg-tapper", { scaleY: 0.95, duration: 0.18, ease: "sine.inOut", yoyo: true, repeat: 1 }, T(10.4));
+    tl.to("#hg-tapper-flip", { scaleX: 1, duration: 0.16, ease: "power2.inOut" }, T(10.85));
+    tl.to("#hg-tapper", { x: 360, duration: 0.85, ease: "power1.in" }, T(11.0));
+    tl.fromTo("#hg-tapper-bob", { y: 0 }, { y: -6, duration: 0.16, ease: "sine.inOut", yoyo: true, repeat: 5 }, T(11.0));
+
+    // ---------- Beat 4 · 12–16 s · The door slides open; Panda leads the recruit in. ----------
+    tl.to("#hg-door-left", { x: -470, duration: 0.65, ease: "power2.inOut" }, T(12.0));
+    tl.to("#hg-door-right", { x: 470, duration: 0.65, ease: "power2.inOut" }, T(12.0));
+    tl.to("#hg-door-backing", { opacity: 0, duration: 0.25, ease: "power1.out" }, T(12.05));
+    tl.to("#hg-spill-cover", { opacity: 0, duration: 0.5, ease: "power1.out" }, T(12.15));
+    tl.to("#hg-bloom", { opacity: 0.8, duration: 0.45, ease: "power2.out" }, T(12.15));
+    tl.to("#hg-bloom", { opacity: 0.45, duration: 1.2, ease: "sine.inOut" }, T(12.7));
+
+    tl.to("#hg-panda", { opacity: 1, duration: 0.25, ease: "power1.out" }, T(12.7));
+    tl.to("#hg-panda", { x: 0, y: 0, scale: 1, duration: 1.75, ease: "sine.inOut" }, T(12.7));
+    tl.fromTo("#hg-panda-act", { y: 0 }, { y: -14, duration: 0.17, ease: "sine.out", yoyo: true, repeat: 9 }, T(12.75));
+    tl.fromTo("#hg-panda-act", { rotation: -3 }, { rotation: 3, duration: 0.34, ease: "sine.inOut", yoyo: true, repeat: 4 }, T(12.75));
+    tl.to("#hg-panda-act", { rotation: 0, duration: 0.15, ease: "power1.out" }, T(14.45));
+    take("#hg-panda-act", T(14.5), (at) => swap("#hg-panda-leading", "#hg-panda-presenting", at));
+
+    tl.to("#hg-recruit", { opacity: 1, duration: 0.25, ease: "power1.out" }, T(13.1));
+    tl.to("#hg-recruit", { x: 0, y: 0, scale: 1, duration: 1.85, ease: "sine.inOut" }, T(13.1));
+    tl.fromTo("#hg-recruit-act", { y: 0 }, { y: -10, duration: 0.19, ease: "sine.out", yoyo: true, repeat: 9 }, T(13.1));
+    take("#hg-recruit-act", T(15.0), (at) => swap("#hg-recruit-walking", "#hg-recruit-standing", at));
+
+    // ---------- Beat 5 · 16–19 s · Faísca wakes up; Panda freezes, surprised. ----------
+    tl.to("#hg-cam", { scale: 1.7, x: -1344.7, y: -282.2, duration: 0.9, ease: "power2.inOut" }, T(16.0));
+
+    // The ember flickers, like a pilot light catching.
+    [[16.4, 0.6], [16.48, 0.3], [16.56, 0.75], [16.66, 0.35], [16.82, 0.85], [17.0, 0.45]].forEach(([at, glow]) => {
+      tl.to("#fz-glow", { opacity: glow, scale: 0.55 + glow * 0.25, duration: 0.06, ease: "none" }, T(at));
+      tl.to("#hg-halo", { opacity: glow * 0.5, duration: 0.06, ease: "none" }, T(at));
+    });
+    tl.to("#fz-flame", { fill: "#d98a3a", duration: 0.5, ease: "power1.in" }, T(16.5));
+
+    // Sleepy: heavy half-open eyes and a slow blink.
+    tl.to(".fz-closed", { opacity: 0, duration: 0.15 }, T(17.05));
+    tl.to(".fz-eye", { opacity: 1, scaleY: 0.45, duration: 0.3, ease: "power2.out", stagger: 0.05 }, T(17.1));
+    tl.to(".fz-lid", { opacity: 1, duration: 0.2 }, T(17.15));
+    tl.to(".fz-eye", { scaleY: 0.08, duration: 0.16, ease: "power1.in", stagger: 0.04 }, T(17.38));
+    tl.to(".fz-eye", { scaleY: 0.5, duration: 0.2, ease: "power1.out", stagger: 0.04 }, T(17.56));
+
+    // Anticipation, then she flares awake and lights the porthole.
+    tl.to("#fz-body", { scaleX: 1.0, scaleY: 0.74, duration: 0.2, ease: "power2.in" }, T(17.62));
+    tl.to(".fz-lid", { opacity: 0, duration: 0.08 }, T(17.82));
+    tl.to("#fz-body", { scaleX: 0.9, scaleY: 1.18, duration: 0.18, ease: "power3.out" }, T(17.82));
+    tl.to(".fz-eye", { scaleY: 1.18, duration: 0.18, ease: "back.out(3)", stagger: 0.03 }, T(17.84));
+    tl.to("#fz-flame", { fill: AWAKE.flame, duration: 0.2, ease: "power2.out" }, T(17.82));
+    tl.to("#fz-shade", { fill: AWAKE.shade, duration: 0.2, ease: "power2.out" }, T(17.82));
+    tl.to("#fz-glow", { opacity: 1, scale: 1.15, duration: 0.25, ease: "power3.out" }, T(17.82));
+    tl.to("#hg-halo", { opacity: 1, scale: 1.25, duration: 0.25, ease: "power3.out" }, T(17.82));
+    tl.to(".fz-sparkle", { scale: 1, rotation: 0, duration: 0.4, ease: "back.out(2.5)", stagger: 0.07 }, T(17.9));
+    tl.to("#fz-body", { scaleX: 1, scaleY: 1, duration: 0.45, ease: "elastic.out(1, 0.45)" }, T(18.0));
+    tl.to(".fz-eye", { scaleY: 1, duration: 0.35, ease: "power2.out", stagger: 0.03 }, T(18.05));
+    tl.to("#fz-glow", { scale: 1, opacity: 0.85, duration: 0.5, ease: "power2.out" }, T(18.1));
+    tl.to("#hg-halo", { scale: 1, opacity: 0.75, duration: 0.5, ease: "power2.out" }, T(18.1));
+    tl.to("#fz-body", { y: -6, duration: 0.3, ease: "sine.inOut", yoyo: true, repeat: 1 }, T(18.45));
+    tl.to(".fz-eye", { scaleY: 0.1, duration: 0.07, ease: "power1.in", yoyo: true, repeat: 1, stagger: 0.02 }, T(18.7));
+
+    // Panda jumps and freezes, surprised; the recruit flinches.
+    tl.to("#hg-panda-act", { y: -26, scaleY: 1.06, duration: 0.12, ease: "power2.out" }, T(17.9));
+    swap("#hg-panda-presenting", "#hg-panda-surprised", T(17.92));
+    tl.to("#hg-panda-act", { y: 0, scaleY: 0.95, duration: 0.12, ease: "power2.in" }, T(18.02));
+    tl.to("#hg-panda-act", { scaleY: 1, duration: 0.3, ease: "back.out(2)" }, T(18.14));
+    tl.to("#hg-recruit-act", { scaleY: 1.03, duration: 0.1, ease: "power2.out", yoyo: true, repeat: 1 }, T(17.9));
+
+    // The camera pulls back to show everyone.
+    tl.to("#hg-cam", { scale: 1, x: 0, y: 0, duration: 0.55, ease: "power3.inOut" }, T(18.15));
+
+    // ---------- Beat 6 · 19–23 s · Everything at once; the engine coughs smoke over Panda. ----------
+    tl.to("#fz-body", { scaleX: 1.04, scaleY: 0.9, duration: 0.12, ease: "power2.in" }, T(19.0));
+    tl.to("#fz-flame", { fill: FLASH.flame, duration: 0.08, ease: "none" }, T(19.15));
+    tl.to("#fz-shade", { fill: FLASH.shade, duration: 0.08, ease: "none" }, T(19.15));
+    tl.to("#fz-glow", { scale: 1.35, opacity: 1, duration: 0.1, ease: "power4.out" }, T(19.15));
+    tl.to("#fz-body", { scaleX: 1.12, scaleY: 1.12, duration: 0.1, ease: "power4.out" }, T(19.15));
+    tl.to(".fz-eye", { scaleY: 1.25, duration: 0.1, ease: "power4.out" }, T(19.15));
+    tl.to("#hg-halo", { opacity: 1, scale: 1.45, duration: 0.12, ease: "power4.out" }, T(19.15));
+
+    // The rocket's lights pop on in a fast chain, then the lower porthole.
+    tl.to(".hg-bulb", { opacity: 1, duration: 0.01 }, T(19.2));
+    tl.fromTo(".hg-bulb", { scale: 0.3 }, { scale: 1, duration: 0.25, ease: "back.out(3)", stagger: 0.06 }, T(19.2));
+    tl.to(".hg-bulb-glow", { opacity: 0.85, duration: 0.15, ease: "power2.out", stagger: 0.06 }, T(19.2));
+    tl.to("#hg-lower-light", { opacity: 1, duration: 0.12, ease: "power2.out" }, T(19.5));
+    tl.to("#hg-halo-low", { opacity: 0.7, duration: 0.2, ease: "power2.out" }, T(19.5));
+
+    // The landing lights flare and the room flashes.
+    tl.to(".hg-lamp", { opacity: 1, duration: 0.06 }, T(19.6));
+    tl.to("#hg-landing", { opacity: 1, duration: 0.12, ease: "power4.out" }, T(19.6));
+    tl.to("#hg-landing", { opacity: 0.6, duration: 0.6, ease: "power2.out" }, T(19.8));
+    tl.to("#hg-roomflash", { opacity: 0.35, duration: 0.08, ease: "power2.out" }, T(19.6));
+    tl.to("#hg-roomflash", { opacity: 0, duration: 0.5, ease: "power2.out" }, T(19.7));
+    tl.to("#hg-shafts", { opacity: 0.3, duration: 0.5, ease: "power1.out" }, T(19.7));
+    tl.to("#fz-flame", { fill: AWAKE.flame, duration: 0.3, ease: "power2.out" }, T(19.7));
+    tl.to("#fz-shade", { fill: AWAKE.shade, duration: 0.3, ease: "power2.out" }, T(19.7));
+    tl.to("#fz-glow", { scale: 1.05, opacity: 0.9, duration: 0.3, ease: "power2.out" }, T(19.7));
+    tl.to("#fz-body", { scaleX: 1, scaleY: 1, duration: 0.3, ease: "power2.out" }, T(19.7));
+    tl.to("#hg-halo", { opacity: 0.8, scale: 1.1, duration: 0.4, ease: "power2.out" }, T(19.7));
+
+    // The engine shudders and coughs.
+    [4, -4, 3, -3, 2, 0].forEach((x, i) => tl.to("#hg-rocket", { x, duration: 0.04, ease: "none" }, T(19.95) + i * 0.04));
+    tl.set("#hg-smoke", { opacity: 1 }, T(20.04));
+    PUFFS.forEach((_, i) => {
+      tl.to(`.hg-puff-${i}`, { x: 0, y: 0, scale: 1, duration: 0.42, ease: "power3.out" }, T(20.05) + i * 0.02);
+      tl.to(`.hg-puff-${i}`, { scale: 1.06, duration: 0.3, ease: "sine.inOut", yoyo: true, repeat: 1 }, T(20.55) + (i % 3) * 0.07);
+      tl.to(`.hg-puff-${i}`, { x: -40 - (i % 4) * 15, y: -140 - (i % 5) * 20, scale: 0.1, duration: 0.85, ease: "power2.in" }, T(21.2) + i * 0.035);
+    });
+    tl.to("#hg-smoke", { opacity: 0, duration: 0.45, ease: "power1.in" }, T(21.75));
+
+    // Faísca: "oops" while the smoke hides Panda, who comes out sooty.
+    tl.to(".fz-eye", { scaleY: 1.25, duration: 0.12, ease: "back.out(3)" }, T(20.1));
+    tl.to("#fz-body", { scaleY: 0.92, duration: 0.15, ease: "power2.out" }, T(20.1));
+    swap("#hg-panda-surprised", "#hg-panda-sooty", T(20.85));
+    tl.to("#hg-panda-act", { y: -10, duration: 0.12, ease: "power2.out", yoyo: true, repeat: 1 }, T(21.8));
+
+    // She blinks, embarrassed, and dims a little.
+    tl.to(".fz-eye", { scaleY: 0.1, duration: 0.07, ease: "power1.in", yoyo: true, repeat: 1 }, T(21.55));
+    tl.to("#fz-flame", { fill: SHY.flame, duration: 0.35, ease: "power2.out" }, T(21.75));
+    tl.to("#fz-shade", { fill: SHY.shade, duration: 0.35, ease: "power2.out" }, T(21.75));
+    tl.to("#fz-glow", { scale: 0.8, opacity: 0.55, duration: 0.4, ease: "power2.out" }, T(21.75));
+    tl.to("#hg-halo", { scale: 1, opacity: 0.45, duration: 0.4, ease: "power2.out" }, T(21.75));
+    tl.to("#fz-body", { scaleX: 0.95, scaleY: 0.9, duration: 0.35, ease: "back.out(2)" }, T(21.75));
+    tl.to(".fz-eye", { scaleY: 0, opacity: 0, duration: 0.12, ease: "power2.in" }, T(21.85));
+    tl.to(".fz-happy", { opacity: 1, duration: 0.1 }, T(21.95));
+    tl.to(".fz-blush", { opacity: 1, duration: 0.3, ease: "power1.out", stagger: 0.06 }, T(22.0));
+    tl.to(".fz-sparkle", { scale: 0.45, duration: 0.3, ease: "power2.out", stagger: 0.04 }, T(21.8));
+    tl.to("#fz-lean", { rotation: -6, duration: 0.5, ease: "sine.inOut", yoyo: true, repeat: 1 }, T(22.1));
+
+    // ---------- Beat 7 · 23–27.5 s · Panda looks from the rocket to the recruit and back: "?". ----------
+    const flip = (at, scaleX) => take("#hg-panda-act", at, (when) => tl.set("#hg-panda-flip", { scaleX }, when));
+    flip(T(23.3), -1);
+    flip(T(24.05), 1);
+    flip(T(24.8), -1);
+    tl.to("#hg-panda-act", { rotation: -4, duration: 0.3, ease: "power2.out" }, T(25.25));
+    tl.fromTo("#hg-question", { scale: 0, rotation: -20 }, { scale: 1, rotation: 0, duration: 0.45, ease: "back.out(3)" }, T(25.2));
+    tl.to("#hg-question", { rotation: 8, duration: 0.14, ease: "sine.inOut", yoyo: true, repeat: 3 }, T(26.0));
+
+    // Faísca peeks at the recruit, glowing eagerly.
+    tl.to(".fz-happy", { opacity: 0, duration: 0.1 }, T(25.6));
+    tl.to(".fz-blush", { opacity: 0, duration: 0.4 }, T(25.6));
+    tl.to(".fz-eye", { opacity: 1, scaleY: 1.05, duration: 0.25, ease: "back.out(2)", stagger: 0.04 }, T(25.62));
+    tl.to("#fz-flame", { fill: AWAKE.flame, duration: 0.4 }, T(25.6));
+    tl.to("#fz-shade", { fill: AWAKE.shade, duration: 0.4 }, T(25.6));
+    tl.to("#fz-lean", { rotation: -9, x: -14, duration: 0.6, ease: "back.out(1.6)" }, T(25.75));
+    tl.to("#fz-look", { x: -9, y: -2, duration: 0.35, ease: "power2.out" }, T(25.85));
+    tl.to("#fz-body", { scaleX: 1, scaleY: 1.04, duration: 0.4, ease: "power2.out" }, T(25.75));
+    tl.to("#fz-glow", { scale: 1.1, opacity: 0.95, duration: 0.6, ease: "power2.out" }, T(25.75));
+    tl.to("#hg-halo", { scale: 1.1, opacity: 0.85, duration: 0.6, ease: "power2.out" }, T(25.75));
+    tl.to(".fz-sparkle", { scale: 1, duration: 0.35, ease: "back.out(2)", stagger: 0.05 }, T(25.8));
+
+    // ---------- Beat 8 · 27.5–30 s · Hold on the three of them, then fade to black. ----------
+    tl.to("#fz-glow", { opacity: 0.8, duration: 0.5, ease: "sine.inOut", yoyo: true, repeat: 3 }, T(26.4));
+    tl.to("#fz-body", { y: -4, duration: 0.45, ease: "sine.inOut", yoyo: true, repeat: 3 }, T(26.6));
+    tl.to(".fz-eye", { scaleY: 0.1, duration: 0.07, ease: "power1.in", yoyo: true, repeat: 1, stagger: 0.02 }, T(27.3));
+    tl.to(".fz-eye", { scaleY: 0.1, duration: 0.07, ease: "power1.in", yoyo: true, repeat: 1, stagger: 0.02 }, T(28.5));
+    tl.to("#hg-fade", { opacity: 1, duration: 1.1, ease: "power1.inOut" }, T(28.7));
+
+    window.__timelines["hangar"] = tl;
+  </script>
+</template>

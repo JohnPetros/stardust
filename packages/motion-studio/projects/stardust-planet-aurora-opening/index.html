@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #000;
+      }
+      #root {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <!--
+      Aurora's planet intro video, 30 s. The beats are in STORYBOARD.md.
+      shipyard: beats 1–2 (0–7 s) · hangar: beats 2–8 (6–30 s), entered through the hangar opening's yellow.
+      Audio comes from scripts/generate-stardust-planet-aurora-opening-audio.sh.
+    -->
+    <div id="root" data-composition-id="main" data-start="0" data-duration="30" data-width="1920" data-height="1080">
+      <div
+        id="shipyard"
+        data-composition-id="shipyard"
+        data-composition-src="compositions/shipyard.html"
+        data-start="0"
+        data-duration="7"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+        style="z-index: 1"
+      ></div>
+      <div
+        id="hangar"
+        data-composition-id="hangar"
+        data-composition-src="compositions/hangar.html"
+        data-start="6"
+        data-duration="24"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+        style="z-index: 2"
+      ></div>
+
+      <audio id="music" class="clip" src="assets/audio/music.mp3" data-start="0" data-duration="30" data-track-index="2" data-volume="1"></audio>
+      <audio id="sfx-whoosh" class="clip" src="assets/audio/whoosh.mp3" data-start="2.6" data-duration="2.2" data-track-index="3" data-volume="0.8"></audio>
+      <audio id="sfx-push" class="clip" src="assets/audio/push.mp3" data-start="4.9" data-duration="1.6" data-track-index="3" data-volume="0.9"></audio>
+      <audio id="sfx-footsteps-far" class="clip" src="assets/audio/footsteps-far.mp3" data-start="6.4" data-duration="5.4" data-track-index="4" data-volume="0.35"></audio>
+      <audio id="sfx-tap" class="clip" src="assets/audio/tap.mp3" data-start="9.6" data-duration="1" data-track-index="3" data-volume="1"></audio>
+      <audio id="sfx-arrival" class="clip" src="assets/audio/arrival.mp3" data-start="12" data-duration="1.3" data-track-index="3" data-volume="0.9"></audio>
+      <audio id="sfx-footsteps-near" class="clip" src="assets/audio/footsteps-near.mp3" data-start="12.7" data-duration="2.3" data-track-index="4" data-volume="0.7"></audio>
+      <audio id="sfx-wake" class="clip" src="assets/audio/wake.mp3" data-start="16.67" data-duration="2.4" data-track-index="3" data-volume="1.2"></audio>
+      <audio id="sfx-clicks" class="clip" src="assets/audio/clicks.mp3" data-start="19.2" data-duration="0.6" data-track-index="3" data-volume="1"></audio>
+      <audio id="sfx-cough" class="clip" src="assets/audio/cough.mp3" data-start="19.95" data-duration="1.2" data-track-index="4" data-volume="1"></audio>
+      <audio id="sfx-question" class="clip" src="assets/audio/question.mp3" data-start="25.2" data-duration="0.9" data-track-index="3" data-volume="2.4"></audio>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>
