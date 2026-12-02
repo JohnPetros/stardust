@@ -321,7 +321,7 @@ test.describe('/space', () => {
     await starButton(page, STAR_NAMES.available).hover()
     await page.getByRole('button', { name: 'Começar desafio' }).click()
 
-    await expect(page.getByText(CHALLENGE_ERROR)).toBeVisible()
+    await expect(page.getByText(CHALLENGE_ERROR, { exact: true })).toBeVisible()
     await expect(page).toHaveURL(GALAXY_ROUTE)
   })
 
