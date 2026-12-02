@@ -322,7 +322,7 @@ papéis, artefatos, sensores e critérios de conclusão.
 
 ## Regras do Canvas de Design (Doop)
 
-**Arquivo:** `/documentation/rules/doop-rules.md`
+**Arquivo:** `/documentation/doop.md`
 **Quando consultar:**
 
 - Ao criar ou editar frames, componentes ou tokens no canvas Doop `StarDust`.

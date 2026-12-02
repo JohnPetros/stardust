@@ -61,7 +61,7 @@ approval, in PT-BR, and keep its `last_updated_at` current.
 
 - Group frames in a page section named `<Área> · <Tópico>` and name each frame
   `<Módulo> / <Página> / <Componente> / <Estado ou variante> / <Desktop|Mobile>`, as
-  `documentation/rules/doop-rules.md` defines: the viewport is always the last segment,
+  `documentation/doop.md` defines: the viewport is always the last segment,
   and the component and state segments are omitted when they do not apply. Rename a frame
   that still uses the previous pattern only when the task changes it. The name is the
   contract that Specs and reviewers use.
