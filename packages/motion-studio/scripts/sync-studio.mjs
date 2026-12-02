@@ -15,48 +15,69 @@
 // Set HYPERFRAMES_STUDIO_DIR to override where the Studio home is.
 
 import { createHash } from 'node:crypto'
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+} from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+export const IGNORED_DIRS = new Set([
+  '.hyperframes',
+  '.thumbnails',
+  '.waveform-cache',
+  'renders',
+  'node_modules',
+  'snapshots',
+])
+export const SHARED_DIR = join('assets', 'shared')
+
 const packageDir = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const projectsDir = join(packageDir, 'projects')
+const defaultProjectsDir = join(packageDir, 'projects')
 
-const IGNORED_DIRS = new Set(['.hyperframes', '.thumbnails', '.waveform-cache', 'renders', 'node_modules', 'snapshots'])
-const SHARED_DIR = join('assets', 'shared')
-
-function fail(message) {
-  console.error(message)
-  process.exit(1)
+function isDirectory(path) {
+  try {
+    return statSync(path).isDirectory()
+  } catch {
+    return false
+  }
 }
 
-function findStudioHome() {
-  if (process.env.HYPERFRAMES_STUDIO_DIR) return process.env.HYPERFRAMES_STUDIO_DIR
+// Throws when no Studio home is found or when several Windows users have one.
+export function findStudioHome({
+  env = process.env,
+  home = homedir(),
+  windowsUsers = '/mnt/c/Users',
+} = {}) {
+  if (env.HYPERFRAMES_STUDIO_DIR) return env.HYPERFRAMES_STUDIO_DIR
 
-  const local = join(homedir(), '.hyperframes-studio')
+  const local = join(home, '.hyperframes-studio')
   if (existsSync(local)) return local
 
   // Under WSL the app runs on Windows, so its Studio home is in a Windows user folder.
-  const windowsUsers = '/mnt/c/Users'
   if (existsSync(windowsUsers)) {
     const homes = readdirSync(windowsUsers)
       .map((user) => join(windowsUsers, user, '.hyperframes-studio'))
-      .filter((dir) => {
-        try {
-          return statSync(dir).isDirectory()
-        } catch {
-          return false
-        }
-      })
+      .filter(isDirectory)
     if (homes.length === 1) return homes[0]
-    if (homes.length > 1) fail(`Several Studio homes found; set HYPERFRAMES_STUDIO_DIR to one of:\n  ${homes.join('\n  ')}`)
+    if (homes.length > 1) {
+      throw new Error(
+        `Several Studio homes found; set HYPERFRAMES_STUDIO_DIR to one of:\n  ${homes.join('\n  ')}`,
+      )
+    }
   }
 
-  fail('HyperFrames Studio home not found; set HYPERFRAMES_STUDIO_DIR.')
+  throw new Error('HyperFrames Studio home not found; set HYPERFRAMES_STUDIO_DIR.')
 }
 
-function listFiles(root, { skipShared }) {
+// Maps each file's path relative to root to its absolute path, skipping caches and artifacts.
+export function listFiles(root, { skipShared }) {
   const files = new Map()
   const walk = (dir) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -79,83 +100,135 @@ function hash(path) {
   return createHash('sha1').update(readFileSync(path)).digest('hex')
 }
 
-const [direction, projectArg, ...flags] = process.argv.slice(2)
-const apply = flags.includes('--apply')
-
-if (!['push', 'pull'].includes(direction) || !projectArg) {
-  fail('Usage: node scripts/sync-studio.mjs <push|pull> <project> [--apply]')
+// Compares sizes first, so only files of equal size are read and hashed.
+export function sameContent(a, b) {
+  if (statSync(a).size !== statSync(b).size) return false
+  return hash(a) === hash(b)
 }
 
-const name = basename(projectArg.replace(/[\\/]+$/, ''))
-const repoProject = join(projectsDir, name)
-const studioProject = join(findStudioHome(), name)
+// Lists what a push or pull would add, change and delete in the target.
+export function planSync({
+  direction,
+  project,
+  projectsDir = defaultProjectsDir,
+  studioHome,
+}) {
+  if (!['push', 'pull'].includes(direction))
+    throw new Error(`Unknown direction: ${direction}`)
 
-if (!existsSync(join(repoProject, 'index.html'))) fail(`Not a project in the repository: ${repoProject}`)
-if (direction === 'pull' && !existsSync(join(studioProject, 'index.html'))) {
-  fail(`The desktop app has no project named ${name} in ${dirname(studioProject)}`)
-}
+  const name = basename(project.replace(/[\\/]+$/, ''))
+  const repoProject = join(projectsDir, name)
+  const studioProject = join(studioHome, name)
 
-const [source, target] = direction === 'push' ? [repoProject, studioProject] : [studioProject, repoProject]
-// assets/shared/ is generated from shared/: push it so the app sees the characters, but
-// never pull it back, and never delete the repository's copy on a pull.
-const skipShared = direction === 'pull'
-const sourceFiles = listFiles(source, { skipShared })
-const targetFiles = listFiles(target, { skipShared })
+  if (!existsSync(join(repoProject, 'index.html')))
+    throw new Error(`Not a project in the repository: ${repoProject}`)
+  if (direction === 'pull' && !existsSync(join(studioProject, 'index.html'))) {
+    throw new Error(`The desktop app has no project named ${name} in ${studioHome}`)
+  }
 
-const added = []
-const changed = []
-const removed = []
-for (const [rel, path] of sourceFiles) {
-  if (!targetFiles.has(rel)) added.push(rel)
-  else if (hash(path) !== hash(targetFiles.get(rel))) changed.push(rel)
-}
-for (const rel of targetFiles.keys()) if (!sourceFiles.has(rel)) removed.push(rel)
+  const [source, target] =
+    direction === 'push' ? [repoProject, studioProject] : [studioProject, repoProject]
+  // assets/shared/ is generated from shared/: push it so the app sees the characters, but
+  // never pull it back, and never delete the repository's copy on a pull.
+  const skipShared = direction === 'pull'
+  const sourceFiles = listFiles(source, { skipShared })
+  const targetFiles = listFiles(target, { skipShared })
 
-const label = direction === 'push' ? 'repository -> desktop app' : 'desktop app -> repository'
-console.log(`${name}: ${label}`)
-console.log(`  from ${source}`)
-console.log(`  to   ${target}`)
+  const added = []
+  const changed = []
+  const removed = []
+  for (const [rel, path] of sourceFiles) {
+    if (!targetFiles.has(rel)) added.push(rel)
+    else if (!sameContent(path, targetFiles.get(rel))) changed.push(rel)
+  }
+  for (const rel of targetFiles.keys()) if (!sourceFiles.has(rel)) removed.push(rel)
 
-if (direction === 'pull') {
-  const sharedEdits = [...listFiles(studioProject, { skipShared: false }).keys()].filter((rel) =>
-    rel.startsWith(SHARED_DIR + sep),
-  )
-  const repoShared = listFiles(join(repoProject, SHARED_DIR), { skipShared: false })
-  const touched = sharedEdits.filter((rel) => {
-    const repoPath = repoShared.get(relative(SHARED_DIR, rel))
-    return !repoPath || hash(repoPath) !== hash(join(studioProject, rel))
-  })
-  if (touched.length > 0) {
-    console.log(`\n  Not pulled: the app's copy differs in ${SHARED_DIR}${sep}. Edit those files in shared/ instead:`)
-    for (const rel of touched) console.log(`    ${rel}`)
+  // Files the app changed in its copy of assets/shared/, which a pull leaves behind.
+  const sharedEdits = []
+  if (direction === 'pull') {
+    const repoShared = listFiles(join(repoProject, SHARED_DIR), { skipShared: false })
+    for (const [rel, path] of listFiles(studioProject, { skipShared: false })) {
+      if (!rel.startsWith(SHARED_DIR + sep)) continue
+      const repoPath = repoShared.get(relative(SHARED_DIR, rel))
+      if (!repoPath || !sameContent(repoPath, path)) sharedEdits.push(rel)
+    }
+  }
+
+  return {
+    name,
+    direction,
+    source,
+    target,
+    sourceFiles,
+    added: added.sort(),
+    changed: changed.sort(),
+    removed: removed.sort(),
+    sharedEdits: sharedEdits.sort(),
   }
 }
 
-if (added.length + changed.length + removed.length === 0) {
-  console.log('\n  Already in sync.')
-  process.exit(0)
+// Copies new and changed files to the target and deletes the ones missing from the source.
+export function applySync({ sourceFiles, target, added, changed, removed }) {
+  for (const rel of [...added, ...changed]) {
+    const to = join(target, rel)
+    mkdirSync(dirname(to), { recursive: true })
+    copyFileSync(sourceFiles.get(rel), to)
+  }
+  for (const rel of removed) rmSync(join(target, rel))
 }
 
-for (const [title, list] of [
-  ['New', added],
-  ['Changed', changed],
-  ['Deleted from the target', removed],
-]) {
-  if (list.length === 0) continue
-  console.log(`\n  ${title}:`)
-  for (const rel of list.sort()) console.log(`    ${rel}`)
+function main(argv) {
+  const [direction, project, ...flags] = argv
+  if (!['push', 'pull'].includes(direction) || !project) {
+    throw new Error('Usage: node scripts/sync-studio.mjs <push|pull> <project> [--apply]')
+  }
+
+  const plan = planSync({ direction, project, studioHome: findStudioHome() })
+  const label =
+    direction === 'push' ? 'repository -> desktop app' : 'desktop app -> repository'
+  console.log(`${plan.name}: ${label}`)
+  console.log(`  from ${plan.source}`)
+  console.log(`  to   ${plan.target}`)
+
+  if (plan.sharedEdits.length > 0) {
+    console.log(
+      `\n  Not pulled: the app's copy differs in ${SHARED_DIR}${sep}. Edit those files in shared/ instead:`,
+    )
+    for (const rel of plan.sharedEdits) console.log(`    ${rel}`)
+  }
+
+  const { added, changed, removed } = plan
+  if (added.length + changed.length + removed.length === 0) {
+    console.log('\n  Already in sync.')
+    return
+  }
+
+  for (const [title, list] of [
+    ['New', added],
+    ['Changed', changed],
+    ['Deleted from the target', removed],
+  ]) {
+    if (list.length === 0) continue
+    console.log(`\n  ${title}:`)
+    for (const rel of list) console.log(`    ${rel}`)
+  }
+
+  if (!flags.includes('--apply')) {
+    console.log(`\n  Dry run: nothing written. Run again with --apply to ${direction}.`)
+    return
+  }
+
+  applySync(plan)
+  console.log(
+    `\n  Done: ${added.length} new, ${changed.length} changed, ${removed.length} deleted.`,
+  )
 }
 
-if (!apply) {
-  console.log(`\n  Dry run: nothing written. Run again with --apply to ${direction}.`)
-  process.exit(0)
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    main(process.argv.slice(2))
+  } catch (error) {
+    console.error(error.message)
+    process.exit(1)
+  }
 }
-
-for (const rel of [...added, ...changed]) {
-  const to = join(target, rel)
-  mkdirSync(dirname(to), { recursive: true })
-  copyFileSync(sourceFiles.get(rel), to)
-}
-for (const rel of removed) rmSync(join(target, rel))
-
-console.log(`\n  Done: ${added.length} new, ${changed.length} changed, ${removed.length} deleted.`)
