@@ -145,20 +145,24 @@ the skill whose purpose matches the task instead of working from memory; project
 workflows under `documentation/prompts/` and the rules in this file take precedence
 over a skill's generic advice.
 
-| Skill                | Use when                                                                                      | Project notes                                                                                          |
-| -------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `impeccable`         | Designing, critiquing, auditing or refining UI: hierarchy, type, color, layout, copy, motion. | In Doop work, use it through `/design`; its `critique` runs only through the Design Reviewer.          |
-| `penpot-uiux-design` | Not used for StarDust.                                                                        | The Doop canvas is the design source: follow the Doop MCP rules above and its `get_guide` instead.     |
-| `frontend-design`    | Choosing an aesthetic direction for new UI or a reshaped one.                                 | `documentation/design.md` and the Doop canvas decide; use it only where they leave the direction open. |
-| `accessibility`      | WCAG 2.2 audits and fixes: contrast, keyboard, focus, screen readers.                         | For Doop frames, contrast is judged by the Design Reviewer (`get_frame`, `get_tokens`).                |
-| `performance`        | Load speed, bundle size, caching and rendering cost.                                          | For a full diagnosis, use the `create-performance-report` workflow.                                    |
-| `core-web-vitals`    | LCP, INP and CLS problems.                                                                    |                                                                                                        |
-| `best-practices`     | Security, compatibility and code-quality review of web code.                                  | For a security review, use the `create-security-report` workflow.                                      |
-| `seo`                | Meta tags, structured data, sitemaps and search visibility.                                   |                                                                                                        |
-| `web-quality-audit`  | A combined audit of performance, accessibility, SEO and best practices.                       |                                                                                                        |
-| `playwright-cli`     | Driving a real browser: exploration, inspection, diagnosis and one-off tasks.                 | Follow the Playwright sections below for environments, accounts and credentials.                       |
-| `gh-cli`             | GitHub operations through `gh`: issues, Pull Requests, CI checks and releases.                | Pull Requests follow the `open-pr` workflow and the language rules above.                              |
-| `pencil-design`      | Pencil (`.pen`) design files.                                                                 | Do not use it for StarDust: the Doop canvas is the design source and `design/stardust.fig` is frozen.  |
+| Skill                  | Use when                                                                                      | Project notes                                                                                          |
+| ---------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `impeccable`           | Designing, critiquing, auditing or refining UI: hierarchy, type, color, layout, copy, motion. | In Doop work, use it through `/design`; its `critique` runs only through the Design Reviewer.          |
+| `penpot-uiux-design`   | Not used for StarDust.                                                                        | The Doop canvas is the design source: follow the Doop MCP rules above and its `get_guide` instead.     |
+| `frontend-design`      | Choosing an aesthetic direction for new UI or a reshaped one.                                 | `documentation/design.md` and the Doop canvas decide; use it only where they leave the direction open. |
+| `accessibility`        | WCAG 2.2 audits and fixes: contrast, keyboard, focus, screen readers.                         | For Doop frames, contrast is judged by the Design Reviewer (`get_frame`, `get_tokens`).                |
+| `performance`          | Load speed, bundle size, caching and rendering cost.                                          | For a full diagnosis, use the `create-performance-report` workflow.                                    |
+| `core-web-vitals`      | LCP, INP and CLS problems.                                                                    |                                                                                                        |
+| `best-practices`       | Security, compatibility and code-quality review of web code.                                  | For a security review, use the `create-security-report` workflow.                                      |
+| `seo`                  | Meta tags, structured data, sitemaps and search visibility.                                   |                                                                                                        |
+| `web-quality-audit`    | A combined audit of performance, accessibility, SEO and best practices.                       |                                                                                                        |
+| `playwright-cli`       | Driving a real browser: exploration, inspection, diagnosis and one-off tasks.                 | Follow the Playwright sections below for environments, accounts and credentials.                       |
+| `gh-cli`               | GitHub operations through `gh`: issues, Pull Requests, CI checks and releases.                | Pull Requests follow the `open-pr` workflow and the language rules above.                              |
+| `pencil-design`        | Pencil (`.pen`) design files.                                                                 | Do not use it for StarDust: the Doop canvas is the design source and `design/stardust.fig` is frozen.  |
+| `hyperframes`          | Writing, editing, checking or rendering a HyperFrames video composition.                      | Videos live in `packages/motion-studio/projects/`; render locally, never through HyperFrames Cloud.    |
+| `hyperframes-cli`      | The HyperFrames CLI: scaffold, check, snapshot, preview, render and project history.          | Run it through the `@stardust/motion-studio` scripts with Node 24 (it needs 22.19+).                   |
+| `hyperframes-registry` | Ready-made HyperFrames blocks and components installed as editable source.                    | Check a block's license and look before adding it to a StarDust video.                                 |
+| `media-use`            | Getting or making media for a HyperFrames video and mixing its audio.                         | Prefer synthesized or licensed assets; HeyGen generation spends credits and needs approval.            |
 
 ### Project workflow skills
 
