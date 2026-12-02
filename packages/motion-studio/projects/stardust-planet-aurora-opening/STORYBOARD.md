@@ -172,7 +172,10 @@ Accepted assumptions:
   `NEXT_PUBLIC_CDN_URL` in `apps/web/.env.testing`), with the paw pads removed.
 - **Faísca beyond this video.** Her look here will be reused in the other videos and is a
   candidate for her avatar in the stories' hint blocks. Adopting it as that avatar is a
-  separate product decision. Her rig is copied into `compositions/hangar.html`; when a
-  second video needs her, move it into `shared/` so it has one source.
+  separate product decision. Her rig is copied into `compositions/hangar.html` from
+  `stardust-faisca-character-test`. Move it into `shared/`, so it has one source, before
+  building the next video that uses her; no second video may copy it again. The copies'
+  ids (`fz-glow-fill`, `fz-window`, `fz-body-clip`) don't clash today, because the two
+  projects never share a document.
 - **No rule covers video production.** The rule router has no entry for
   `packages/motion-studio`; this storyboard follows the PRDs directly.

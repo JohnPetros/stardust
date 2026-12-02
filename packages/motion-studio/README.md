@@ -10,8 +10,7 @@ which are hosted outside Git.
 
 ## Requirements
 
-- Node.js 22.19 or newer. The root `.node-version` pins 22.17.0, so run these scripts
-  with Node 24 (`nvm use 24`), the version CI uses.
+- Node.js 22.19 or newer. The root `.node-version` pins Node 24, the version CI uses.
 - FFmpeg, FFprobe and Chrome for local renders. Check them with:
 
 ```sh
@@ -65,6 +64,9 @@ pnpm --filter @stardust/motion-studio run snapshot projects/<name> --at 1,3,5
 pnpm --filter @stardust/motion-studio run render projects/<name>
 pnpm --filter @stardust/motion-studio run open projects/<name>
 ```
+
+The tests of `scripts/sync-studio.mjs` live with the repository's other script tests, in
+`scripts/tests/motion-studio-sync-studio.test.mjs`; run them with `pnpm run test:scripts`.
 
 ### The desktop app's copy
 

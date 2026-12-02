@@ -568,8 +568,8 @@ novos, alterados e removidos; com `--apply`, o destino vira espelho da origem. C
 renders e artefatos do HyperFrames nunca são sincronizados, e o pull não traz
 `assets/shared/`, cuja origem é `shared/`.
 
-Requer Node.js `>=22.19.0`, acima do `.node-version` da raiz (`22.17.0`); use o Node 24
-(o mesmo do CI) para estes scripts. A renderização local também requer FFmpeg, FFprobe e
+Requer Node.js `>=22.19.0`; o `.node-version` da raiz fixa o Node 24, o mesmo do CI.
+A renderização local também requer FFmpeg, FFprobe e
 Chrome; `doctor` verifica todos. Não exige Server, Supabase, credenciais ou variáveis de
 ambiente.
 
@@ -590,7 +590,8 @@ ambiente.
 são hospedados fora do repositório. O áudio de um projeto pode ser sintetizado por um
 script versionado, como `scripts/generate-stardust-planet-aurora-opening-audio.sh`, para evitar licenças de
 terceiros. O pacote não define `check:code` nem `check:types`, então não entra nas
-verificações gerais do Turbo.
+verificações gerais do Turbo. Os testes de `scripts/sync-studio.mjs` ficam em
+`scripts/tests/motion-studio-sync-studio.test.mjs`, na raiz, e rodam com `pnpm run test:scripts`.
 
 ### `packages/lsp`
 
