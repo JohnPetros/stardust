@@ -14,6 +14,7 @@ O StarDust usa uma arquitetura **Hexagonal (Ports and Adapters)** onde o pacote 
 - **Validation (`packages/validation/`)**: Schemas de validação com Zod, compartilhados entre as apps.
 - **Email (`packages/email/`)**: Templates de e-mail construidos com React Email para envio de e-mails.
 - **Studio (`packages/studio/`)**: Ferramenta local independente para criar e visualizar animações Lottie, portada do Shifu. Usa React, Vite e CanvasKit/Skottie; o plugin de desenvolvimento lê e grava os arquivos em `public/projects`. Mantém a estrutura da UI do port e não depende do Server, autenticação ou banco.
+- **Motion Studio (`packages/motion-studio/`)**: Ferramenta local independente para produzir vídeos em motion graphics com o HyperFrames. Cada vídeo é um projeto em `projects/<projeto>/`, escrito em HTML, CSS e GSAP e renderizado para MP4 pela CLI ou pelo app desktop do HyperFrames. Os vídeos são pré-renderizados: nenhuma aplicação depende do pacote em runtime, e os arquivos renderizados ficam fora do Git.
 - **LSP (`packages/lsp/`)**: Implementação da Linguagem de Programação Delegua para análise, execução, autocomplete e configuração de editor.
 
 ## Fluxo de Dados (resumo)
@@ -106,6 +107,7 @@ stardust/
     ├── validation/
     ├── email/
     ├── studio/
+    ├── motion-studio/
     └── lsp/
 ```
 

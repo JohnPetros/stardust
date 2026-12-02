@@ -542,6 +542,53 @@ gera seu build pela raiz. Os checks gerais de código e tipos incluem o pacote
 via Turbo. O smoke manual abre uma cena, valida playback, controles e gravação
 em `lottie.json`; não usa o fluxo autenticado do Backoffice administrativo.
 
+### `packages/motion-studio`
+
+Ferramenta local de produção de vídeos com o HyperFrames (`hyperframes`, fixado em
+`0.10.2`). Cada vídeo é um projeto em `projects/<projeto>/` (`index.html`,
+`hyperframes.json`, `meta.json` e `assets/`). Os scripts recebem o diretório do projeto,
+relativo ao pacote, por exemplo
+`pnpm --filter @stardust/motion-studio run render projects/stardust-planet-aurora-opening`.
+
+Os assets comuns a todos os vídeos (style frame, foguete, poses do recruta e do Panda,
+referência da Faísca)
+ficam em `shared/` e só são editados ali. Como o HyperFrames só serve arquivos de dentro
+do projeto, `scripts/sync-shared.mjs` copia `shared/` para `assets/shared/` de cada
+projeto; a cópia é ignorada pelo Git e refeita pelos scripts `new`, `preview`, `open`,
+`snapshot`, `check:project` e `render`.
+
+O app desktop mantém a própria cópia de cada projeto na sua Studio home
+(`C:\Users\<usuário>\.hyperframes-studio\<projeto>` no Windows), separada de
+`projects/<projeto>/`. `studio:pull` traz as edições feitas no app para o repositório e
+`studio:push` leva as do repositório para o app. Sem `--apply`, os dois só listam arquivos
+novos, alterados e removidos; com `--apply`, o destino vira espelho da origem. Caches,
+renders e artefatos do HyperFrames nunca são sincronizados, e o pull não traz
+`assets/shared/`, cuja origem é `shared/`.
+
+Requer Node.js `>=22.19.0`, acima do `.node-version` da raiz (`22.17.0`); use o Node 24
+(o mesmo do CI) para estes scripts. A renderização local também requer FFmpeg, FFprobe e
+Chrome; `doctor` verifica todos. Não exige Server, Supabase, credenciais ou variáveis de
+ambiente.
+
+| Script          | Efeito                                                                     |
+| --------------- | -------------------------------------------------------------------------- |
+| `new <nome>`    | Cria um projeto em `projects/<nome>/` sem instalar skills de agente.       |
+| `sync:shared`   | Copia `shared/` para `assets/shared/` de todos os projetos.                |
+| `studio:pull`   | Lista (ou, com `--apply`, copia) as edições do app desktop para o projeto. |
+| `studio:push`   | Lista (ou, com `--apply`, copia) o projeto para a cópia do app desktop.    |
+| `preview <dir>` | Abre o Studio no navegador para revisar o projeto (porta `3002`).          |
+| `open <dir>`    | Abre o projeto no app desktop do HyperFrames; encerra um `preview` ativo.  |
+| `check:project` | Executa lint, runtime, layout, movimento e contraste do projeto.           |
+| `snapshot`      | Gera quadros PNG em instantes escolhidos (`--at 1,3,5`).                   |
+| `render <dir>`  | Renderiza o projeto em MP4 (ou outro formato) em `renders/`.               |
+| `doctor`        | Verifica Node, FFmpeg, FFprobe, Chrome e dependências opcionais.           |
+
+`renders/`, `.hyperframes/` e `snapshots/` ficam fora do Git; os vídeos renderizados
+são hospedados fora do repositório. O áudio de um projeto pode ser sintetizado por um
+script versionado, como `scripts/generate-stardust-planet-aurora-opening-audio.sh`, para evitar licenças de
+terceiros. O pacote não define `check:code` nem `check:types`, então não entra nas
+verificações gerais do Turbo.
+
 ### `packages/lsp`
 
 | Script             | Descrição                                                     |
