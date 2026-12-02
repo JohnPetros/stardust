@@ -1,0 +1,263 @@
+name: Crew release E2E testing
+
+on:
+  pull_request:
+    branches:
+      - production
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+      - edited
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: write
+
+concurrency:
+  group: stardust-web-staging
+  cancel-in-progress: false
+
+# The head of the release runs its own caller scripts without installing dependencies
+# (they only use Node.js built-ins). That is an accepted exception to "never execute PR
+# code", and it is only open after the ancestry proof of the first `prepare` step: the head
+# must belong to `main`. Every job that checks out the head or runs a script depends on
+# `needs.prepare.outputs.ancestry == 'verified'`.
+jobs:
+  prepare:
+    name: Prepare release E2E manifest
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      ancestry: ${{ steps.ancestry.outputs.ancestry }}
+      has-prds: ${{ steps.manifest.outputs.has-prds }}
+      milestones: ${{ steps.manifest.outputs.milestones }}
+      version: ${{ steps.manifest.outputs.version }}
+
+    steps:
+      - name: Prove the release head belongs to main
+        id: ancestry
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+
+          status="$(gh api "repos/$REPOSITORY/compare/main...$HEAD_SHA" --jq '.status')"
+          case "$status" in
+            identical|behind)
+              echo "ancestry=verified" >> "$GITHUB_OUTPUT"
+              echo "The release head $HEAD_SHA belongs to main (compare status: $status)."
+              ;;
+            *)
+              echo "The release head $HEAD_SHA does not belong to main (compare status: $status); refusing to run scripts from it."
+              exit 1
+              ;;
+          esac
+
+      - name: Checkout release head without credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+
+      - name: Build release E2E manifest
+        id: manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          SERVER_URL: ${{ github.server_url }}
+        run: node scripts/prepare-crew-e2e-manifest.mjs --output manifest.json
+
+      - name: Store release E2E manifest
+        if: always() && steps.manifest.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: crew-release-e2e-manifest
+          path: manifest.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Wait for Web staging health
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          for attempt in $(seq 1 60); do
+            if curl --fail \
+              --silent \
+              --show-error \
+              --output /dev/null \
+              --max-time 20 \
+              'https://web-staging.stardust-app.com.br/'; then
+              echo 'Web staging is healthy.'
+              exit 0
+            fi
+
+            echo "Web staging health check pending (attempt $attempt/60)."
+            sleep 10
+          done
+
+          echo 'Web staging did not become healthy in time.'
+          exit 1
+
+      - name: Wait for Crew health
+        shell: bash
+        env:
+          CREW_API_URL: ${{ secrets.CREW_API_URL }}
+        run: |
+          set -euo pipefail
+
+          test -n "$CREW_API_URL" || {
+            echo 'CREW_API_URL is not configured.'
+            exit 1
+          }
+
+          for attempt in $(seq 1 60); do
+            if curl --fail \
+              --silent \
+              --show-error \
+              --output /dev/null \
+              --max-time 20 \
+              "${CREW_API_URL%/}/health"; then
+              echo 'Crew is healthy.'
+              exit 0
+            fi
+
+            echo "Crew health check pending (attempt $attempt/60)."
+            sleep 10
+          done
+
+          echo 'Crew did not become healthy in time.'
+          exit 1
+
+  e2e:
+    name: Test milestone ${{ matrix.milestone.number }}
+    needs: prepare
+    if: >-
+      needs.prepare.outputs.ancestry == 'verified' &&
+      needs.prepare.outputs.has-prds == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        milestone: ${{ fromJSON(needs.prepare.outputs.milestones) }}
+
+    steps:
+      - name: Checkout release head and base history without credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+
+      - name: Download release E2E manifest
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: crew-release-e2e-manifest
+          path: .
+
+      - name: Read trusted instructions and PRD
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PRD_PATH: ${{ matrix.milestone.prd_path }}
+        run: |
+          set -euo pipefail
+
+          git show "$BASE_SHA:AGENTS.md" > "$RUNNER_TEMP/agents.md"
+          git show "$HEAD_SHA:$PRD_PATH" > "$RUNNER_TEMP/prd.md"
+
+      - name: Run the e2e-tester agent on the milestone
+        shell: bash
+        env:
+          CREW_API_URL: ${{ secrets.CREW_API_URL }}
+          E2E_TESTER_API_KEY: ${{ secrets.E2E_TESTER_API_KEY }}
+          MILESTONE_NUMBER: ${{ matrix.milestone.number }}
+        run: |
+          set -euo pipefail
+
+          # `exec` makes Node the entry process, which receives the cancellation signals.
+          exec node scripts/run-crew-e2e-tester.mjs \
+            --manifest manifest.json \
+            --milestone "$MILESTONE_NUMBER" \
+            --agents "$RUNNER_TEMP/agents.md" \
+            --prd "$RUNNER_TEMP/prd.md" \
+            --output "e2e-results/$MILESTONE_NUMBER"
+
+      - name: Store milestone E2E result and evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: crew-release-e2e-milestone-${{ matrix.milestone.number }}
+          path: e2e-results/${{ matrix.milestone.number }}/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  conclusion:
+    name: Publish release E2E conclusion
+    needs:
+      - prepare
+      - e2e
+    if: always() && needs.prepare.outputs.ancestry == 'verified'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout release head without credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+
+      - name: Download release E2E manifest
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: crew-release-e2e-manifest
+          path: .
+
+      - name: Download milestone E2E results
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: crew-release-e2e-milestone-*
+          path: e2e-results
+          merge-multiple: false
+
+      - name: Publish consolidated E2E conclusion
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PREPARE_RESULT: ${{ needs.prepare.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/publish-crew-e2e-conclusion.mjs --manifest manifest.json --results e2e-results

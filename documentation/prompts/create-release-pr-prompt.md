@@ -40,12 +40,16 @@ This prompt is responsible for:
 6. providing notes compatible with the later creation of the tag and the GitHub
    Release.
 
-The workflow `.github/workflows/hermes-e2e-testing.yaml` is responsible for:
+The workflow `.github/workflows/crew-e2e-testing.yaml` (`Crew release E2E testing`) is
+responsible for:
 
-- verifying the availability of the staging Web App, without starting a deploy;
-- running, on the staging Web App, the E2E tests of the affected PRDs with the Hermes
-  `e2e-tester` profile and the `playwright` MCP server;
-- publishing the requirements matrix and the evidence references on the PR;
+- proving that the release head belongs to `main` before running any script from it;
+- verifying the availability of the staging Web App and of Crew, without starting a
+  deploy;
+- running, on the staging Web App, the E2E tests of the affected `RP-*` requirements
+  of each milestone with the Crew `e2e-tester` agent and Playwright MCP;
+- publishing the per-milestone and per-requirement results and the evidence as
+  GitHub Actions artifacts on the PR;
 
 The workflow `.github/workflows/create-release.yaml` is responsible for:
 
@@ -371,49 +375,65 @@ After the PR is opened or updated, the release workflow must:
    `base`;
 2. wait for the Web App health check on the existing staging; the workflow does not
    start a deploy nor confirm that the environment runs the `head SHA`;
-3. create a Hermes `e2e-tester` profile run for each affected PRD,
+3. derive the affected `RP-*` requirements of each milestone (see "Affected
+   requirements" below) and call the Crew `e2e-tester` agent once per milestone,
    with at most two simultaneous runs;
 4. provide each run with the full content of `AGENTS.md` obtained from the trusted
-   `base SHA` of `production`, the release PR number, the `head SHA` and
-   the assigned milestone;
-5. use exclusively the `playwright` MCP server, connected to the isolated Chromium
-   via CDP, to exercise the staging Web App in a real browser;
-6. reuse the Playwright MCP's secure authentication bootstrap, without exposing
-   credentials to the model or sending them in prompts and tool arguments;
-7. use the read-only context of the milestone and its issues loaded by the
-   workflow to identify its `RP-*` requirements and `JN-*` journeys;
-8. validate the requirements of that PRD that apply to the Web App and can
+   `base SHA` of `production` (instructions), the PRD of the milestone read at the
+   `head SHA` (untrusted data), the release PR number, the `head SHA` and the
+   affected requirements;
+5. let the agent plan up to 15 test cases that cover every affected requirement (or
+   declare it `não_aplicável` with a reason) and run them one by one in the staging
+   Web App with Playwright MCP, a restricted tool allowlist and navigation limited
+   to the staging origin;
+6. authenticate `explorer` cases through a deterministic login done by Crew, without
+   exposing credentials to the model or sending them in prompts and tool arguments;
+7. validate the requirements of that PRD that apply to the Web App and can
    be exercised by the available staging environment;
-9. collect screenshots, final visible state, console, page failures,
-   network requests and other evidence made available by Playwright;
-10. store screenshots and other files in the Hermes persistent volume,
-    organized by PR, SHA, milestone and requirement;
-11. return in the JSON the local paths of the evidence without claiming they were
-    transferred to GitHub;
-12. store the manifest and the JSON results in GitHub Actions Artifacts;
-13. publish or update a single consolidated matrix on the release PR.
+8. collect screenshots, evidence text and, for failed cases, a sanitized trace;
+   Crew keeps them for 7 days and the workflow downloads them;
+9. validate the output against the manifest (schema, exact requirement coverage,
+   `head SHA` and milestone); any failure becomes a `bloqueado` result with the
+   reason;
+10. store the manifest, the JSON results and the downloaded evidence in GitHub
+    Actions Artifacts for 14 days;
+11. publish or update a single consolidated comment (marker
+    `<!-- crew-release-e2e-conclusion -->`) on the release PR, with every milestone
+    of the manifest; the job fails when any milestone is not `passou` or
+    `não_aplicável`.
 
-The Playwright MCP of the `e2e-tester` profile is the executor of the agentic
-release acceptance E2E. It must use only the staging Web App, keep the
-authenticated session prepared by the profile bootstrap and produce evidence
-associated with the PRD, requirement and `head SHA` of the run.
+### Affected requirements
 
-The Hermes Runs API does not expose the files generated in the container. Until there is
-an authenticated transfer endpoint, the workflow must publish
-only the structured results and the local references. Never present
-a local file as an artifact or a link accessible from GitHub.
+Each included PR lists its requirements in `## Requisitos afetados`. The workflow
+reads that section for every source PR of a milestone and keeps only the `RP-*` IDs
+that exist as `RP-*` headings in the milestone PRD at the `head SHA`. Accepted
+formats: single IDs, comma-separated lists, lists with "e" (and), and ranges written
+`RP-01 a RP-03`. IDs are read from the lead of each bullet, before the first `—` or
+` - `, so IDs quoted in the description are ignored; `JN-*` and `RF-*` are ignored.
+A PR of the milestone left with no `RP-*` fails the preparation; an extra ID kept
+from a PR that cites several PRDs is accepted (more is tested).
+
+The Crew `e2e-tester` agent is the executor of the agentic release acceptance E2E. It
+must use only the staging Web App and produce evidence associated with the PRD,
+requirement and `head SHA` of the run. The caller scripts of the release head run
+only after the proof that the head belongs to `main`.
+
+Crew never exposes evidence files to GitHub directly: the caller downloads the
+screenshots and sanitized traces through the authenticated artifact endpoint and
+publishes them as GitHub Actions artifacts. Never present a Crew-local file as a
+link accessible from GitHub.
 
 The Playwright tests versioned in the repository remain part of the regular
 CI. They are deterministic, repeatable and oriented to technical regression.
-The Hermes run with Playwright MCP is oriented to the requirements of the affected
+The Crew run with Playwright MCP is oriented to the requirements of the affected
 PRDs and neither replaces nor should unnecessarily duplicate the versioned
 suite.
 
 In this first version, the agent must not access the production Backoffice nor
 run E2E validation directly on the Server. Requirements exclusive to the Backoffice,
-Server or another environment must be classified as `not applicable to the
-Web staging scope`, with a justification. This classification cannot be presented
-as a validated requirement.
+Server, the Admin account or another environment must be classified as `não_aplicável`
+(not applicable to the Web staging scope), with a justification. This classification
+cannot be presented as a validated requirement.
 
 Each requirement must receive exactly one of the values of the JSON contract
 (these values stay in Portuguese because the workflow matches them literally):

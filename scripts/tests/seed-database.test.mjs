@@ -79,7 +79,7 @@ const STAGING_URL =
 const stagingEnvironment = {
   DATABASE_URL: STAGING_URL,
   GOD_ACCOUNT_IDS: '',
-  SEED_EXPLORER_PASSWORD: 'explorer-staging-password',
+  USER_EXPLORER_PASSWORD: 'explorer-staging-password',
   SEED_ADMIN_PASSWORD: 'admin-staging-password',
 }
 
@@ -89,7 +89,7 @@ test('staging seed preflight accepts only the staging project with account passw
   assert.match(accepted.stdout, /No database changes/)
 
   const refusals = [
-    { SEED_EXPLORER_PASSWORD: '', SEED_ADMIN_PASSWORD: '' },
+    { USER_EXPLORER_PASSWORD: '', SEED_ADMIN_PASSWORD: '' },
     {
       DATABASE_URL:
         'postgresql://postgres.aukqejqsiqsqowafpppb:secret@aws-0-sa-east-1.pooler.supabase.com:5432/postgres',

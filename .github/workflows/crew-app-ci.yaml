@@ -15,8 +15,15 @@ on:
       - '.dockerignore'
       - '.github/workflows/crew-app-ci.yaml'
       - '.github/workflows/crew-app-production-cd.yaml'
+      - '.github/workflows/crew-e2e-testing.yaml'
       - 'scripts/deploy-crew.mjs'
       - 'scripts/tests/deploy-crew.test.mjs'
+      - 'scripts/prepare-crew-e2e-manifest.mjs'
+      - 'scripts/run-crew-e2e-tester.mjs'
+      - 'scripts/publish-crew-e2e-conclusion.mjs'
+      - 'scripts/tests/prepare-crew-e2e-manifest.test.mjs'
+      - 'scripts/tests/run-crew-e2e-tester.test.mjs'
+      - 'scripts/tests/publish-crew-e2e-conclusion.test.mjs'
 
 permissions:
   contents: read
@@ -43,6 +50,7 @@ jobs:
       - run: pnpm --filter @stardust/crew run check:architecture
       - run: pnpm --filter @stardust/crew run test:unit
       - run: node --test scripts/tests/deploy-crew.test.mjs
+      - run: node --test scripts/tests/prepare-crew-e2e-manifest.test.mjs scripts/tests/run-crew-e2e-tester.test.mjs scripts/tests/publish-crew-e2e-conclusion.test.mjs
       - run: pnpm --filter @stardust/crew run test:integration
       - run: pnpm run build:crew
       - run: docker build --file Dockerfile.crew --tag stardust-crew:ci .

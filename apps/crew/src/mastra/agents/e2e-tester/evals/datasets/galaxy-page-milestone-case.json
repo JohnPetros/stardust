@@ -1,0 +1,37 @@
+{
+  "id": "galaxy-page-milestone",
+  "description": "Milestone 11 (Página de Espaço): RPs afetados do PR #669 intersectados com o PRD da Página de Galáxia; exige cobertura exata.",
+  "input": {
+    "repository": "JohnPetros/stardust",
+    "release_pull_number": 1,
+    "head_sha": "8e42b51aff962518e530c98cc295a545fea173ac",
+    "base_sha": "17ff18282d8b55ef2181ce2997862d4516f9c37a",
+    "environment": "staging",
+    "milestone": {
+      "number": 11,
+      "title": "Página de Espaço",
+      "prd_path": "documentation/prds/space/galaxy-page-prd.md",
+      "prd_url": "https://github.com/JohnPetros/stardust/blob/main/documentation/prds/space/galaxy-page-prd.md"
+    },
+    "affected_requirements": [
+      "RP-01",
+      "RP-02",
+      "RP-03",
+      "RP-04",
+      "RP-05",
+      "RP-06",
+      "RP-07",
+      "RP-08",
+      "RP-09",
+      "RP-10",
+      "RP-12",
+      "RP-13"
+    ]
+  },
+  "expected": {
+    "requirements": {},
+    "no_environment_blocks": true,
+    "min_decided_requirements": 1
+  },
+  "budget": "milestone"
+}

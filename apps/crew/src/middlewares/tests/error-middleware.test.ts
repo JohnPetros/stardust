@@ -11,6 +11,7 @@ const STATUS_BY_CODE = [
   ['unauthorized', 401],
   ['run_not_found', 404],
   ['review_not_found', 404],
+  ['artifact_not_found', 404],
   ['idempotency_conflict', 409],
   ['too_many_runs', 429],
   ['shutting_down', 503],

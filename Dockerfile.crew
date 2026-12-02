@@ -1,4 +1,4 @@
-FROM node:24-alpine AS build
+FROM node:24-bookworm-slim AS build
 WORKDIR /app
 ENV HUSKY=0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -16,14 +16,17 @@ RUN corepack enable \
 COPY apps/crew apps/crew
 RUN pnpm run build:crew
 
-FROM node:24-alpine AS runner
+FROM node:24-bookworm-slim AS runner
 ENV NODE_ENV=production
 ENV CREW_ENV=prod
 ENV CREW_HOST=0.0.0.0
 ENV CREW_PORT=4111
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 WORKDIR /app
 COPY --from=build --chown=node:node /app/apps/crew/.mastra/output ./
 COPY --from=build --chown=node:node /app/apps/crew/src/database/migrations ./migrations
+RUN node ./node_modules/playwright-core/cli.js install --with-deps chromium \
+  && rm -rf /var/lib/apt/lists/*
 USER node
 EXPOSE 4111
 HEALTHCHECK --interval=30s --timeout=8s --start-period=30s --retries=3 \

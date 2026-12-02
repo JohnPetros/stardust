@@ -94,7 +94,7 @@ jobs:
 
       - name: Seed the staging database
         env:
-          SEED_EXPLORER_PASSWORD: ${{ secrets.SEED_EXPLORER_PASSWORD }}
+          USER_EXPLORER_PASSWORD: ${{ secrets.USER_EXPLORER_PASSWORD }}
           SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
         run: pnpm --filter @stardust/server run db:seed:staging
 

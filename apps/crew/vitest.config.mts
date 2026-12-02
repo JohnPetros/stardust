@@ -7,6 +7,9 @@ const integrationTests = [
   'src/mastra/agents/*/controllers/tests/**/*.test.ts',
 ]
 
+// Real Chromium against local servers: run on demand, not in the unit project.
+const browserTests = ['src/mastra/agents/*/browser/tests/**/*.browser.test.ts']
+
 export default defineConfig({
   resolve: {
     alias: {
@@ -22,6 +25,8 @@ export default defineConfig({
       ANTHROPIC_API_KEY: 'test-anthropic-key',
       COMPOSIO_API_KEY: 'test-composio-key',
       PR_REVIEWER_API_KEY: 'test-pr-reviewer-key-with-at-least-32-chars',
+      E2E_TESTER_API_KEY: 'test-e2e-tester-key-with-at-least-32-chars',
+      USER_EXPLORER_PASSWORD: 'test-explorer-password',
       COMPOSIO_USER_ID: 'test-composio-user',
       COMPOSIO_GITHUB_CONNECTED_ACCOUNT_ID: 'test-connected-account',
     },
@@ -35,6 +40,7 @@ export default defineConfig({
             '**/node_modules/**',
             'src/mastra/agents/*/tests/**',
             ...integrationTests,
+            ...browserTests,
           ],
         },
       },
@@ -46,6 +52,16 @@ export default defineConfig({
           fileParallelism: false,
           hookTimeout: 180_000,
           testTimeout: 60_000,
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'browser',
+          include: browserTests,
+          fileParallelism: false,
+          hookTimeout: 60_000,
+          testTimeout: 180_000,
         },
       },
     ],

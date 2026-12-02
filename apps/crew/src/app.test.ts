@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import { App, type CreateRunInput } from '@/app'
+import type { AgentRunArtifact } from '@/database/models/agent-run-artifacts-model'
 import type { AgentRun } from '@/database/models/agent-runs-model'
+import type { AgentRunArtifactsRepository } from '@/database/repositories/agent-run-artifacts-repository'
 import type { AgentRunsRepository } from '@/database/repositories/agent-runs-repository'
 
 const UNFINISHED = ['started', 'running', 'stopping']
@@ -104,6 +106,35 @@ function createFakeRepository() {
   }
 }
 
+function createFakeArtifactsRepository() {
+  const rows = new Map<string, AgentRunArtifact>()
+
+  const repository = {
+    add: vi.fn(async (artifact) => {
+      const id = `10000000-0000-4000-8000-${String(rows.size + 1).padStart(12, '0')}`
+      rows.set(id, {
+        id,
+        runId: artifact.runId,
+        kind: artifact.kind,
+        contentType: artifact.contentType,
+        bytes: artifact.data.byteLength,
+        sha256: 'hash',
+        data: artifact.data,
+        createdAt: new Date(),
+      })
+
+      return { id, bytes: artifact.data.byteLength }
+    }),
+    findByRunAndId: vi.fn(async (runId, id) => {
+      const row = rows.get(id)
+      return row && row.runId === runId ? { ...row } : null
+    }),
+    removeCreatedBefore: vi.fn(async () => 0),
+  } satisfies AgentRunArtifactsRepository
+
+  return { repository, rows }
+}
+
 function createDeferred<T>() {
   let resolve!: (value: T) => void
   let reject!: (reason: unknown) => void
@@ -141,6 +172,7 @@ describe('App', () => {
     const runWorkflow = vi.fn(() => deferred.promise)
     const app = new App({
       agentRunsRepository: repository,
+      agentRunArtifactsRepository: createFakeArtifactsRepository().repository,
       runWorkflow,
       logger: SILENT_LOGGER,
     })
@@ -155,7 +187,7 @@ describe('App', () => {
     expect(runWorkflow).toHaveBeenCalledWith(
       'pr-review',
       { repository: 'JohnPetros/stardust', pull_number: 7 },
-      { abortSignal: expect.any(AbortSignal) },
+      { abortSignal: expect.any(AbortSignal), runId: run.id },
     )
 
     deferred.resolve({ summary: 'ok', ignored: true })
@@ -170,6 +202,7 @@ describe('App', () => {
     const deferred = createDeferred<unknown>()
     const app = new App({
       agentRunsRepository: fake.repository,
+      agentRunArtifactsRepository: createFakeArtifactsRepository().repository,
       runWorkflow: () => deferred.promise,
       logger: SILENT_LOGGER,
       maxConcurrentRunsPerAgent: 1,
@@ -196,6 +229,7 @@ describe('App', () => {
     const runWorkflow = vi.fn(() => new Promise<unknown>(() => {}))
     const app = new App({
       agentRunsRepository: repository,
+      agentRunArtifactsRepository: createFakeArtifactsRepository().repository,
       runWorkflow,
       logger: SILENT_LOGGER,
     })
@@ -214,6 +248,7 @@ describe('App', () => {
     const { repository } = createFakeRepository()
     const app = new App({
       agentRunsRepository: repository,
+      agentRunArtifactsRepository: createFakeArtifactsRepository().repository,
       runWorkflow: () => new Promise<unknown>(() => {}),
       logger: SILENT_LOGGER,
     })
@@ -231,6 +266,7 @@ describe('App', () => {
     const { repository, rows } = createFakeRepository()
     const app = new App({
       agentRunsRepository: repository,
+      agentRunArtifactsRepository: createFakeArtifactsRepository().repository,
       runWorkflow: () => new Promise<unknown>(() => {}),
       logger: SILENT_LOGGER,
     })
@@ -249,6 +285,7 @@ describe('App', () => {
     const { repository } = createFakeRepository()
     const app = new App({
       agentRunsRepository: repository,
+      agentRunArtifactsRepository: createFakeArtifactsRepository().repository,
       runWorkflow: () => new Promise<unknown>(() => {}),
       logger: SILENT_LOGGER,
     })
@@ -269,6 +306,7 @@ describe('App', () => {
     const deferred = createDeferred<unknown>()
     const app = new App({
       agentRunsRepository: repository,
+      agentRunArtifactsRepository: createFakeArtifactsRepository().repository,
       runWorkflow: () => deferred.promise,
       logger: SILENT_LOGGER,
     })
@@ -297,6 +335,7 @@ describe('App', () => {
     let receivedSignal: AbortSignal | undefined
     const app = new App({
       agentRunsRepository: repository,
+      agentRunArtifactsRepository: createFakeArtifactsRepository().repository,
       runWorkflow: (_workflowId, _input, { abortSignal }) => {
         receivedSignal = abortSignal
         return new Promise<unknown>(() => {})
@@ -321,6 +360,7 @@ describe('App', () => {
     const runWorkflow = vi.fn(() => new Promise<unknown>(() => {}))
     const app = new App({
       agentRunsRepository: repository,
+      agentRunArtifactsRepository: createFakeArtifactsRepository().repository,
       runWorkflow,
       logger: SILENT_LOGGER,
       runTimeoutMs: 1_000,
@@ -347,6 +387,7 @@ describe('App', () => {
     const runWorkflow = vi.fn(() => new Promise<unknown>(() => {}))
     const app = new App({
       agentRunsRepository: repository,
+      agentRunArtifactsRepository: createFakeArtifactsRepository().repository,
       runWorkflow,
       logger: SILENT_LOGGER,
       runTimeoutMs: 1_000,
@@ -367,6 +408,7 @@ describe('App', () => {
     const { repository, rows } = createFakeRepository()
     const app = new App({
       agentRunsRepository: repository,
+      agentRunArtifactsRepository: createFakeArtifactsRepository().repository,
       runWorkflow: async () => ({ summary: 42 }),
       logger: SILENT_LOGGER,
     })
@@ -388,6 +430,7 @@ describe('App', () => {
     for (const [index, [expectedCode, error]] of failures.entries()) {
       const app = new App({
         agentRunsRepository: repository,
+        agentRunArtifactsRepository: createFakeArtifactsRepository().repository,
         runWorkflow: async () => {
           throw error
         },
@@ -409,6 +452,7 @@ describe('App', () => {
     repository.failStale.mockResolvedValue(2)
     const app = new App({
       agentRunsRepository: repository,
+      agentRunArtifactsRepository: createFakeArtifactsRepository().repository,
       runWorkflow: () => new Promise<unknown>(() => {}),
       logger: SILENT_LOGGER,
     })
@@ -439,11 +483,214 @@ describe('App', () => {
     repository.removeFinishedBefore.mockResolvedValue(5)
     const app = new App({
       agentRunsRepository: repository,
+      agentRunArtifactsRepository: createFakeArtifactsRepository().repository,
       runWorkflow: () => new Promise<unknown>(() => {}),
       logger: SILENT_LOGGER,
     })
 
     await expect(app.purgeOldRuns()).resolves.toBe(5)
+    expect(repository.removeFinishedBefore).toHaveBeenCalledExactlyOnceWith(
+      new Date('2026-09-28T12:00:00.000Z'),
+    )
+  })
+
+  describe('agent policies', () => {
+    const E2E_MESSAGE = 'O teste E2E excedeu o tempo limite de 75 minutos.'
+    const agentPolicies = {
+      'e2e-tester': {
+        timeoutMs: 50,
+        failureMessages: {
+          timeout: E2E_MESSAGE,
+          invalid_plan: 'O plano de testes é inválido.',
+        },
+      },
+    }
+
+    it('applies the timeout and message of the agent, leaving the reviewer unchanged', async () => {
+      const { repository, rows } = createFakeRepository()
+      const app = new App({
+        agentRunsRepository: repository,
+        agentRunArtifactsRepository: createFakeArtifactsRepository().repository,
+        runWorkflow: () => new Promise<unknown>(() => {}),
+        logger: SILENT_LOGGER,
+        runTimeoutMs: 200,
+        agentPolicies,
+      })
+
+      const e2e = await app.createRun(
+        buildRequest({ agent: 'e2e-tester', idempotencyKey: 'e2e' }),
+      )
+      const reviewer = await app.createRun(buildRequest({ idempotencyKey: 'review' }))
+
+      await vi.waitFor(() => expect(rows.get(e2e.id)?.status).toBe('failed'))
+      expect(rows.get(e2e.id)?.errorCode).toBe('timeout')
+      expect(rows.get(e2e.id)?.errorMessage).toBe(E2E_MESSAGE)
+      expect(rows.get(reviewer.id)?.status).toBe('running')
+
+      await vi.waitFor(() => expect(rows.get(reviewer.id)?.status).toBe('failed'))
+      expect(rows.get(reviewer.id)?.errorCode).toBe('timeout')
+      expect(rows.get(reviewer.id)?.errorMessage).toBe(
+        'A revisão excedeu o tempo limite de 20 minutos.',
+      )
+    })
+
+    it('accepts agent-specific codes only for the agent that declares them', async () => {
+      const { repository, rows } = createFakeRepository()
+      const app = new App({
+        agentRunsRepository: repository,
+        agentRunArtifactsRepository: createFakeArtifactsRepository().repository,
+        runWorkflow: async () => {
+          throw new AppError('x', 'x', { code: 'invalid_plan' })
+        },
+        logger: SILENT_LOGGER,
+        agentPolicies,
+      })
+
+      const e2e = await app.createRun(
+        buildRequest({ agent: 'e2e-tester', idempotencyKey: 'e2e' }),
+      )
+      const reviewer = await app.createRun(buildRequest({ idempotencyKey: 'review' }))
+
+      await vi.waitFor(() => expect(rows.get(e2e.id)?.status).toBe('failed'))
+      await vi.waitFor(() => expect(rows.get(reviewer.id)?.status).toBe('failed'))
+      expect(rows.get(e2e.id)?.errorCode).toBe('invalid_plan')
+      expect(rows.get(e2e.id)?.errorMessage).toBe('O plano de testes é inválido.')
+      expect(rows.get(reviewer.id)?.errorCode).toBe('workflow_failed')
+    })
+  })
+
+  describe('stopRun', () => {
+    function createStoppableApp() {
+      const fake = createFakeRepository()
+      let signal: AbortSignal | undefined
+      const app = new App({
+        agentRunsRepository: fake.repository,
+        agentRunArtifactsRepository: createFakeArtifactsRepository().repository,
+        runWorkflow: (_workflowId, _input, { abortSignal }) => {
+          signal = abortSignal
+          return new Promise<unknown>(() => {})
+        },
+        logger: SILENT_LOGGER,
+      })
+
+      return { app, fake, getSignal: () => signal }
+    }
+
+    it('cancels an in-flight run and records failed/cancelled', async () => {
+      const { app, fake, getSignal } = createStoppableApp()
+      const run = await app.createRun(buildRequest())
+      await vi.waitFor(() => expect(fake.rows.get(run.id)?.status).toBe('running'))
+
+      const stopped = await app.stopRun('pr-reviewer', run.id)
+
+      expect(stopped.status).toBe('stopping')
+      expect(fake.repository.markStopping).toHaveBeenCalledWith([run.id])
+
+      await vi.waitFor(() => expect(fake.rows.get(run.id)?.status).toBe('failed'))
+      expect(getSignal()?.aborted).toBe(true)
+      expect(fake.rows.get(run.id)?.errorCode).toBe('cancelled')
+      expect(fake.rows.get(run.id)?.errorMessage).toBe('A execução foi cancelada.')
+      await expect(app.stopRun('pr-reviewer', run.id)).resolves.toMatchObject({
+        status: 'failed',
+      })
+    })
+
+    it('returns a finished run unchanged', async () => {
+      const { app, fake } = createStoppableApp()
+      const run = await app.createRun(buildRequest())
+      fake.markAsInterrupted(run.id)
+
+      await expect(app.stopRun('pr-reviewer', run.id)).resolves.toMatchObject({
+        status: 'failed',
+        errorCode: 'interrupted',
+      })
+      expect(fake.repository.markStopping).not.toHaveBeenCalled()
+    })
+
+    it('rejects an unknown run and a run of another agent', async () => {
+      const { app } = createStoppableApp()
+      const run = await app.createRun(buildRequest())
+
+      await expect(
+        app.stopRun('pr-reviewer', '00000000-0000-4000-8000-999999999999'),
+      ).rejects.toMatchObject({ details: { code: 'run_not_found' } })
+      await expect(app.stopRun('e2e-tester', run.id)).rejects.toMatchObject({
+        details: { code: 'run_not_found' },
+      })
+    })
+
+    it('returns the current state of a run started by another process', async () => {
+      const { app, fake } = createStoppableApp()
+      const other = await fake.repository.add({
+        agent: 'pr-reviewer',
+        idempotencyKey: 'other',
+        inputHash: 'hash',
+        input: {},
+      })
+
+      await expect(app.stopRun('pr-reviewer', other.id)).resolves.toMatchObject({
+        id: other.id,
+        status: 'started',
+      })
+      expect(fake.repository.markStopping).not.toHaveBeenCalled()
+    })
+  })
+
+  it('reads an artifact only through its own agent and run', async () => {
+    const fake = createFakeRepository()
+    const artifacts = createFakeArtifactsRepository()
+    const app = new App({
+      agentRunsRepository: fake.repository,
+      agentRunArtifactsRepository: artifacts.repository,
+      runWorkflow: () => new Promise<unknown>(() => {}),
+      logger: SILENT_LOGGER,
+    })
+    const run = await app.createRun(
+      buildRequest({ agent: 'e2e-tester', idempotencyKey: 'e2e-1' }),
+    )
+    const other = await app.createRun(
+      buildRequest({ agent: 'e2e-tester', idempotencyKey: 'e2e-2' }),
+    )
+    const { id } = await artifacts.repository.add({
+      runId: run.id,
+      kind: 'screenshot',
+      contentType: 'image/png',
+      data: Buffer.from('png'),
+    })
+
+    await expect(app.getRunArtifact('e2e-tester', run.id, id)).resolves.toMatchObject({
+      id,
+      contentType: 'image/png',
+    })
+    await expect(app.getRunArtifact('e2e-tester', other.id, id)).rejects.toMatchObject({
+      details: { code: 'artifact_not_found' },
+    })
+    await expect(
+      app.getRunArtifact('e2e-tester', run.id, '10000000-0000-4000-8000-999999999999'),
+    ).rejects.toMatchObject({ details: { code: 'artifact_not_found' } })
+    await expect(app.getRunArtifact('pr-reviewer', run.id, id)).rejects.toMatchObject({
+      details: { code: 'run_not_found' },
+    })
+  })
+
+  it('purges artifacts older than 7 days and still returns the removed run count', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-10-28T12:00:00.000Z'))
+    const { repository } = createFakeRepository()
+    repository.removeFinishedBefore.mockResolvedValue(2)
+    const artifacts = createFakeArtifactsRepository()
+    artifacts.repository.removeCreatedBefore.mockResolvedValue(9)
+    const app = new App({
+      agentRunsRepository: repository,
+      agentRunArtifactsRepository: artifacts.repository,
+      runWorkflow: () => new Promise<unknown>(() => {}),
+      logger: SILENT_LOGGER,
+    })
+
+    await expect(app.purgeOldRuns()).resolves.toBe(2)
+    expect(artifacts.repository.removeCreatedBefore).toHaveBeenCalledExactlyOnceWith(
+      new Date('2026-10-21T12:00:00.000Z'),
+    )
     expect(repository.removeFinishedBefore).toHaveBeenCalledExactlyOnceWith(
       new Date('2026-09-28T12:00:00.000Z'),
     )
@@ -459,6 +706,7 @@ describe('App', () => {
     const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() }
     const app = new App({
       agentRunsRepository: repository,
+      agentRunArtifactsRepository: createFakeArtifactsRepository().repository,
       runWorkflow: () => deferred.promise,
       logger,
     })
@@ -485,6 +733,7 @@ describe('App', () => {
     const fake = createFakeRepository()
     const app = new App({
       agentRunsRepository: fake.repository,
+      agentRunArtifactsRepository: createFakeArtifactsRepository().repository,
       runWorkflow: () => new Promise<unknown>(() => {}),
       logger: SILENT_LOGGER,
     })
@@ -514,6 +763,7 @@ describe('App', () => {
     const { repository } = createFakeRepository()
     const app = new App({
       agentRunsRepository: repository,
+      agentRunArtifactsRepository: createFakeArtifactsRepository().repository,
       runWorkflow: () => new Promise<unknown>(() => {}),
       logger: SILENT_LOGGER,
     })
@@ -534,6 +784,7 @@ describe('App', () => {
     const deferred = createDeferred<unknown>()
     const app = new App({
       agentRunsRepository: repository,
+      agentRunArtifactsRepository: createFakeArtifactsRepository().repository,
       runWorkflow: () => deferred.promise,
       logger: SILENT_LOGGER,
     })
@@ -564,6 +815,7 @@ describe('App', () => {
     const { repository, rows } = createFakeRepository()
     const app = new App({
       agentRunsRepository: repository,
+      agentRunArtifactsRepository: createFakeArtifactsRepository().repository,
       runWorkflow: () => new Promise<unknown>(() => {}),
       logger: SILENT_LOGGER,
     })
@@ -590,6 +842,7 @@ describe('App', () => {
     repository.markStopping.mockImplementation(() => new Promise<void>(() => {}))
     const app = new App({
       agentRunsRepository: repository,
+      agentRunArtifactsRepository: createFakeArtifactsRepository().repository,
       runWorkflow: () => new Promise<unknown>(() => {}),
       logger: SILENT_LOGGER,
     })
@@ -626,6 +879,7 @@ describe('App', () => {
     const workflow = createDeferred<unknown>()
     const app = new App({
       agentRunsRepository: repository,
+      agentRunArtifactsRepository: createFakeArtifactsRepository().repository,
       runWorkflow: () => workflow.promise,
       logger: SILENT_LOGGER,
     })
@@ -660,6 +914,7 @@ describe('App', () => {
     repository.findByIdempotencyKey.mockImplementationOnce(() => lookup.promise)
     const app = new App({
       agentRunsRepository: repository,
+      agentRunArtifactsRepository: createFakeArtifactsRepository().repository,
       runWorkflow: () => new Promise<unknown>(() => {}),
       logger: SILENT_LOGGER,
     })
