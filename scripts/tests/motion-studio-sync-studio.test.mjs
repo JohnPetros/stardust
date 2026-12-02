@@ -11,7 +11,12 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, test } from 'node:test'
 
-import { applySync, findStudioHome, planSync, sameContent } from '../../packages/motion-studio/scripts/sync-studio.mjs'
+import {
+  applySync,
+  findStudioHome,
+  planSync,
+  sameContent,
+} from '../../packages/motion-studio/scripts/sync-studio.mjs'
 
 const PROJECT = 'aurora'
 let root
@@ -118,13 +123,19 @@ test('pull never copies or deletes assets/shared and reports the app edits there
   repoFile('assets/shared/images/rocket.png', 'rocket')
   studioFile('index.html', 'edited in the app')
   studioFile('assets/shared/images/panda.png', 'panda redrawn in the app')
+  studioFile('assets/shared/images/new.png', 'drawn only in the app')
 
   const plan = planSync({ direction: 'pull', project: PROJECT, projectsDir, studioHome })
   applySync(plan)
 
   assert.deepEqual(plan.changed, ['index.html'])
   assert.deepEqual(plan.removed, [])
-  assert.deepEqual(plan.sharedEdits, [join('assets', 'shared', 'images', 'panda.png')])
+  assert.deepEqual(plan.added, [])
+  assert.deepEqual(plan.sharedEdits, [
+    join('assets', 'shared', 'images', 'new.png'),
+    join('assets', 'shared', 'images', 'panda.png'),
+  ])
+  assert.ok(!existsSync(join(projectsDir, PROJECT, 'assets/shared/images/new.png')))
   assert.equal(
     readFileSync(join(projectsDir, PROJECT, 'assets/shared/images/panda.png'), 'utf8'),
     'panda',
