@@ -92,6 +92,8 @@ secao 7) e sao importados pelo alias `@/app/tests/shared/...`. Nao crie arquivos
 ### 4.2 Testes de fluxo real
 
 - Runner: `@playwright/test`
+- `test` e `expect` importados de
+  `@/app/tests/shared/fixtures/BrowserErrorsFixture` (veja a secao 6.1.2)
 - Browser inicial: `chromium`
 - Infra test-only:
   - `apps/web/playwright.config.ts`
@@ -195,6 +197,24 @@ Testes co-localizados de composicao de `page.tsx` com Jest nao precisam abrir
 um navegador nem duplicar este fluxo; a exigencia se aplica às suites em
 `apps/web/tests/**`.
 
+### 6.1.2 Erros do navegador
+
+Toda suite importa `test` e `expect` de
+`@/app/tests/shared/fixtures/BrowserErrorsFixture`, nunca direto de
+`@playwright/test` (tipos continuam vindo de `@playwright/test`). O fixture
+reprova o cenario quando ha um erro nao capturado (`pageerror`) ou um
+`console.error` da aplicacao ou do React, inclusive os avisos do React em
+`next dev`. As mensagens de rede do proprio navegador (`Failed to load resource`
+e bloqueio de CORS) ficam de fora: o resultado de uma requisicao e validado pelas
+assercoes do cenario.
+
+- Um cenario que provoca erros de proposito os declara com
+  `browserErrors.allow(...)`, com o padrao mais especifico possivel.
+- Ruido do ambiente de teste que vale para toda suite fica na lista do fixture,
+  com o motivo. Nao use essa lista para esconder um defeito da aplicacao.
+- O fixture so ve o navegador: erros apenas do servidor e paginas que nenhuma
+  jornada abre ficam fora.
+
 ### 6.2 Infra padrao
 
 - A suite deve subir a app web local via `webServer` do Playwright.
@@ -247,6 +267,8 @@ test.describe('/auth/sign-up', () => {
   testes em `apps/web/tests/`, porque o codigo de producao o importa
   (`ClientProvidersView` e as rotas `app/api/tests/server`).
 - Mocks stateful compartilhados devem ficar em `apps/web/src/app/tests/shared/mocks/`.
+- Fixtures do Playwright compartilhados entre suites ficam em
+  `apps/web/src/app/tests/shared/fixtures/` e nao recebem testes dedicados.
 - Factories de suporte compartilhadas entre suites de Playwright devem ficar em `apps/web/src/app/tests/shared/mocks/` quando controlarem estado ou contratos HTTP test-only.
 - Utils browser-safe e bridges globais devem ficar em
   `apps/web/src/app/tests/shared/utils/`.
@@ -275,6 +297,7 @@ test.describe('/auth/sign-up', () => {
 3. Se for pagina App Router, `params`/`searchParams` foram simulados no shape real.
 4. Se for Playwright, o cenario configurou explicitamente `ServerMock(page)`.
 5. Se o teste precisou de mock server, reutilizou a factory compartilhada em vez de duplicar implementacao local.
+   Se for Playwright, `test` veio do `BrowserErrorsFixture`.
 6. O teste validou comportamento observavel da rota: renderizacao,
    redirecionamento, request, mensagem, link ou loading.
 7. A suite possui pelo menos um teste que navega de uma rota/estado de origem

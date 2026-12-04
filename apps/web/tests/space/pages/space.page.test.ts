@@ -1,4 +1,5 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import type { BrowserContext, Page } from '@playwright/test'
+import { expect, test } from '@/app/tests/shared/fixtures/BrowserErrorsFixture'
 
 import { AccountsFaker } from '../../../../../packages/core/src/auth/domain/entities/fakers'
 import {
@@ -517,7 +518,12 @@ test.describe('/space', () => {
   test('shows the load failure with a retry action when the planets request fails', async ({
     page,
     context,
+    browserErrors,
   }) => {
+    // The failed request is thrown by the page and caught by its error boundary.
+    browserErrors.allow(
+      /Error: Erro interno\.[\s\S]*handled by the <ErrorBoundaryHandler>/,
+    )
     await registerSpaceScenario(page, context, {
       planetsRoute: {
         status: 500,
