@@ -54,6 +54,10 @@ Use para:
 
 Nao use como fonte principal para explicar o proprio codebase do projeto.
 
+Excecao: nao use para o Next.js. Leia a documentacao do pacote instalado em
+`apps/web/node_modules/next/dist/docs/`, conforme as
+[Regras da Aplicacao Web](./web-application-rules.md).
+
 ### CodeGraph
 
 Use antes de ler ou editar codigo quando precisar entender simbolos, fluxos,
