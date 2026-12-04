@@ -3,9 +3,9 @@ title: Vídeos de apresentação dos planetas e de encerramento da trilha na Gal
 spec: ./spec.md
 plan: ./plan.md
 spec_revision: 1
-status: ready
+status: completed
 base_commit: dca230d98778da4ac521c1503b73a758afbf1112
-evaluated_commit: 9bf2abb3d7f4b50d1ece1479fb10eedb5e8007cc + working tree
+evaluated_commit: 6286f971ad2263a7128784b07235101919e20ec9
 last_updated_at: 2026-12-04
 ---
 
@@ -220,6 +220,11 @@ The planet header of the VV-04 rows with a planet was captured again after ACH-2
 - ACH-22 — outside this delivery: the Galaxies page retry scenario timed out once in `check:changed` (an animation intercepted the click and the button was detached). The page's source is unchanged and the file passed 22/22 on rerun (EV-45). Cause not investigated. `accepted_non_blocking`.
 - ACH-23 — under WSL each Lighthouse run left a temporary Chrome profile in the repository root: 48 folders (333 MB) from the 2026-12-03 measurements, removed on 2026-12-04. The 2026-12-04 measurements ran from the scratchpad. Script fix flagged as a separate task. `accepted_non_blocking`.
 - ACH-24 — Visual Reviewer, pre-existing: the plate's left edge does not line up with the star cards (about 22 px on Desktop, smaller than before ACH-20), the Mobile "Abrir planeta" button does not span the plate, and the Mobile locked meta line wraps. Not accepted by the user. `accepted_non_blocking`.
+- ACH-25 — Crew PR review (P2): the planet mapper does not write `presentationVideo`. Intentional (DT-04): create and update accept no video, so an update keeps the stored value and an insert takes the column default (see ACH-08). No test covers the update route. `accepted_non_blocking`; thread answered and resolved.
+- ACH-26 — Crew PR review (P2): `scripts/seed-local-assets.mjs` has no automated test; it had none before and runs on import. The changed behaviour rests on EV-26 and EV-33. `accepted_non_blocking` by the user's choice of no code change; thread answered and resolved.
+- ACH-27 — Crew PR review (P3): migration `0011` updates a fixed UUID. It is the id `0007` inserts Aurora with. Residual: a manually removed row would be skipped silently; open Aurora in production after the release. `accepted_non_blocking`; thread answered and resolved.
+- ACH-28 — Crew PR review (P3): `scripts/markdown-links.mjs` has no test. Not confirmed: `sync-commands.test.mjs` and `sync-agents.test.mjs` run it (5/5 on 2026-12-04). `resolved` with no change.
+- ACH-29 — the Crew PR review ended in `startup_failure`, with no check on the Pull Request: GitHub's default Actions policy blocks `pull_request_target`. The user added an Actions policy for the two affected workflows on 2026-12-04 and the review then ran. `resolved`.
 - Long planet concepts still wrap in the opened Desktop plate (ACH-10); the frame shows a short sample.
 - Since the browser error fixture, every journey fails on an uncaught error or an application `console.error`; the first-opening scenario also keeps its own listener.
 
@@ -239,6 +244,10 @@ The planet header of the VV-04 rows with a planet was captured again after ACH-2
 | ACH-22 | not investigated | not applicable: outside this delivery | completed |
 | ACH-23 | `check:web-quality` leaves profiles in the working directory under WSL | separate task flagged | completed |
 | ACH-24 | art box larger than the circles of the frames | not applicable: pre-existing design difference | completed |
+| ACH-25, ACH-27 | decisions recorded in the Spec, not visible to the reviewer | not applicable: no change | completed |
+| ACH-26 | the local seed script is not importable by a test | not applicable: gap accepted by the user | completed |
+| ACH-28 | the review looked for a test named after the module | not applicable: finding not confirmed | completed |
+| ACH-29 | a repository setting outside version control | documenting the policy in `documentation/infrastructure.md` proposed to the user | deferred |
 
 ## Decisions
 
@@ -252,6 +261,7 @@ The planet header of the VV-04 rows with a planet was captured again after ACH-2
 - 2026-12-04, user: `/lesson/ending` stays out of `scripts/web-quality.config.json`; its manual measurement is the evidence (ACH-19).
 - 2026-12-04: publication not requested; the delivery is concluded locally, with no commit, push or Pull Request.
 - 2026-12-04, user: commit and open the Pull Request, with the later follow-up fixes in the same Pull Request, each in its own commit. This replaces the line above.
+- 2026-12-04, user: answer the Crew review threads with no code change (ACH-25 to ACH-28).
 
 ## Lessons learned
 
@@ -267,19 +277,19 @@ The planet header of the VV-04 rows with a planet was captured again after ACH-2
 
 ## Handoff
 
-- Spec revision and branch/candidate: revision 1, `feat/galaxy-video-presentation`, `9bf2abb3d` + uncommitted working tree; `origin/main` `dca230d98` (not merged again: publication not requested)
+- Spec revision and branch/candidate: revision 1, `feat/galaxy-video-presentation`, `6286f971a`, published in https://github.com/JohnPetros/stardust/pull/686. `origin/main` later advanced to `6611eec6a` (documentation and rules only), merged after this closing update: no evidence invalidated
 - Criteria verified / unverified: CA-01 to CA-29 passed
-- Interrupted or uncommitted paths and their ownership: all delivery paths uncommitted, owned by the main task, including the untracked `assets/videos/` folder that both seeds need
+- Interrupted or uncommitted paths and their ownership: only this closing update of the Spec, Plan and Evaluation, owned by the main task
 - Latest reusable results and stale evidence: EV-00 to EV-17, EV-20 to EV-29, EV-31 to EV-37 and EV-39 to EV-48 reusable; EV-18, EV-30 and EV-38 stale
 - Processes/ports started by the task and cleanup: Server dev, Web dev, the measurement server and the StarDust Compose services stopped; build copies with env files deleted; the Explorer account is as found (Aurora opened, no star completed, trail not completed)
 - Specific blockers: none
 - Outside this delivery, same working tree, each from a later user request: map navigation fixes (`Fab/index.tsx`, `Home/NavLink` index and new test); mobile chat button (`FeedbackDialogView.tsx`, `feedback-dialog.layout.test.ts`); lesson progress `NaN` (`LessonProgress.ts` and new test, core, and the journey `apps/web/tests/lesson/pages/lesson.page.test.ts`); false dev-server warning of the web quality check (`scripts/check-web-quality.mjs` and its test); the two workflow documents of ACH-19; relative links in generated skills, commands and subagents (`scripts/markdown-links.mjs`, `sync-commands.mjs`, `sync-agents.mjs` and their tests); the browser error fixture of the Web journeys (`apps/web/src/app/tests/shared/fixtures/`, its section 6.1.2 of the testing rule and the import of the 14 journey files). The same rule file also has the two ACH-21 bullets of section 6.3, which belong to this delivery. `apps/web/next-env.d.ts` is rewritten by `next dev` and is not to be committed
 - Commit order: the browser error fixture goes first (or together), because `space.page.test.ts`, `ending.page.test.ts` and the lesson journey import it. The planet alignment (ACH-20) shares `PlanetView.tsx` and `space.page.test.ts` with the delivery
-- Next action: publish the Pull Request and follow its CI; mark Spec, Plan and Evaluation `completed` when the required checks of the published HEAD pass. For the PR: iOS Safari unverified (ACH-13), nobody listened to the Aurora audio (EV-28), no captions, nine planets and the ending use the provisional clip, manual production upload (DT-09), the approved fixture folder `apps/web/tests/fixtures/videos`. Open wording: DT-03 (ACH-08) and the `db:generate -- --name` forms in the Spec
+- Next action: none for this delivery; merge and release are the user's. For the release: iOS Safari unverified (ACH-13), nobody listened to the Aurora audio (EV-28), no captions, nine planets and the ending use the provisional clip, manual production upload (DT-09), open Aurora in production (ACH-27). Open wording: DT-03 (ACH-08) and the `db:generate -- --name` forms in the Spec
 
 ## Conclusion
 
-- State: `ready`. Concluded locally on 2026-12-04; publication authorized the same day. `origin/main` `dca230d98` is already an ancestor of the branch, so the sync brings no change and invalidates no evidence. CI results stay in the Pull Request.
+- State: `completed` on 2026-12-04. Published in https://github.com/JohnPetros/stardust/pull/686; the required CI of `6286f971a` passed and the review conversations are resolved. CI results stay in the Pull Request. Not merged or deployed.
 - Limitations: changed-lines coverage and the Core mutation gate run only in CI; the checks of EV-44 that were skipped are not passes
 
 | RP/JN | RF coverage | CA coverage | Evidence | Delivery disposition |
