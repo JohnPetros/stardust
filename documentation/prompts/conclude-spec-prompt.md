@@ -234,10 +234,8 @@ conversations are resolved. A publication failure records a blocker and
 cannot be reported as a completed delivery. Include the required factual documentation in the
 delivery's normal commits.
 
-**Always include the updated delivery documents in the PR.** The Spec, the Plan and the Evaluation
-of a published delivery never stay only in the working tree: commit and push every update of them,
-including the one that marks them `completed`, even when it is the only change of the commit. The
-authorization to publish the delivery covers these commits; it does not cover merging or deploying.
+**Always include the updated delivery documents in the PR**, as defined in "Conclusão, PR e CI"
+of `documentation/sdd.md`.
 
 For an explicitly authorized publication:
 
@@ -275,10 +273,7 @@ product disposition unless the failure establishes a product defect.
 
 Mark the published Spec, Plan and Evaluation as `completed` only after all required CI
 of the current head passes and the blocking review conversations have verified resolutions.
-Then commit these three documents with `commit`, push them to the delivery PR and wait for the CI
-and the review of the new head before reporting the delivery as concluded. Their results stay in
-the PR, so this closing commit does not call for another update of the documents; reopen them only
-if that CI fails or a blocking finding appears.
+Then publish these documents to the delivery PR, as that section of `documentation/sdd.md` defines.
 Do not wait indefinitely for hypothetical future feedback. Later feedback
 on an open PR may reopen the same Spec (`resolve-pr-feedback`); after the merge, a defect
 uses a Bug Report and new behavior uses a change Spec. Do not merge the delivery into

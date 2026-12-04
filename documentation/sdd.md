@@ -464,8 +464,7 @@ apenas no working tree de uma entrega publicada: toda atualização deles, inclu
 como `completed`, é commitada e publicada no branch do PR antes de a entrega ser reportada como
 concluída. A autorização de publicação da entrega cobre esses commits, mas não cobre merge nem
 deploy. Como os resultados do CI e do review ficam no PR, o commit de fechamento não gera outra
-atualização dos documentos. Se o CI do novo HEAD falhar ou surgir um apontamento bloqueante, a
-entrega é reaberta.
+atualização dos documentos. A entrega só é reaberta se o CI do novo HEAD falhar ou um apontamento invalidar evidência.
 
 Antes de marcar os artefatos como `completed`, `conclude-spec` analisa todos os findings,
 warnings e falhas da entrega e identifica causas que possam se repetir. Lacunas de processo,

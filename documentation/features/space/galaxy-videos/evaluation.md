@@ -225,6 +225,8 @@ The planet header of the VV-04 rows with a planet was captured again after ACH-2
 - ACH-27 — Crew PR review (P3): migration `0011` updates a fixed UUID. It is the id `0007` inserts Aurora with. Residual: a manually removed row would be skipped silently; open Aurora in production after the release. `accepted_non_blocking`; thread answered and resolved.
 - ACH-28 — Crew PR review (P3): `scripts/markdown-links.mjs` has no test. Not confirmed: `sync-commands.test.mjs` and `sync-agents.test.mjs` run it (5/5 on 2026-12-04). `resolved` with no change.
 - ACH-29 — the Crew PR review ended in `startup_failure`, with no check on the Pull Request: GitHub's default Actions policy blocks `pull_request_target`. The user added an Actions policy for the two affected workflows on 2026-12-04 and the review then ran. `resolved`.
+- ACH-30 — Crew PR review (P2) on `75dfe4252`: the new rule on delivery documents changed a global policy without the user's decision recorded here. The decision existed and was missing from this file. `resolved`: recorded in Decisions, Lessons learned and Documentation alignment. No criterion or evidence affected.
+- ACH-31 — Crew PR review (P3) on `75dfe4252`: the same rule was written out in four documents, while `rules.md` names `sdd.md` as the only normative source. `resolved`: the text stays in `sdd.md`; the others point to it.
 - Long planet concepts still wrap in the opened Desktop plate (ACH-10); the frame shows a short sample.
 - Since the browser error fixture, every journey fails on an uncaught error or an application `console.error`; the first-opening scenario also keeps its own listener.
 
@@ -248,6 +250,8 @@ The planet header of the VV-04 rows with a planet was captured again after ACH-2
 | ACH-26 | the local seed script is not importable by a test | not applicable: gap accepted by the user | completed |
 | ACH-28 | the review looked for a test named after the module | not applicable: finding not confirmed | completed |
 | ACH-29 | a repository setting outside version control | documenting the policy in `documentation/infrastructure.md` proposed to the user | deferred |
+| ACH-30 | the policy was written without updating this Evaluation | decision recorded here | completed |
+| ACH-31 | the rule was repeated for emphasis | single text in `documentation/sdd.md`, pointers elsewhere | completed |
 
 ## Decisions
 
@@ -262,24 +266,27 @@ The planet header of the VV-04 rows with a planet was captured again after ACH-2
 - 2026-12-04: publication not requested; the delivery is concluded locally, with no commit, push or Pull Request.
 - 2026-12-04, user: commit and open the Pull Request, with the later follow-up fixes in the same Pull Request, each in its own commit. This replaces the line above.
 - 2026-12-04, user: answer the Crew review threads with no code change (ACH-25 to ACH-28).
+- 2026-12-04, user: "always include the updated delivery documents in the PR", then asked to reinforce the rule in the repository. Approved as a policy for every published SDD delivery; it replaces the `conclude-spec` line that forbade a commit only to update the ledger.
 
 ## Lessons learned
 
 - A negative browser assertion (no write, no overflow) must be able to fail when the violation exists: a document-width check does not see a fixed dialog (ACH-16).
 - A journey that changes server mocks to simulate the effect of an action must first let the page's own loads finish, and must assert the action's request: the swapped state alone can satisfy the later assertions (ACH-21). Added to `web-app-routes-testing-rules.md` section 6.3 with the user's approval.
 - A delivery that changes a page route measures it before and after, including routes behind account state (ACH-19).
+- Delivery documents left uncommitted make `main` record a merged delivery as in progress. Every update of them now goes into the PR (`documentation/sdd.md`, "Conclusão, PR e CI", with the user's approval on 2026-12-04).
 
 ## Documentation alignment
 
 - Spec: ending title and path map aligned; the `db:generate -- --name` forms still differ from the working command
 - Rules/Architecture/Overview: `architecture.md`, `tooling.md`, `infrastructure.md` and the `galaxy-trail` Spec note updated (T8)
 - HTTP: `rest-client/space/planets.rest` and `galaxies.rest` stay current; only response fields changed
+- SDD: the delivery documents rule is in `documentation/sdd.md`, with pointers in `AGENTS.md`, `conclude-spec` and `resolve-pr-feedback`; step 5 of the same section no longer records CI results in the Evaluation, which the rest of the file already forbade
 
 ## Handoff
 
 - Spec revision and branch/candidate: revision 1, `feat/galaxy-video-presentation`, `6286f971a`, published in https://github.com/JohnPetros/stardust/pull/686. `origin/main` later advanced to `6611eec6a` (documentation and rules only), merged after this closing update: no evidence invalidated
 - Criteria verified / unverified: CA-01 to CA-29 passed
-- Interrupted or uncommitted paths and their ownership: only this closing update of the Spec, Plan and Evaluation, owned by the main task
+- Interrupted or uncommitted paths and their ownership: none; the delivery documents are committed to the Pull Request
 - Latest reusable results and stale evidence: EV-00 to EV-17, EV-20 to EV-29, EV-31 to EV-37 and EV-39 to EV-48 reusable; EV-18, EV-30 and EV-38 stale
 - Processes/ports started by the task and cleanup: Server dev, Web dev, the measurement server and the StarDust Compose services stopped; build copies with env files deleted; the Explorer account is as found (Aurora opened, no star completed, trail not completed)
 - Specific blockers: none

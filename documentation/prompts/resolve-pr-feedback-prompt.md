@@ -19,9 +19,8 @@ Work in the current session and always against the latest `HEAD`.
 6. Reply to/resolve conversations only after the fix exists on the branch.
 7. Push and wait again for the checks, tests and build of the new `HEAD`.
 
-When the PR delivers a Spec, **always include the updated delivery documents** (Spec, Plan and
-Evaluation) in the PR: commit and push every update of them, including the one that marks them
-`completed`. See "Conclusão, PR e CI" in `documentation/sdd.md`.
+When the PR delivers a Spec, **always include the updated delivery documents** in the PR, as defined
+in "Conclusão, PR e CI" of `documentation/sdd.md`.
 
 A product, Contract, architecture or security change must update the normative
 sources before proceeding. Finish only with green checks,
