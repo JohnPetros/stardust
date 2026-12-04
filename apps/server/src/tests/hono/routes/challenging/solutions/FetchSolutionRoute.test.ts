@@ -73,14 +73,15 @@ describe('[GET] /challenging/solutions/:solutionSlug', () => {
       postedAt: expect.any(String),
       author: {
         id: authFixture.getAccountId(),
-        entity: expect.objectContaining({
+        entity: {
+          id: authFixture.getAccountId(),
           name: expect.stringMatching(/^Test User /),
           slug: expect.stringMatching(/^user-/),
           avatar: {
             name: expect.stringMatching(/^Avatar /),
             image: expect.stringContaining('/test/avatar-'),
           },
-        }),
+        },
       },
     })
   })
