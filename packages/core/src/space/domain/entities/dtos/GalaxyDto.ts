@@ -7,4 +7,5 @@ export type GalaxyDto = {
   position: number
   status: 'published' | 'announced' | 'unpublished'
   planetsIds: string[]
+  closingVideo?: string | null
 }

@@ -26,6 +26,24 @@ describe('Planet Entity', () => {
     expect(Planet.create(dtoWithoutConcept).dto.concept).toBeNull()
   })
 
+  it('should expose the presentation video and keep it in the dto', () => {
+    const planet = PlanetsFaker.fake({ presentationVideo: 'aurora.mp4' })
+
+    expect(planet.presentationVideo?.value).toBe('aurora.mp4')
+    expect(planet.dto.presentationVideo).toBe('aurora.mp4')
+    expect(Planet.create(planet.dto).presentationVideo?.value).toBe('aurora.mp4')
+  })
+
+  it('should have a null presentation video when it is absent or null', () => {
+    const nullVideo = PlanetsFaker.fake({ presentationVideo: null })
+    const { presentationVideo: _video, ...dtoWithoutVideo } = PlanetsFaker.fakeDto()
+
+    expect(nullVideo.presentationVideo).toBeNull()
+    expect(nullVideo.dto.presentationVideo).toBeNull()
+    expect(Planet.create(dtoWithoutVideo).presentationVideo).toBeNull()
+    expect(Planet.create(dtoWithoutVideo).dto.presentationVideo).toBeNull()
+  })
+
   it('should get the next star based on the given current star', () => {
     const currentStar = StarsFaker.fake({ number: 1 })
     const nextStar = StarsFaker.fake({ number: 2 })

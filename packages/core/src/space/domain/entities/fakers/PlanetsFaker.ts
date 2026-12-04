@@ -21,6 +21,7 @@ export class PlanetsFaker {
       userCount: faker.number.int({ min: 0, max: 100 }),
       isAvailable: faker.datatype.boolean(),
       concept: faker.lorem.words(2),
+      presentationVideo: `${faker.string.alphanumeric(8)}.mp4`,
       ...baseDto,
     }
   }
