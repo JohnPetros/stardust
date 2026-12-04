@@ -3,7 +3,7 @@ title: Vídeos de apresentação dos planetas e de encerramento da trilha na Gal
 spec: ./spec.md
 spec_revision: 1
 evaluation: ./evaluation.md
-status: completed
+status: in_progress
 updated_at: 2026-12-04
 ---
 

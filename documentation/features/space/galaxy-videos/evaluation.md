@@ -3,7 +3,7 @@ title: Vídeos de apresentação dos planetas e de encerramento da trilha na Gal
 spec: ./spec.md
 plan: ./plan.md
 spec_revision: 1
-status: completed
+status: ready
 base_commit: dca230d98778da4ac521c1503b73a758afbf1112
 evaluated_commit: 6286f971ad2263a7128784b07235101919e20ec9
 last_updated_at: 2026-12-04
@@ -227,6 +227,7 @@ The planet header of the VV-04 rows with a planet was captured again after ACH-2
 - ACH-29 — the Crew PR review ended in `startup_failure`, with no check on the Pull Request: GitHub's default Actions policy blocks `pull_request_target`. The user added an Actions policy for the two affected workflows on 2026-12-04 and the review then ran. `resolved`.
 - ACH-30 — Crew PR review (P2) on `75dfe4252`: the new rule on delivery documents changed a global policy without the user's decision recorded here. The decision existed and was missing from this file. `resolved`: recorded in Decisions, Lessons learned and Documentation alignment. No criterion or evidence affected.
 - ACH-31 — Crew PR review (P3) on `75dfe4252`: the same rule was written out in four documents, while `rules.md` names `sdd.md` as the only normative source. `resolved`: the text stays in `sdd.md`; the others point to it.
+- ACH-32 — Crew PR review (P2) on `b972aa869`: the ACH-30/31 edit narrowed the reopening condition from any blocking finding to a finding that invalidates evidence, with no decision from the user. `resolved`: original condition restored in `documentation/sdd.md`. As that rule requires, this blocking finding reopened the delivery.
 - Long planet concepts still wrap in the opened Desktop plate (ACH-10); the frame shows a short sample.
 - Since the browser error fixture, every journey fails on an uncaught error or an application `console.error`; the first-opening scenario also keeps its own listener.
 
@@ -252,6 +253,7 @@ The planet header of the VV-04 rows with a planet was captured again after ACH-2
 | ACH-29 | a repository setting outside version control | documenting the policy in `documentation/infrastructure.md` proposed to the user | deferred |
 | ACH-30 | the policy was written without updating this Evaluation | decision recorded here | completed |
 | ACH-31 | the rule was repeated for emphasis | single text in `documentation/sdd.md`, pointers elsewhere | completed |
+| ACH-32 | a rule was reworded while moving it | original condition restored; no further change | completed |
 
 ## Decisions
 
@@ -292,11 +294,11 @@ The planet header of the VV-04 rows with a planet was captured again after ACH-2
 - Specific blockers: none
 - Outside this delivery, same working tree, each from a later user request: map navigation fixes (`Fab/index.tsx`, `Home/NavLink` index and new test); mobile chat button (`FeedbackDialogView.tsx`, `feedback-dialog.layout.test.ts`); lesson progress `NaN` (`LessonProgress.ts` and new test, core, and the journey `apps/web/tests/lesson/pages/lesson.page.test.ts`); false dev-server warning of the web quality check (`scripts/check-web-quality.mjs` and its test); the two workflow documents of ACH-19; relative links in generated skills, commands and subagents (`scripts/markdown-links.mjs`, `sync-commands.mjs`, `sync-agents.mjs` and their tests); the browser error fixture of the Web journeys (`apps/web/src/app/tests/shared/fixtures/`, its section 6.1.2 of the testing rule and the import of the 14 journey files). The same rule file also has the two ACH-21 bullets of section 6.3, which belong to this delivery. `apps/web/next-env.d.ts` is rewritten by `next dev` and is not to be committed
 - Commit order: the browser error fixture goes first (or together), because `space.page.test.ts`, `ending.page.test.ts` and the lesson journey import it. The planet alignment (ACH-20) shares `PlanetView.tsx` and `space.page.test.ts` with the delivery
-- Next action: none for this delivery; merge and release are the user's. For the release: iOS Safari unverified (ACH-13), nobody listened to the Aurora audio (EV-28), no captions, nine planets and the ending use the provisional clip, manual production upload (DT-09), open Aurora in production (ACH-27). Open wording: DT-03 (ACH-08) and the `db:generate -- --name` forms in the Spec
+- Next action: wait for the CI and review of the head that restores the rule (ACH-32), then mark Spec, Plan and Evaluation `completed` again. For the release: iOS Safari unverified (ACH-13), nobody listened to the Aurora audio (EV-28), no captions, nine planets and the ending use the provisional clip, manual production upload (DT-09), open Aurora in production (ACH-27). Open wording: DT-03 (ACH-08) and the `db:generate -- --name` forms in the Spec
 
 ## Conclusion
 
-- State: `completed` on 2026-12-04. Published in https://github.com/JohnPetros/stardust/pull/686; the required CI of `6286f971a` passed and the review conversations are resolved. CI results stay in the Pull Request. Not merged or deployed.
+- State: `ready`. Published in https://github.com/JohnPetros/stardust/pull/686 and reopened on 2026-12-04 by a blocking review finding (ACH-32); no behaviour evidence invalidated. CI results stay in the Pull Request. Not merged or deployed.
 - Limitations: changed-lines coverage and the Core mutation gate run only in CI; the checks of EV-44 that were skipped are not passes
 
 | RP/JN | RF coverage | CA coverage | Evidence | Delivery disposition |

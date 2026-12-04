@@ -1,6 +1,6 @@
 ---
 title: Vídeos de apresentação dos planetas e de encerramento da trilha na Galáxia
-status: completed
+status: in_progress
 revision: 1
 source:
   - type: issue
@@ -797,3 +797,4 @@ de 44 px iguais; único desvio aceito: imagem real do planeta.
 | 1 | 2026-12-04 | Entrega concluída localmente, sem mudança de contrato. Publicação não solicitada; evidências e achados em `evaluation.md`. |
 | 1 | 2026-12-04 | Publicação autorizada pelo usuário, sem mudança de contrato: o estado volta a `in_progress` até o CI do Pull Request passar. |
 | 1 | 2026-12-04 | Entrega publicada no Pull Request 686 e concluída, sem mudança de contrato: CI aprovado e conversas de revisão resolvidas. |
+| 1 | 2026-12-04 | Reaberta por apontamento bloqueante do review do Pull Request 686, sem mudança de contrato. |
