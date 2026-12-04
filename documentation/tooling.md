@@ -663,15 +663,19 @@ do fixture. Não rode localmente contra staging: o comando existe para o workflo
 `node scripts/seed-staging-assets.mjs` envia ao R2 de staging as dez imagens
 `images/planets/planet-<id>-image.webp` referenciadas por `seed-catalog.json`
 (`Content-Type: image/webp`, `CacheControl: no-cache`, endpoint
-`https://<S3_ACCOUNT_ID>.r2.cloudflarestorage.com`) e confirma a leitura pública de cada
-uma em `STAGING_CDN_URL`. Lê `S3_ACCOUNT_ID`, `S3_BUCKET_NAME`, `S3_ACCESS_KEY_ID` e
+`https://<S3_ACCOUNT_ID>.r2.cloudflarestorage.com`) e os três vídeos do catálogo
+(`videos/planets/planet-aurora-presentation.mp4`,
+`videos/planets/planet-provisional-presentation.mp4` e
+`videos/galaxies/galaxy-provisional-closing.mp4`, `Content-Type: video/mp4`), e confirma a
+leitura pública de cada arquivo em `STAGING_CDN_URL`. Lê `S3_ACCOUNT_ID`, `S3_BUCKET_NAME`, `S3_ACCESS_KEY_ID` e
 `S3_SECRET_ACCESS_KEY` (secrets) e as variables `STAGING_ASSETS_BUCKET`,
 `PRODUCTION_ASSETS_BUCKET` e `STAGING_CDN_URL`. Recusa, antes de qualquer chamada ao R2,
 credenciais ausentes, bucket diferente de `STAGING_ASSETS_BUCKET`, bucket igual a
-`PRODUCTION_ASSETS_BUCKET`, `MODE=production`, catálogo ou imagem ausente. Nunca lista,
+`PRODUCTION_ASSETS_BUCKET`, `MODE=production`, catálogo, imagem ou vídeo ausente e vídeo que
+não seja MP4. Nunca lista,
 apaga nem altera policy, e não imprime credenciais. O teste, sem rede, é
 `node --test scripts/tests/seed-staging-assets.test.mjs`. Produção não tem script:
-o envio das dez imagens ao R2 de produção é um passo manual do release
+o envio das dez imagens e dos três vídeos ao R2 de produção são passos manuais do release
 (`documentation/infrastructure.md`).
 
 O snapshot contém 55 avatares, 10 foguetes, 2 insígnias, 6 tiers, 17 conquistas,
@@ -701,15 +705,23 @@ local. O comando usa o `.env.local` da raiz, exige endpoint HTTP em
 e `.webp`), incluindo as que não são referenciadas pelo catálogo. Confirma por HTTP anônimo os 102 arquivos
 referenciados pelos dez planetas, pelas 17 conquistas, pelos 55 avatares, pelos seis tiers e pelos 10 foguetes. Não altera o banco; pode ser executado novamente para atualizar os
 arquivos. Remove do bucket os objetos em `images/planets/`, `images/achievements/`,
-`images/avatars/`, `images/rankings/`, `images/rockets/` e `lotties/galaxies/` que não
+`images/avatars/`, `images/rankings/`, `images/rockets/`, `lotties/galaxies/`,
+`videos/planets/` e `videos/galaxies/` que não
 existem mais no repositório; outras pastas, como uploads, não são tocadas. A policy existente é preservada e recebe permissão de leitura pública
-somente para `images/planets/*`, `images/achievements/*`, `images/avatars/*`, `images/rankings/*`, `images/rockets/*` e `lotties/galaxies/*`. Uploads e outras pastas não recebem permissões.
+somente para `images/planets/*`, `images/achievements/*`, `images/avatars/*`, `images/rankings/*`, `images/rockets/*`, `lotties/galaxies/*`, `videos/planets/*` e `videos/galaxies/*`. Uploads e outras pastas não recebem permissões.
 
 O mesmo comando envia, para cada galáxia do catálogo, a cena
 `packages/studio/public/projects/galaxies/<slug>/lottie.json` como
 `lotties/galaxies/<animation>` com `Content-Type: application/json`, exigindo JSON com
 `layers`, e confirma a leitura anônima de cada arquivo. As cenas são editadas e
 visualizadas com `pnpm run dev:studio`.
+
+O comando envia ainda os vídeos do catálogo, versionados em
+`apps/server/src/database/seeders/assets/videos/`, como `video/mp4`:
+`planets/planet-aurora-presentation.mp4` vai para a chave de mesmo nome em `videos/planets/`,
+e `provisional.mp4` vai para `videos/planets/planet-provisional-presentation.mp4` e
+`videos/galaxies/galaxy-provisional-closing.mp4`. Um vídeo ausente ou que não seja MP4
+interrompe o comando antes de qualquer envio.
 Configure `NEXT_PUBLIC_CDN_URL` na Web e `VITE_CDN_URL` no Backoffice com a URL
 impressa pelo comando (`http://127.0.0.1:<MINIO_API_PORT>/<MINIO_BUCKET>`).
 Os avatares preservam os nomes `.jpg` do catálogo; o Content-Type corresponde
