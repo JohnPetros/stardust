@@ -236,6 +236,12 @@ assercoes do cenario.
   depender explicitamente do ciclo da request.
 - Use `getByTestId`, `getByRole` e `expect(locator)` com auto-waiting.
 - Evite `waitForTimeout` como mecanismo principal de sincronizacao.
+- Antes de trocar o `ServerMock` no meio do cenario para simular o efeito de uma
+  acao, espere as cargas da propria pagina terminarem. Um elemento visivel nao
+  garante isso: uma recarga ainda pendente pode ler o estado novo e mudar a tela
+  antes da acao.
+- Nesse caso, valide tambem a request da acao. O estado trocado, sozinho, pode
+  satisfazer as assercoes seguintes mesmo que a acao nao tenha acontecido.
 
 ### 6.4 Exemplo observado
 
