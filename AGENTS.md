@@ -306,6 +306,11 @@ feature artifacts under `documentation/features/<domain>/<feature>/`
 changes, artifact state and the official verdict; Builders and reviewers report
 results without changing those obligations.
 
+**Always include the updated delivery documents in the Pull Request.** Every update of
+`spec.md`, `plan.md` and `evaluation.md` of a published delivery is committed and pushed to
+its PR, including the one that marks them `completed`; never leave it only in the working
+tree. See "Conclusão, PR e CI" in the [SDD Workflow](documentation/sdd.md).
+
 ## Collaboration and workspace handling
 
 Use subagents only for the independent, bounded roles that
