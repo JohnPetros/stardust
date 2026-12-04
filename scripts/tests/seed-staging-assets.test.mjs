@@ -10,6 +10,14 @@ import { buildStagingUploadPlan } from '../seed-staging-assets.mjs'
 
 const script = fileURLToPath(new URL('../seed-staging-assets.mjs', import.meta.url))
 const webp = Buffer.concat([Buffer.from('RIFF'), Buffer.from([4, 0, 0, 0]), Buffer.from('WEBPVP8 ')])
+const mp4 = (brand) => Buffer.concat([Buffer.from([0, 0, 0, 16]), Buffer.from(`ftyp${brand}`), Buffer.from([0, 0, 0, 0])])
+const auroraVideo = mp4('isom')
+const provisionalVideo = mp4('mp42')
+const videoKeys = [
+  'videos/planets/planet-aurora-presentation.mp4',
+  'videos/planets/planet-provisional-presentation.mp4',
+  'videos/galaxies/galaxy-provisional-closing.mp4',
+]
 const stagingEnv = {
   S3_ACCOUNT_ID: 'abc123',
   S3_BUCKET_NAME: 'stardust-staging',
@@ -30,6 +38,10 @@ before(async () => {
   await mkdir(images)
   for (const name of fileNames) await writeFile(join(images, name), webp)
   await writeFile(join(images, 'planet-test.image.svg'), '<svg></svg>')
+  const videos = await createVideosDirectory('videos', {
+    'planets/planet-aurora-presentation.mp4': auroraVideo,
+    'provisional.mp4': provisionalVideo,
+  })
   await writeFile(
     join(directory, 'catalog.json'),
     JSON.stringify({ tables: { planets: [...fileNames.map((image) => ({ image })), { image: 'planet-test.image.svg' }] } }),
@@ -37,15 +49,27 @@ before(async () => {
   sources = {
     catalogUrl: pathToFileURL(join(directory, 'catalog.json')),
     imagesDirectory: pathToFileURL(`${images}/`),
+    videosDirectory: videos,
   }
 })
 
+async function createVideosDirectory(name, files) {
+  const videos = join(directory, name)
+  await mkdir(join(videos, 'planets'), { recursive: true })
+  for (const [file, body] of Object.entries(files)) await writeFile(join(videos, file), body)
+  return pathToFileURL(`${videos}/`)
+}
+
 after(() => rm(directory, { recursive: true, force: true }))
 
-test('the upload plan has exactly the ten planet WebP keys and ignores other assets', async () => {
+test('the upload plan has exactly the ten planet WebP keys and the three video keys and ignores other assets', async () => {
   const plan = await buildStagingUploadPlan(stagingEnv, sources)
-  assert.deepEqual(plan.items.map((item) => item.key), fileNames.map((name) => `images/planets/${name}`))
-  assert.ok(plan.items.every((item) => item.contentType === 'image/webp' && item.body.equals(webp)))
+  assert.deepEqual(plan.items.map((item) => item.key), [...fileNames.map((name) => `images/planets/${name}`), ...videoKeys])
+  assert.ok(plan.items.slice(0, 10).every((item) => item.contentType === 'image/webp' && item.body.equals(webp)))
+  const videos = plan.items.slice(10)
+  assert.ok(videos.every((item) => item.contentType === 'video/mp4'))
+  // Aurora has its own file; both provisional names share the provisional clip.
+  assert.deepEqual(videos.map((item) => item.body), [auroraVideo, provisionalVideo, provisionalVideo])
   assert.equal(plan.endpoint, 'https://abc123.r2.cloudflarestorage.com')
   assert.equal(plan.cdnBase, 'https://cdn-staging.example.test')
 })
@@ -71,6 +95,27 @@ test('every guard refuses before a plan, and so before any R2 call, exists', asy
     buildStagingUploadPlan(stagingEnv, { ...sources, imagesDirectory: pathToFileURL(join(directory, 'empty/')) }),
     /Missing catalog image/,
   )
+})
+
+test('a missing or non-MP4 video refuses before a plan exists', async () => {
+  const cases = [
+    ['without-aurora', { 'provisional.mp4': provisionalVideo }, /Missing seed video: planets\/planet-aurora-presentation\.mp4/],
+    ['without-provisional', { 'planets/planet-aurora-presentation.mp4': auroraVideo }, /Missing seed video: provisional\.mp4/],
+    [
+      'invalid-aurora',
+      { 'planets/planet-aurora-presentation.mp4': webp, 'provisional.mp4': provisionalVideo },
+      /Invalid MP4 video: planets\/planet-aurora-presentation\.mp4/,
+    ],
+    [
+      'invalid-provisional',
+      { 'planets/planet-aurora-presentation.mp4': auroraVideo, 'provisional.mp4': Buffer.alloc(0) },
+      /Invalid MP4 video: provisional\.mp4/,
+    ],
+  ]
+  for (const [name, files, refusal] of cases) {
+    const videosDirectory = await createVideosDirectory(name, files)
+    await assert.rejects(buildStagingUploadPlan(stagingEnv, { ...sources, videosDirectory }), refusal, name)
+  }
 })
 
 test('the script exits non-zero without printing credentials when a guard refuses', () => {
