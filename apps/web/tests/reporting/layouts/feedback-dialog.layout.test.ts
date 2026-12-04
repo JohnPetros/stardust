@@ -9,6 +9,9 @@ import type { ServerMockRoute } from '@/app/tests/shared/types/ServerMockRoute'
 const USER_ID = '00000000-0000-4000-8000-000000000201'
 const REPORT_ID = '00000000-0000-4000-8000-000000000202'
 const ADMIN_MESSAGE_ID = '00000000-0000-4000-8000-000000000203'
+// Opening the galaxy itself skips the `/space` server redirect, around which Next dev
+// can throw a "negative time stamp" error whose overlay blocks every click.
+const GALAXY_ROUTE = '/space/logica-de-programacao'
 
 function createFeedbackFixtures() {
   const account = AccountsFaker.fakeDto({
@@ -175,12 +178,35 @@ test.describe('feedback dialog authenticated flow', () => {
     await ServerMock(page).reset()
   })
 
+  test('keeps the mobile trigger compact and above the tab menu', async ({
+    page,
+    context,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await registerAuthenticatedScenario(page, context)
+    await page.goto(GALAXY_ROUTE)
+
+    // The trigger renders as this button itself (Radix `asChild`).
+    const trigger = page.getByRole('button', { name: 'Feedback' })
+    const menuLink = page.getByRole('link', { name: /Aprender/ })
+    await expect(trigger).toBeVisible()
+    await expect(menuLink).toBeVisible()
+    const triggerBox = await trigger.boundingBox()
+    const menuBox = await menuLink.boundingBox()
+    if (!triggerBox || !menuBox) throw new Error('Trigger and menu must be on screen')
+
+    expect(triggerBox.x).toBeLessThan(30)
+    expect(triggerBox.width).toBeLessThan(80)
+    expect(triggerBox.height).toBeGreaterThanOrEqual(44)
+    expect(triggerBox.y + triggerBox.height).toBeLessThan(menuBox.y)
+  })
+
   test('opens history, detail and marks the observed admin reply as read', async ({
     page,
     context,
   }) => {
     await registerAuthenticatedScenario(page, context)
-    await page.goto('/space')
+    await page.goto(GALAXY_ROUTE)
 
     await expect(page.getByRole('button', { name: 'Feedback' })).toBeVisible()
     await page.getByRole('button', { name: 'Feedback' }).click()
@@ -203,7 +229,7 @@ test.describe('feedback dialog authenticated flow', () => {
     context,
   }) => {
     await registerAuthenticatedScenario(page, context)
-    await page.goto('/space')
+    await page.goto(GALAXY_ROUTE)
     await page.getByRole('button', { name: 'Feedback' }).click()
     await page.getByRole('button', { name: 'Problema' }).click()
     await page
@@ -226,7 +252,7 @@ test.describe('feedback dialog authenticated flow', () => {
     await page.route('https://storage.example.com/feedback-upload', (route) =>
       route.fulfill({ status: 200 }),
     )
-    await page.goto('/space')
+    await page.goto(GALAXY_ROUTE)
     await page.getByRole('button', { name: 'Feedback' }).click()
     await page.getByRole('button', { name: 'Ideia' }).click()
     await page
@@ -255,7 +281,7 @@ test.describe('feedback dialog authenticated flow', () => {
     context,
   }) => {
     await registerAuthenticatedScenario(page, context)
-    await page.goto('/space')
+    await page.goto(GALAXY_ROUTE)
     await page.getByRole('button', { name: 'Feedback' }).click()
     await page.getByRole('button', { name: 'Ver meus reportes' }).click()
     await page.locator('#feedback-history-title').waitFor()
@@ -288,7 +314,7 @@ test.describe('feedback dialog authenticated flow', () => {
           : route,
       ),
     )
-    await page.goto('/space')
+    await page.goto(GALAXY_ROUTE)
     await page.getByRole('button', { name: 'Feedback' }).click()
     await page.getByRole('button', { name: 'Problema' }).click()
     const textarea = page.getByRole('textbox', { name: 'Descrição do feedback' })
@@ -333,7 +359,7 @@ test.describe('feedback dialog authenticated flow', () => {
       return route
     })
     await ServerMock(page).register(closedRoutes)
-    await page.goto('/space')
+    await page.goto(GALAXY_ROUTE)
     await page.getByRole('button', { name: 'Feedback' }).click()
     await page.getByRole('button', { name: 'Ver meus reportes' }).click()
     await page.getByRole('button', { name: /Um relato de teste/ }).click()
