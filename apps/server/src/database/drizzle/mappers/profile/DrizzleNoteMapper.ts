@@ -11,7 +11,7 @@ export class DrizzleNoteMapper {
       updatedAt: row.updatedAt,
     })
   }
-  static toPersistence(note: Note): DrizzleInsertNote {
+  static toDrizzle(note: Note): DrizzleInsertNote {
     return note.dto
   }
   private static content(row: DrizzleNote): Pick<DrizzleNote, 'title' | 'content'> {

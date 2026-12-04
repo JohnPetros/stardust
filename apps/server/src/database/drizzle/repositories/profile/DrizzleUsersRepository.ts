@@ -403,7 +403,7 @@ export class DrizzleUsersRepository extends DrizzleRepository implements UsersRe
   async add(user: User): Promise<void> {
     this.authorizeOwner(user.id)
     await this.executeQuery(async () => {
-      await this.database.insert(userModel).values(DrizzleUserMapper.toPersistence(user))
+      await this.database.insert(userModel).values(DrizzleUserMapper.toDrizzle(user))
     })
   }
 
@@ -415,9 +415,7 @@ export class DrizzleUsersRepository extends DrizzleRepository implements UsersRe
   }
 
   private insertUsersQuery(users: User[]) {
-    return this.database
-      .insert(userModel)
-      .values(users.map(DrizzleUserMapper.toPersistence))
+    return this.database.insert(userModel).values(users.map(DrizzleUserMapper.toDrizzle))
   }
 
   async replace(user: User): Promise<void> {
@@ -442,7 +440,7 @@ export class DrizzleUsersRepository extends DrizzleRepository implements UsersRe
   private updateUserQuery(transaction: DrizzleTransaction, user: User) {
     return transaction
       .update(userModel)
-      .set(DrizzleUserMapper.toPersistence(user))
+      .set(DrizzleUserMapper.toDrizzle(user))
       .where(eq(userModel.id, user.id.value))
   }
 

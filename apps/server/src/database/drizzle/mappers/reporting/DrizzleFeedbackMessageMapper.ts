@@ -32,7 +32,7 @@ export class DrizzleFeedbackMessageMapper {
         size: attachment.size,
       }))
   }
-  static toPersistence(message: FeedbackMessage): DrizzleInsertFeedbackMessage {
+  static toDrizzle(message: FeedbackMessage): DrizzleInsertFeedbackMessage {
     return {
       ...DrizzleFeedbackMessageMapper.persistenceIdentity(message),
       content: message.content.value,
@@ -47,7 +47,7 @@ export class DrizzleFeedbackMessageMapper {
       authorId: message.authorId.value,
     }
   }
-  static attachmentsToPersistence(
+  static attachmentsToDrizzle(
     message: FeedbackMessage,
   ): (typeof feedbackMessageAttachmentModel.$inferInsert)[] {
     return message.attachments.map((attachment, position) => ({

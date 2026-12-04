@@ -13,7 +13,7 @@ export class DrizzleSolutionMapper {
       author: author(row),
     })
   }
-  static toPersistence(solution: Solution): DrizzleInsertSolution {
+  static toDrizzle(solution: Solution): DrizzleInsertSolution {
     return {
       id: solution.id.value,
       ...persistenceContent(solution),

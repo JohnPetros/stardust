@@ -16,7 +16,7 @@ export class DrizzleUserMapper {
     }
   }
 
-  static toPersistence(user: User): DrizzleInsertUser {
+  static toDrizzle(user: User): DrizzleInsertUser {
     return {
       ...persistenceIdentity(user),
       ...persistenceSelection(user),

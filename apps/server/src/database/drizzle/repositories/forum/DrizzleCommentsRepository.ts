@@ -183,7 +183,7 @@ export class DrizzleCommentsRepository
 
   private insertRootComment(transaction: DrizzleTransaction, comment: Comment) {
     return transaction.insert(commentModel).values({
-      ...DrizzleCommentMapper.toPersistence(comment),
+      ...DrizzleCommentMapper.toDrizzle(comment),
       parentCommentId: null,
     })
   }
@@ -216,7 +216,7 @@ export class DrizzleCommentsRepository
     this.authorizeOwner(reply.author.id)
     await this.executeQuery(async () => {
       await this.database.insert(commentModel).values({
-        ...DrizzleCommentMapper.toPersistence(reply),
+        ...DrizzleCommentMapper.toDrizzle(reply),
         parentCommentId: commentId.value,
       })
     })

@@ -11,7 +11,7 @@ export class DrizzleAvatarMapper {
       isSelectedByDefault: row.isSelectedByDefault,
     })
   }
-  static toPersistence(entity: Avatar): DrizzleInsertAvatar {
+  static toDrizzle(entity: Avatar): DrizzleInsertAvatar {
     return {
       id: entity.id.value,
       ...DrizzleAvatarMapper.writeCatalog(entity),

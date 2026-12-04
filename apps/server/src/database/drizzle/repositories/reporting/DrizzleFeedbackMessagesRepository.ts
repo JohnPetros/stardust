@@ -116,7 +116,7 @@ export class DrizzleFeedbackMessagesRepository
     if (status === 'closed') throw new ConflictError('Relatório de feedback fechado')
     await transaction
       .insert(feedbackMessageModel)
-      .values(DrizzleFeedbackMessageMapper.toPersistence(message))
+      .values(DrizzleFeedbackMessageMapper.toDrizzle(message))
     await this.insertAttachments(transaction, message)
   }
 
@@ -124,7 +124,7 @@ export class DrizzleFeedbackMessagesRepository
     transaction: DrizzleTransaction,
     message: FeedbackMessage,
   ): Promise<void> {
-    const attachments = DrizzleFeedbackMessageMapper.attachmentsToPersistence(message)
+    const attachments = DrizzleFeedbackMessageMapper.attachmentsToDrizzle(message)
     if (attachments.length)
       await transaction.insert(feedbackMessageAttachmentModel).values(attachments)
   }
@@ -222,7 +222,7 @@ export class DrizzleFeedbackMessagesRepository
   ) {
     return (
       existing ?? {
-        ...DrizzleFeedbackMessageMapper.toPersistence(message),
+        ...DrizzleFeedbackMessageMapper.toDrizzle(message),
         createdAt: message.createdAt,
       }
     )

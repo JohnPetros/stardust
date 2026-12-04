@@ -37,7 +37,7 @@ A camada **Database (db)** implementa persistencia no server atraves de `reposit
 ## Organizacao e Nomeacao
 
 - Repositories: `Supabase<Entidade>Repository` quando a implementacao for especifica.
-- Mappers: metodos como `toEntity` e `toSupabase` (ou `toPersistence`).
+- Mappers: metodos como `toEntity` e `toSupabase` (ou `toDrizzle`).
 
 ## Exemplo
 
@@ -78,7 +78,7 @@ As convenções Supabase acima descrevem o adapter legado. Para a entrega da Iss
 - Implementações em `apps/server/src/database/drizzle/`, chamadas `Drizzle<Entidade>Repository`; schemas e tipos SQL ficam nessa camada. Os novos paths constam como Create no mapa da Spec.
 - Organização adaptada de Scoops para StarDust: models/<domínio> declara constantes pgTable/pgEnum em arquivos kebab-case; types/entities/<domínio> deriva rows/inserts desses models; mappers/<domínio> e repositories/<domínio> preservam classes/ports. schema.ts apenas agrega os models; DrizzleRepository fica na raiz do adapter. Classes/tipos seguem PascalCase. SQL identifiers e fronteiras Core permanecem intactos.
 - Constructor recebe conexão Drizzle e contexto de acesso explícito, composto pelo Server. Não derive identidade do payload, de JWT apenas decodificado ou da conexão privilegiada; não use contexto system como fallback.
-- Interfaces de repository existentes no Core permanecem intactas, com os mesmos métodos, entradas e retornos. Mappers explícitos traduzem rows/projeções para domínio e usam `toEntity`/`toPersistence`; nenhum row, query builder ou transaction client atravessa para o Core.
+- Interfaces de repository existentes no Core permanecem intactas, com os mesmos métodos, entradas e retornos. Mappers explícitos traduzem rows/projeções para domínio e usam `toEntity`/`toDrizzle`; nenhum row, query builder ou transaction client atravessa para o Core.
 - Ownership é aplicado nas consultas privadas usando a identidade verificada. God Account é verificado antes da composição administrativa. Jobs recebem system explicitamente. Filtros de autorização não substituem regras de negócio dos use cases.
 - Bootstrap de API key preserva AuthenticateApiKeyUseCase: contexto public admite apenas findByHash com hash produzido pelo provider, internamente à borda de autenticação; não concede listagem/escrita de chaves ou acesso a repositories privados. Chave inválida/revogada falha antes da composição de negócio, e não há fallback system.
 - Replacements de relações e persistência de um agregado usam transação local; SQL é parametrizado. Efeitos externos não entram na transação. Erros SQL são convertidos para os erros públicos existentes sem revelar SQL ou credenciais.

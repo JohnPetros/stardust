@@ -11,7 +11,7 @@ export class DrizzleRocketMapper {
       isSelectedByDefault: row.isSelectedByDefault,
     })
   }
-  static toPersistence(entity: Rocket): DrizzleInsertRocket {
+  static toDrizzle(entity: Rocket): DrizzleInsertRocket {
     return {
       id: entity.id.value,
       ...DrizzleRocketMapper.writeCatalog(entity),

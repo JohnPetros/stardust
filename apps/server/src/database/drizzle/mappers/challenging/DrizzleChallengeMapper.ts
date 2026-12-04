@@ -23,7 +23,7 @@ export class DrizzleChallengeMapper {
       ...DrizzleChallengeMapper.exercise(row),
     }
   }
-  static toPersistence(challenge: Challenge): DrizzleInsertChallenge {
+  static toDrizzle(challenge: Challenge): DrizzleInsertChallenge {
     return {
       id: challenge.id.value,
       ...persistenceContent(challenge),

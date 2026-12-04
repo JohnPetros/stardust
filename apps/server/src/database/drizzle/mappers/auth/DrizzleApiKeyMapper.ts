@@ -10,7 +10,7 @@ export class DrizzleApiKeyMapper {
     })
   }
 
-  static toPersistence(apiKey: ApiKey): DrizzleInsertApiKey {
+  static toDrizzle(apiKey: ApiKey): DrizzleInsertApiKey {
     return {
       ...DrizzleApiKeyMapper.writeIdentity(apiKey),
       createdAt: apiKey.createdAt,

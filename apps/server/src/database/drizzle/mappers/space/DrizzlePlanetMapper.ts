@@ -9,7 +9,7 @@ export class DrizzlePlanetMapper {
       ...DrizzlePlanetMapper.progress(row),
     })
   }
-  static toPersistence(planet: Planet): DrizzleInsertPlanet {
+  static toDrizzle(planet: Planet): DrizzleInsertPlanet {
     return {
       id: planet.id.value,
       ...DrizzlePlanetMapper.persistenceCatalog(planet),

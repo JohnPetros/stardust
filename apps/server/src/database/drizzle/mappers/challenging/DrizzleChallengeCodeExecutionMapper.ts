@@ -20,7 +20,7 @@ export class DrizzleChallengeCodeExecutionMapper {
       createdAt: row.createdAt,
     })
   }
-  static toPersistence(
+  static toDrizzle(
     userId: Id,
     challengeId: Id,
     execution: ChallengeCodeExecution,

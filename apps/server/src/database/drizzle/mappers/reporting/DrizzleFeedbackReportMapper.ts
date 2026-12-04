@@ -73,7 +73,7 @@ export class DrizzleFeedbackReportMapper {
     }
   }
 
-  static toPersistence(report: FeedbackReport): DrizzleInsertFeedbackReport {
+  static toDrizzle(report: FeedbackReport): DrizzleInsertFeedbackReport {
     return {
       ...DrizzleFeedbackReportMapper.persistenceContent(report),
       ...DrizzleFeedbackReportMapper.persistenceLifecycle(report),

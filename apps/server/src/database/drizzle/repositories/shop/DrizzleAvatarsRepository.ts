@@ -121,7 +121,7 @@ export class DrizzleAvatarsRepository
     await this.executeQuery(async () => {
       await this.database
         .insert(avatarModel)
-        .values(DrizzleAvatarMapper.toPersistence(entity))
+        .values(DrizzleAvatarMapper.toDrizzle(entity))
     })
   }
 
@@ -130,7 +130,7 @@ export class DrizzleAvatarsRepository
     await this.executeQuery(async () => {
       await this.database
         .update(avatarModel)
-        .set(DrizzleAvatarMapper.toPersistence(entity))
+        .set(DrizzleAvatarMapper.toDrizzle(entity))
         .where(eq(avatarModel.id, entity.id.value))
     })
   }

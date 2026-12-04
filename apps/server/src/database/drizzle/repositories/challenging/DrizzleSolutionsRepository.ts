@@ -162,7 +162,7 @@ export class DrizzleSolutionsRepository
     await this.executeQuery(async () => {
       await this.database
         .insert(solutionModel)
-        .values(DrizzleSolutionMapper.toPersistence(solution))
+        .values(DrizzleSolutionMapper.toDrizzle(solution))
     })
   }
 
@@ -202,7 +202,7 @@ export class DrizzleSolutionsRepository
   }
 
   private async registerView(solution: Solution): Promise<void> {
-    const proposal = DrizzleSolutionMapper.toPersistence(solution)
+    const proposal = DrizzleSolutionMapper.toDrizzle(solution)
     await this.database.transaction(async (transaction) => {
       const [current] = await this.lockedSolutionQuery(transaction, solution)
       if (!current) return
