@@ -22,10 +22,27 @@ export class DrizzlePlanetMapper {
     row: DrizzlePlanet,
   ): Pick<
     DrizzlePlanet,
-    'id' | 'name' | 'image' | 'position' | 'isAvailable' | 'galaxyId' | 'concept'
+    | 'id'
+    | 'name'
+    | 'image'
+    | 'position'
+    | 'isAvailable'
+    | 'galaxyId'
+    | 'concept'
+    | 'presentationVideo'
   > {
     const { id, name, image, position, isAvailable, galaxyId, concept } = row
-    return { id, name, image, position, isAvailable, galaxyId, concept }
+    const { presentationVideo } = row
+    return {
+      id,
+      name,
+      image,
+      position,
+      isAvailable,
+      galaxyId,
+      concept,
+      presentationVideo,
+    }
   }
   private static progress(
     row: DrizzlePlanet,

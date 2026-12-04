@@ -124,6 +124,7 @@ describe('[POST] /space/planets', () => {
         stars: [],
         completionCount: 0,
         userCount: 0,
+        presentationVideo: null,
       })
       const [persisted] = await supabaseFixture.database
         .select()
@@ -136,6 +137,7 @@ describe('[POST] /space/planets', () => {
         position: 3 + index + 1,
         isAvailable: false,
         galaxyId: firstGalaxy.id,
+        presentationVideo: 'planet-provisional-presentation.mp4',
       })
     }
     expect(new Set(addedIds).size).toBe(2)

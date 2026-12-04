@@ -18,6 +18,9 @@ export const planetModel = pgTable(
     name: text('name').notNull(),
     image: text('image').notNull(),
     concept: text('concept'),
+    presentationVideo: text('presentation_video')
+      .notNull()
+      .default('planet-provisional-presentation.mp4'),
     position: integer('position').notNull(),
     isAvailable: boolean('is_available').notNull().default(sql`true`),
     galaxyId: uuid('galaxy_id').notNull(),
