@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from '@/app/tests/shared/fixtures/BrowserErrorsFixture'
 
 import type { AccountDto } from '@stardust/core/auth/entities/dtos'
 import type { UserDto } from '@stardust/core/profile/entities/dtos'
@@ -242,7 +243,11 @@ test.describe('/auth/sign-in', () => {
 
   test('posts credentials and redirects to space after successful sign-in', async ({
     page,
+    browserErrors,
   }) => {
+    // Only the redirect is checked: the Space page behind it has no mocks here.
+    browserErrors.allow(/Unmocked request: GET \/space\/galaxies\/current/)
+
     const { account, session } = await gotoSignInPage(page, {
       signInDelayInMs: 750,
     })

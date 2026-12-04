@@ -9,4 +9,5 @@ export type GalaxySummaryDto = {
   planetsCount: number | null
   completedPlanetsCount: number | null
   isCurrent: boolean
+  closingVideo?: string | null
 }

@@ -57,6 +57,19 @@ async function seedAssets() {
     references.add(`lotties/galaxies/${galaxy.animation}`)
   }
 
+  // The shared provisional clip is uploaded under both provisional catalog names.
+  const videos = [
+    { key: 'videos/planets/planet-aurora-presentation.mp4', file: 'planets/planet-aurora-presentation.mp4' },
+    { key: 'videos/planets/planet-provisional-presentation.mp4', file: 'provisional.mp4' },
+    { key: 'videos/galaxies/galaxy-provisional-closing.mp4', file: 'provisional.mp4' },
+  ]
+  for (const { key, file } of videos) {
+    const body = await readFile(new URL(`../apps/server/src/database/seeders/assets/videos/${file}`, import.meta.url))
+    if (body.toString('ascii', 4, 8) !== 'ftyp') throw new Error('Invalid MP4 video')
+    assets.push({ key, body, contentType: 'video/mp4' })
+    references.add(key)
+  }
+
   const client = new S3Client({ endpoint: endpoint.origin, region: 'us-east-1', forcePathStyle: true, credentials: { accessKeyId, secretAccessKey } })
   try {
     let policy = { Version: '2012-10-17', Statement: [] }
@@ -71,7 +84,7 @@ async function seedAssets() {
     }
     const seededKeys = new Set(assets.map((asset) => asset.key))
     const staleKeys = []
-    for (const prefix of [...folders.map((folder) => `images/${folder}/`), 'lotties/galaxies/']) {
+    for (const prefix of [...folders.map((folder) => `images/${folder}/`), 'lotties/galaxies/', 'videos/planets/', 'videos/galaxies/']) {
       let ContinuationToken
       do {
         const page = await client.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken }))
@@ -86,7 +99,7 @@ async function seedAssets() {
     }
     const sid = 'StardustLocalSeedPlanetsRead'
     policy.Statement = policy.Statement.filter((statement) => statement.Sid !== sid)
-    policy.Statement.push({ Sid: sid, Effect: 'Allow', Principal: { AWS: ['*'] }, Action: ['s3:GetObject'], Resource: [...folders.map((folder) => `arn:aws:s3:::${bucket}/images/${folder}/*`), `arn:aws:s3:::${bucket}/lotties/galaxies/*`] })
+    policy.Statement.push({ Sid: sid, Effect: 'Allow', Principal: { AWS: ['*'] }, Action: ['s3:GetObject'], Resource: [...folders.map((folder) => `arn:aws:s3:::${bucket}/images/${folder}/*`), `arn:aws:s3:::${bucket}/lotties/galaxies/*`, `arn:aws:s3:::${bucket}/videos/planets/*`, `arn:aws:s3:::${bucket}/videos/galaxies/*`] })
     await client.send(new PutBucketPolicyCommand({ Bucket: bucket, Policy: JSON.stringify(policy) }))
     for (const file of references) {
       const response = await fetch(`${endpoint.origin}/${bucket}/${file}`)
@@ -103,6 +116,6 @@ async function seedAssets() {
 }
 
 seedAssets().catch(() => {
-  console.error('Local asset seed failed. Check MinIO, root .env.local and catalog assets.')
+  console.error('Local asset seed failed. Check MinIO, root .env.local, catalog assets and seed videos.')
   process.exitCode = 1
 })

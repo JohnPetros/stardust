@@ -9,6 +9,7 @@ export class DrizzleGalaxyMapper {
       name: row.name,
       description: row.description,
       animation: row.animation,
+      closingVideo: row.closingVideo,
       position: row.position,
       status: row.status,
       planetsIds: row.planetsIds,

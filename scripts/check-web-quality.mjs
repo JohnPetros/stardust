@@ -186,10 +186,18 @@ async function signIn(chromium, base) {
   }
 }
 
+/**
+ * Looks for the hot reload client, which only a dev server sends. "turbopack" alone is no
+ * sign: production builds made with Turbopack have chunks with that name too.
+ */
+export function looksLikeDevelopmentServer(html) {
+  return /hmr-client|webpack-hmr|_next\/static\/development/i.test(html)
+}
+
 async function warnIfDevelopmentServer(base) {
   try {
     const html = await (await fetch(`${base}/auth/sign-in`)).text()
-    if (/turbopack|webpack-hmr|_next\/static\/development/i.test(html))
+    if (looksLikeDevelopmentServer(html))
       console.warn(
         `warning: ${base} looks like a Next dev server; measure a production build for real numbers.`,
       )

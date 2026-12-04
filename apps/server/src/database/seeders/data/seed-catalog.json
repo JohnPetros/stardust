@@ -833,7 +833,8 @@
         "description": "Aprenda a pensar como quem programa: variáveis, condições, laços e funções.",
         "animation": "logica-de-programacao.json",
         "position": 1,
-        "status": "published"
+        "status": "published",
+        "closing_video": "galaxy-provisional-closing.mp4"
       },
       {
         "id": "7a0c1f4e-6c1b-4f2e-9a51-2d3b8e1c0a02",
@@ -842,7 +843,8 @@
         "description": "Organize programas em classes e objetos que trabalham juntos.",
         "animation": "orientacao-a-objetos.json",
         "position": 2,
-        "status": "announced"
+        "status": "announced",
+        "closing_video": "galaxy-provisional-closing.mp4"
       },
       {
         "id": "7a0c1f4e-6c1b-4f2e-9a51-2d3b8e1c0a03",
@@ -851,7 +853,8 @@
         "description": "Galáxia publicada só para o ambiente local, com um planeta e duas estrelas.",
         "animation": "galaxia-de-teste.json",
         "position": 3,
-        "status": "published"
+        "status": "published",
+        "closing_video": "galaxy-provisional-closing.mp4"
       },
       {
         "id": "7a0c1f4e-6c1b-4f2e-9a51-2d3b8e1c0a04",
@@ -860,7 +863,8 @@
         "description": "Trilha anterior da Lógica de Programação, preservada fora da trilha publicada.",
         "animation": "logica-de-programacao.json",
         "position": 4,
-        "status": "unpublished"
+        "status": "unpublished",
+        "closing_video": "galaxy-provisional-closing.mp4"
       }
     ],
     "planets": [
@@ -871,7 +875,8 @@
         "position": 1,
         "is_available": true,
         "galaxy_id": "7a0c1f4e-6c1b-4f2e-9a51-2d3b8e1c0a04",
-        "concept": null
+        "concept": null,
+        "presentation_video": "planet-provisional-presentation.mp4"
       },
       {
         "id": "6a4aca25-b962-4cad-9aa4-81e0a2b6c0ee",
@@ -880,7 +885,8 @@
         "position": 5,
         "is_available": true,
         "galaxy_id": "7a0c1f4e-6c1b-4f2e-9a51-2d3b8e1c0a04",
-        "concept": null
+        "concept": null,
+        "presentation_video": "planet-provisional-presentation.mp4"
       },
       {
         "id": "800775c1-b4f7-4dc7-8010-142f8dfb7ac9",
@@ -889,7 +895,8 @@
         "position": 3,
         "is_available": true,
         "galaxy_id": "7a0c1f4e-6c1b-4f2e-9a51-2d3b8e1c0a04",
-        "concept": null
+        "concept": null,
+        "presentation_video": "planet-provisional-presentation.mp4"
       },
       {
         "id": "83500701-a9b7-4f5b-8a63-599a08406f73",
@@ -898,7 +905,8 @@
         "position": 4,
         "is_available": true,
         "galaxy_id": "7a0c1f4e-6c1b-4f2e-9a51-2d3b8e1c0a04",
-        "concept": null
+        "concept": null,
+        "presentation_video": "planet-provisional-presentation.mp4"
       },
       {
         "id": "8c3b6cab-d3c6-4d64-8701-c580d4a6d31a",
@@ -907,7 +915,8 @@
         "position": 2,
         "is_available": true,
         "galaxy_id": "7a0c1f4e-6c1b-4f2e-9a51-2d3b8e1c0a04",
-        "concept": null
+        "concept": null,
+        "presentation_video": "planet-provisional-presentation.mp4"
       },
       {
         "id": "af70e6c2-49b3-4bdf-a548-6512b0f5dc94",
@@ -916,7 +925,8 @@
         "position": 7,
         "is_available": true,
         "galaxy_id": "7a0c1f4e-6c1b-4f2e-9a51-2d3b8e1c0a04",
-        "concept": null
+        "concept": null,
+        "presentation_video": "planet-provisional-presentation.mp4"
       },
       {
         "id": "d76aa273-902e-451c-b471-0c4574bafb0a",
@@ -925,7 +935,8 @@
         "position": 9,
         "is_available": true,
         "galaxy_id": "7a0c1f4e-6c1b-4f2e-9a51-2d3b8e1c0a04",
-        "concept": null
+        "concept": null,
+        "presentation_video": "planet-provisional-presentation.mp4"
       },
       {
         "id": "f0fa99e3-d5fb-4ff0-8c29-a3fc7cff21e8",
@@ -934,7 +945,8 @@
         "position": 6,
         "is_available": true,
         "galaxy_id": "7a0c1f4e-6c1b-4f2e-9a51-2d3b8e1c0a04",
-        "concept": null
+        "concept": null,
+        "presentation_video": "planet-provisional-presentation.mp4"
       },
       {
         "id": "7a0c1f4e-6c1b-4f2e-9a51-2d3b8e1c0b01",
@@ -943,7 +955,8 @@
         "position": 1,
         "is_available": true,
         "galaxy_id": "7a0c1f4e-6c1b-4f2e-9a51-2d3b8e1c0a03",
-        "concept": null
+        "concept": null,
+        "presentation_video": "planet-provisional-presentation.mp4"
       },
       {
         "id": "8f63bbe8-1a61-5e02-8203-02b2cced2c0e",
@@ -952,7 +965,8 @@
         "position": 1,
         "is_available": true,
         "galaxy_id": "7a0c1f4e-6c1b-4f2e-9a51-2d3b8e1c0a01",
-        "concept": "Introdução"
+        "concept": "Introdução",
+        "presentation_video": "planet-aurora-presentation.mp4"
       },
       {
         "id": "8871e6f0-504e-5950-b143-2231834ddb59",
@@ -961,7 +975,8 @@
         "position": 2,
         "is_available": true,
         "galaxy_id": "7a0c1f4e-6c1b-4f2e-9a51-2d3b8e1c0a01",
-        "concept": "Tipos de dados"
+        "concept": "Tipos de dados",
+        "presentation_video": "planet-provisional-presentation.mp4"
       },
       {
         "id": "ce465553-4dd6-5269-8c65-476153c95672",
@@ -970,7 +985,8 @@
         "position": 3,
         "is_available": true,
         "galaxy_id": "7a0c1f4e-6c1b-4f2e-9a51-2d3b8e1c0a01",
-        "concept": "Operadores"
+        "concept": "Operadores",
+        "presentation_video": "planet-provisional-presentation.mp4"
       },
       {
         "id": "c7ccb862-a6dd-545e-bc42-019982781071",
@@ -979,7 +995,8 @@
         "position": 4,
         "is_available": true,
         "galaxy_id": "7a0c1f4e-6c1b-4f2e-9a51-2d3b8e1c0a01",
-        "concept": "Condicionais"
+        "concept": "Condicionais",
+        "presentation_video": "planet-provisional-presentation.mp4"
       },
       {
         "id": "b70a8265-3da1-50b3-89e6-21670b16560e",
@@ -988,7 +1005,8 @@
         "position": 5,
         "is_available": true,
         "galaxy_id": "7a0c1f4e-6c1b-4f2e-9a51-2d3b8e1c0a01",
-        "concept": "Laços"
+        "concept": "Laços",
+        "presentation_video": "planet-provisional-presentation.mp4"
       },
       {
         "id": "7c6cbba3-6885-5299-9e60-0292c805eb98",
@@ -997,7 +1015,8 @@
         "position": 6,
         "is_available": true,
         "galaxy_id": "7a0c1f4e-6c1b-4f2e-9a51-2d3b8e1c0a01",
-        "concept": "Listas: acessar e modificar"
+        "concept": "Listas: acessar e modificar",
+        "presentation_video": "planet-provisional-presentation.mp4"
       },
       {
         "id": "75d05e17-a249-5169-bf1f-f67416de64ca",
@@ -1006,7 +1025,8 @@
         "position": 7,
         "is_available": true,
         "galaxy_id": "7a0c1f4e-6c1b-4f2e-9a51-2d3b8e1c0a01",
-        "concept": "Listas: transformar e percorrer"
+        "concept": "Listas: transformar e percorrer",
+        "presentation_video": "planet-provisional-presentation.mp4"
       },
       {
         "id": "4577fd66-fe43-56ad-85d9-ef04b82a2b11",
@@ -1015,7 +1035,8 @@
         "position": 8,
         "is_available": true,
         "galaxy_id": "7a0c1f4e-6c1b-4f2e-9a51-2d3b8e1c0a01",
-        "concept": "Funções"
+        "concept": "Funções",
+        "presentation_video": "planet-provisional-presentation.mp4"
       },
       {
         "id": "a226fe90-e261-5674-b911-179c4fc4c87a",
@@ -1024,7 +1045,8 @@
         "position": 9,
         "is_available": true,
         "galaxy_id": "7a0c1f4e-6c1b-4f2e-9a51-2d3b8e1c0a01",
-        "concept": "Tuplas"
+        "concept": "Tuplas",
+        "presentation_video": "planet-provisional-presentation.mp4"
       },
       {
         "id": "b65124fd-d6c2-5f64-972e-56cfb29361c9",
@@ -1033,7 +1055,8 @@
         "position": 10,
         "is_available": true,
         "galaxy_id": "7a0c1f4e-6c1b-4f2e-9a51-2d3b8e1c0a01",
-        "concept": "Dicionários"
+        "concept": "Dicionários",
+        "presentation_video": "planet-provisional-presentation.mp4"
       }
     ],
     "stars": [

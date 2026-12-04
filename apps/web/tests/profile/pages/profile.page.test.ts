@@ -1,4 +1,5 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import type { BrowserContext, Page } from '@playwright/test'
+import { expect, test } from '@/app/tests/shared/fixtures/BrowserErrorsFixture'
 
 import type { AccountDto } from '../../../../../packages/core/src/auth/domain/entities/dtos'
 import type { UserDto } from '../../../../../packages/core/src/profile/domain/entities/dtos'

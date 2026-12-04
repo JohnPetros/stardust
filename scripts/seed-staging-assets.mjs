@@ -4,8 +4,15 @@ import { fileURLToPath } from 'node:url'
 
 const PLANET_IMAGE_COUNT = 10
 const PLANET_IMAGE_PATTERN = /^planet-[a-z0-9-]+-image\.webp$/
+// The shared provisional clip is uploaded under both provisional catalog names.
+const VIDEOS = [
+  { key: 'videos/planets/planet-aurora-presentation.mp4', file: 'planets/planet-aurora-presentation.mp4' },
+  { key: 'videos/planets/planet-provisional-presentation.mp4', file: 'provisional.mp4' },
+  { key: 'videos/galaxies/galaxy-provisional-closing.mp4', file: 'provisional.mp4' },
+]
 const defaultCatalogUrl = new URL('../apps/server/src/database/seeders/data/seed-catalog.json', import.meta.url)
 const defaultImagesDirectory = new URL('../apps/server/src/database/seeders/assets/images/planets/', import.meta.url)
+const defaultVideosDirectory = new URL('../apps/server/src/database/seeders/assets/videos/', import.meta.url)
 
 class GuardError extends Error {}
 
@@ -17,15 +24,23 @@ function isWebp(body) {
   return body.toString('ascii', 0, 4) === 'RIFF' && body.toString('ascii', 8, 12) === 'WEBP'
 }
 
+function isMp4(body) {
+  return body.toString('ascii', 4, 8) === 'ftyp'
+}
+
 /**
  * Validates every guard before any call to R2 and builds the upload plan.
  * Never reads or prints credential values.
  * @param {Record<string, string | undefined>} environment
- * @param {{ catalogUrl?: URL, imagesDirectory?: URL }} [sources]
+ * @param {{ catalogUrl?: URL, imagesDirectory?: URL, videosDirectory?: URL }} [sources]
  */
 export async function buildStagingUploadPlan(
   environment,
-  { catalogUrl = defaultCatalogUrl, imagesDirectory = defaultImagesDirectory } = {},
+  {
+    catalogUrl = defaultCatalogUrl,
+    imagesDirectory = defaultImagesDirectory,
+    videosDirectory = defaultVideosDirectory,
+  } = {},
 ) {
   if (environment.MODE === 'production' || environment.NODE_ENV === 'production') {
     refuse('Staging asset upload cannot run in production mode')
@@ -80,6 +95,16 @@ export async function buildStagingUploadPlan(
     if (!isWebp(body)) refuse('Invalid WebP image')
     items.push({ key: `images/planets/${file}`, body, contentType: 'image/webp' })
   }
+  for (const { key, file } of VIDEOS) {
+    let body
+    try {
+      body = await readFile(new URL(file, videosDirectory))
+    } catch {
+      refuse(`Missing seed video: ${file}`)
+    }
+    if (!isMp4(body)) refuse(`Invalid MP4 video: ${file}`)
+    items.push({ key, body, contentType: 'video/mp4' })
+  }
 
   const base = cdn.origin + cdn.pathname.replace(/\/+$/, '')
   return {
@@ -92,7 +117,7 @@ export async function buildStagingUploadPlan(
   }
 }
 
-/** Uploads the planet images with idempotent PutObject calls only: no list, delete or policy calls. */
+/** Uploads the planet images and the catalog videos with idempotent PutObject calls only: no list, delete or policy calls. */
 async function uploadAssets(plan) {
   const require = createRequire(new URL('../apps/server/package.json', import.meta.url))
   const { S3Client, PutObjectCommand } = require('@aws-sdk/client-s3')
@@ -118,7 +143,7 @@ async function uploadAssets(plan) {
 async function seedStagingAssets() {
   const plan = await buildStagingUploadPlan(process.env)
   await uploadAssets(plan)
-  console.log(`Uploaded ${plan.items.length} planet images to the staging bucket; verified each one through the staging CDN.`)
+  console.log(`Uploaded ${plan.items.length} planet images and videos to the staging bucket; verified each one through the staging CDN.`)
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

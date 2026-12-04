@@ -231,8 +231,11 @@ local, mark the Spec, the Plan and the Evaluation as `completed` after all local
 pass; record publication as not requested, with the reason. For authorized publication, keep the Spec and the Plan `in_progress` and the Evaluation `ready`
 during the commit/PR handoff until publication, the required CI of the current HEAD and the blocking review
 conversations are resolved. A publication failure records a blocker and
-cannot be reported as a completed delivery. Do not create a commit just to update the
-operational ledger; include the required factual documentation in the delivery's normal commits.
+cannot be reported as a completed delivery. Include the required factual documentation in the
+delivery's normal commits.
+
+**Always include the updated delivery documents in the PR**, as defined in "Conclusão, PR e CI"
+of `documentation/sdd.md`.
 
 For an explicitly authorized publication:
 
@@ -270,6 +273,7 @@ product disposition unless the failure establishes a product defect.
 
 Mark the published Spec, Plan and Evaluation as `completed` only after all required CI
 of the current head passes and the blocking review conversations have verified resolutions.
+Then publish these documents to the delivery PR, as that section of `documentation/sdd.md` defines.
 Do not wait indefinitely for hypothetical future feedback. Later feedback
 on an open PR may reopen the same Spec (`resolve-pr-feedback`); after the merge, a defect
 uses a Bug Report and new behavior uses a change Spec. Do not merge the delivery into

@@ -22,6 +22,7 @@ type PlanetProps = {
   isAvailable: Logical
   stars: Star[]
   concept: Text | null
+  presentationVideo: Text | null
 }
 
 export class Planet extends Entity<PlanetProps> {
@@ -37,6 +38,9 @@ export class Planet extends Entity<PlanetProps> {
         ...Planet.createCounters(dto),
         stars,
         concept: dto.concept ? Text.create(dto.concept) : null,
+        presentationVideo: dto.presentationVideo
+          ? Text.create(dto.presentationVideo)
+          : null,
       },
       dto.id,
     )
@@ -161,6 +165,10 @@ export class Planet extends Entity<PlanetProps> {
     return this.props.concept
   }
 
+  get presentationVideo(): Text | null {
+    return this.props.presentationVideo
+  }
+
   get galaxyId(): Id {
     return this.props.galaxyId
   }
@@ -205,6 +213,7 @@ export class Planet extends Entity<PlanetProps> {
       isAvailable: this.isAvailable.value,
       stars: this.stars.map((star) => star.dto),
       concept: this.concept?.value ?? null,
+      presentationVideo: this.presentationVideo?.value ?? null,
     }
   }
 }

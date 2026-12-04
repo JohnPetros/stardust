@@ -8,6 +8,13 @@ describe('FileStorageFolderPath Structure', () => {
     )
   })
 
+  it('should create the catalog videos folder paths', () => {
+    expect(FileStorageFolderPath.createAsVideosPlanets().value).toBe('videos/planets')
+    expect(FileStorageFolderPath.createAsVideosGalaxies().value).toBe('videos/galaxies')
+    expect(FileStorageFolderPath.create('videos/planets').value).toBe('videos/planets')
+    expect(FileStorageFolderPath.create('videos/galaxies').value).toBe('videos/galaxies')
+  })
+
   it('should keep creating the existing folder paths', () => {
     expect(FileStorageFolderPath.createAsImagesRockets().value).toBe('images/rockets')
     expect(FileStorageFolderPath.createAsDatabaseBackups().value).toBe('database-backups')

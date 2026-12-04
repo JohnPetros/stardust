@@ -11,4 +11,5 @@ export type PlanetDto = {
   stars: StarDto[]
   isAvailable: boolean
   concept?: string | null
+  presentationVideo?: string | null
 }

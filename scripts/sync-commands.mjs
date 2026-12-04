@@ -11,6 +11,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
+import { rewriteRelativeLinks } from './markdown-links.mjs'
 
 const root = process.cwd()
 const promptsDir = join(root, 'documentation/prompts')
@@ -94,18 +95,31 @@ function nameOf(file) {
   return name
 }
 
+// The marker goes after the frontmatter, which must stay at the start of a command.
+function writeCopy(source, destination, content, note = '') {
+  const marker = `<!-- Auto-generated from ${relative(root, source).replaceAll('\\', '/')}${note} -->`
+  const frontmatter = content.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n/)?.[0] ?? ''
+  writeFileSync(
+    destination,
+    `${frontmatter}\n${marker}\n\n${content.slice(frontmatter.length)}`,
+  )
+  console.log(`copied: ${destination} <- ${source}`)
+}
+
+// A symlink is enough unless the file has relative links, which would break from there.
 function linkOrCopy(source, destination) {
+  // Removed first: writing to an existing symlink would overwrite the source.
   rmSync(destination, { force: true })
+  const content = readFileSync(source, 'utf8')
+  const rewritten = rewriteRelativeLinks(content, source, destination)
+  if (rewritten !== content) return writeCopy(source, destination, rewritten)
+
   const relativeSource = `../../${relative(root, source).replaceAll('\\', '/')}`
   try {
     symlinkSync(relativeSource, destination)
     console.log(`linked: ${destination} -> ${relativeSource}`)
   } catch {
-    writeFileSync(
-      destination,
-      `<!-- Auto-generated from ${relative(root, source).replaceAll('\\', '/')} (symlink not available) -->\n\n${readFileSync(source, 'utf8')}`,
-    )
-    console.log(`copied: ${destination} <- ${source}`)
+    writeCopy(source, destination, content, ' (symlink not available)')
   }
 }
 
@@ -113,9 +127,11 @@ function syncSkill(source, name, description) {
   const directory = join(skillsDir, name)
   mkdirSync(directory, { recursive: true })
   const marker = `<!-- Auto-generated from ${relative(root, source).replaceAll('\\', '/')} -->`
+  const destination = join(directory, 'SKILL.md')
+  const content = rewriteRelativeLinks(readFileSync(source, 'utf8'), source, destination)
   writeFileSync(
-    join(directory, 'SKILL.md'),
-    `---\nname: ${name}\ndescription: ${description}\n---\n\n${marker}\n\n${readFileSync(source, 'utf8')}`,
+    destination,
+    `---\nname: ${name}\ndescription: ${description}\n---\n\n${marker}\n\n${content}`,
   )
   console.log(`synced: ${join(directory, 'SKILL.md')} <- ${source}`)
 }

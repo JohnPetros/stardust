@@ -1,6 +1,7 @@
 import { IdsList } from '#global/domain/structures/IdsList'
 import { Id } from '#global/domain/structures/Id'
 import { GalaxiesFaker } from '../fakers/GalaxiesFaker'
+import { Galaxy } from '../Galaxy'
 
 describe('Galaxy Entity', () => {
   it('should be visible when published or announced', () => {
@@ -55,6 +56,23 @@ describe('Galaxy Entity', () => {
     const completedPlanetsIds = IdsList.create([...planetsIds, Id.create().value])
 
     expect(galaxy.countCompletedPlanets(completedPlanetsIds).value).toBe(2)
+  })
+
+  it('should expose the closing video and keep it in the dto', () => {
+    const galaxy = GalaxiesFaker.fake({ closingVideo: 'closing.mp4' })
+
+    expect(galaxy.closingVideo?.value).toBe('closing.mp4')
+    expect(galaxy.dto.closingVideo).toBe('closing.mp4')
+  })
+
+  it('should have a null closing video when it is absent or null', () => {
+    const nullVideo = GalaxiesFaker.fake({ closingVideo: null })
+    const { closingVideo: _video, ...dtoWithoutVideo } = GalaxiesFaker.fakeDto()
+
+    expect(nullVideo.closingVideo).toBeNull()
+    expect(nullVideo.dto.closingVideo).toBeNull()
+    expect(Galaxy.create(dtoWithoutVideo).closingVideo).toBeNull()
+    expect(Galaxy.create(dtoWithoutVideo).dto.closingVideo).toBeNull()
   })
 
   it('should convert back to the same dto', () => {

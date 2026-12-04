@@ -4,6 +4,7 @@ import test from 'node:test'
 import {
   evaluate,
   extractMetrics,
+  looksLikeDevelopmentServer,
   median,
   medianMetrics,
   parseArguments,
@@ -113,4 +114,28 @@ test('parseArguments reads options and rejects invalid input', () => {
   assert.throws(() => parseArguments(['--runs', '0']), /positive integer/)
   assert.throws(() => parseArguments(['--nope']), /Unknown option/)
   assert.throws(() => parseArguments(['--base']), /requires a value/)
+})
+
+// Script tags as served by Next 16.3 with Turbopack, and by a webpack dev server.
+test('looksLikeDevelopmentServer accepts the HTML of a dev server', () => {
+  const turbopackDev =
+    '<script src="/_next/static/chunks/turbopack-apps_web_0ehwoi8._.js"></script>' +
+    '<script src="/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_0tczh4j._.js"></script>'
+
+  assert.equal(looksLikeDevelopmentServer(turbopackDev), true)
+  assert.equal(
+    looksLikeDevelopmentServer(
+      '<script src="/_next/static/development/_buildManifest.js"></script>',
+    ),
+    true,
+  )
+  assert.equal(looksLikeDevelopmentServer('new EventSource("/_next/webpack-hmr")'), true)
+})
+
+test('looksLikeDevelopmentServer rejects a Turbopack production build', () => {
+  const production =
+    '<script src="/_next/static/chunks/turbopack-2fqn0bi85dg_9.js" async=""></script>' +
+    '<script src="/_next/static/chunks/0vp_react-server-dom-turbopack_1-wr.js"></script>'
+
+  assert.equal(looksLikeDevelopmentServer(production), false)
 })

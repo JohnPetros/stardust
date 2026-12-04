@@ -10,6 +10,7 @@ import {
 } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join, relative } from 'node:path'
+import { rewriteRelativeLinks } from './markdown-links.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const sourceDir = join(root, 'documentation/agents')
@@ -158,9 +159,10 @@ for (const agent of agents) {
     : agent.name === 'builder-agent'
       ? '  edit: allow\n  bash: allow\n  task: deny'
       : '  edit: allow\n  bash: allow\n  task: allow'
+  const opencodeFile = join(opencodeDir, `${agent.name}.md`)
   writeIfChanged(
-    join(opencodeDir, `${agent.name}.md`),
-    `---\ndescription: ${JSON.stringify(agent.description)}\nmode: subagent\npermission:\n${permissions}\n---\n\n<!-- Auto-generated from ${source} -->\n\n${agent.body}`,
+    opencodeFile,
+    `---\ndescription: ${JSON.stringify(agent.description)}\nmode: subagent\npermission:\n${permissions}\n---\n\n<!-- Auto-generated from ${source} -->\n\n${rewriteRelativeLinks(agent.body, agent.source, opencodeFile)}`,
     true,
   )
   const claude = [
@@ -173,15 +175,16 @@ for (const agent of agents) {
   else if (readOnly(agent.name))
     claude.push('tools: Read, Glob, Grep', 'permissionMode: plan')
   else if (agent.name === 'builder-agent') claude.push('disallowedTools: Agent')
+  const claudeFile = join(claudeDir, `${agent.name}.md`)
   claude.push(
     '---',
     '',
     `<!-- Auto-generated from ${source} -->`,
     '',
-    agent.body.trim(),
+    rewriteRelativeLinks(agent.body, agent.source, claudeFile).trim(),
     '',
   )
-  writeIfChanged(join(claudeDir, `${agent.name}.md`), claude.join('\n'), true)
+  writeIfChanged(claudeFile, claude.join('\n'), true)
 }
 
 roles.push('', endMarkers[0])

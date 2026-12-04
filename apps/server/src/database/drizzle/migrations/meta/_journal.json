@@ -71,6 +71,20 @@
       "when": 1795127005790,
       "tag": "0009_drop_planet_icon",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796252678942,
+      "tag": "0010_add_catalog_videos",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796252692472,
+      "tag": "0011_set_aurora_presentation_video",
+      "breakpoints": true
     }
   ]
 }

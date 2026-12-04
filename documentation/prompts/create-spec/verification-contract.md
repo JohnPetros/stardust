@@ -63,6 +63,11 @@ Content rules:
   local escopada", and that document's notes on coverage, complexity, and official sensors,
   plus any check a selected Rule requires. Every check whose condition the change meets
   enters the Spec; none is omitted or added without that basis.
+- Go through the "Execução local escopada" table row by row, including the rows that are neither
+  tests nor static checks, such as "Qualidade web" (a change to what a Web page route is made of
+  or loads). A row that applies brings all of its obligations into the Contract: paths to change,
+  such as a configuration file, criteria, and any measurement due before the first edit. If one
+  cannot be met, record why and the user's decision in the Spec.
 - Record each applicable check as its own obligation in the baseline block, covering the
   affected consumers, with exact paths, configured projects, verified test files, or routes as
   the check requires. A required quantitative metric that is unavailable stays `Blocked`. Mark

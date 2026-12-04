@@ -1,4 +1,5 @@
 import request from 'supertest'
+import { eq } from 'drizzle-orm'
 
 import { HTTP_STATUS_CODE } from '@stardust/core/global/constants'
 import { AuthError, ValidationError } from '@stardust/core/global/errors'
@@ -6,6 +7,7 @@ import { GalaxyNotFoundError } from '@stardust/core/space/errors'
 
 import { ENV } from '@/constants'
 import { DrizzleClient } from '@/database/drizzle/DrizzleClient'
+import { planetModel } from '@/database/drizzle/schema'
 import { AuthFixture } from '@/tests/fixtures/AuthFixture'
 import { HonoFixture } from '@/tests/fixtures/HonoFixture'
 import {
@@ -139,6 +141,27 @@ describe('[GET] /space/galaxies/:galaxySlug/planets', () => {
     expect(second.stars[0]).toEqual(
       expect.objectContaining({ id: plain.id, description: null }),
     )
+  })
+
+  it('should expose the presentation video of each planet, the provisional one by default', async () => {
+    const galaxy = await createGalaxy({ position: 1, status: 'published' })
+    const withVideo = await spaceFixture.createPlanet(galaxy.id, { position: 1 })
+    await spaceFixture.createPlanet(galaxy.id, { position: 2 })
+    await supabaseFixture.database
+      .update(planetModel)
+      .set({ presentationVideo: 'planet-own-presentation.mp4' })
+      .where(eq(planetModel.id, withVideo.id))
+
+    const response = await request(honoFixture.server)
+      .get(`/space/galaxies/${galaxy.slug}/planets`)
+      .set(authFixture.getAuthorizationHeader())
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.ok)
+    expect(
+      response.body.map(
+        (planet: { presentationVideo: string }) => planet.presentationVideo,
+      ),
+    ).toEqual(['planet-own-presentation.mp4', 'planet-provisional-presentation.mp4'])
   })
 
   it('should return 404 for announced, unpublished and unknown galaxies', async () => {

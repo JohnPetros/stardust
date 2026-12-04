@@ -7,12 +7,13 @@ import { usePlanetLock, type Params } from './usePlanetLock'
 
 type Props = Omit<Params, 'isReducedMotion'>
 
-export function PlanetLock({ planetState, isJustOpened }: Props) {
+export function PlanetLock({ planetState, isJustOpened, onOpeningEnd }: Props) {
   const isReducedMotion = Boolean(useReducedMotion())
   const { phase, hasLoadFailed, handleLoadError } = usePlanetLock({
     planetState,
     isJustOpened,
     isReducedMotion,
+    onOpeningEnd,
   })
 
   return (
