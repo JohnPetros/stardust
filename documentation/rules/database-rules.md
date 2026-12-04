@@ -34,6 +34,41 @@ A camada **Database (db)** implementa persistencia no server atraves de `reposit
 
 > ⚠️ Proibido: retornar tipos gerados (ex: `Database.ts`) fora de `apps/server/src/database/**`.
 
+### Anti-padrão: funções soltas em mappers Drizzle
+
+**O que foi feito:**
+Mappers em `apps/server/src/database/drizzle/mappers/` declaravam funções auxiliares no escopo do módulo, fora da classe do mapper.
+
+```ts
+export class DrizzleSolutionMapper {
+  static toEntity(row: DrizzleSolution): Solution {
+    return Solution.create({ ...publication(row) /* ... */ })
+  }
+}
+
+function publication(row: DrizzleSolution) {
+  return { slug: row.slug, challengeId: row.challengeId }
+}
+```
+
+**Por que está errado:**
+A conversão fica dividida entre a classe e o módulo: a classe deixa de concentrar o mapeamento e os auxiliares não declaram a qual mapper pertencem.
+
+**O que deve ser feito:**
+Declare cada auxiliar como método `private static` do próprio mapper e chame-o pelo nome da classe, não por `this`, pois repositories passam métodos do mapper como referência (ex: `rows.map(DrizzleSolutionMapper.toEntity)`).
+
+```ts
+export class DrizzleSolutionMapper {
+  static toEntity(row: DrizzleSolution): Solution {
+    return Solution.create({ ...DrizzleSolutionMapper.publication(row) /* ... */ })
+  }
+
+  private static publication(row: DrizzleSolution) {
+    return { slug: row.slug, challengeId: row.challengeId }
+  }
+}
+```
+
 ## Organizacao e Nomeacao
 
 - Repositories: `Supabase<Entidade>Repository` quando a implementacao for especifica.
