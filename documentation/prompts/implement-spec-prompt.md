@@ -262,6 +262,11 @@ After integrating all implementation flows and the generated artifacts:
    Fix blocking results by refactoring, never by loosening the limits. New warnings do not block;
    report them. Record each static category explicitly. A runner designated in the main task owns the integration
    commands and results.
+   The checks named in this step are not the whole selection: go through every row of the
+   "Execução local escopada" table and run each one whose condition the change meets, even when
+   the Spec omits it, recording the omission as a Spec gap. Read the table before the first edit,
+   because a row may require a measurement of the unchanged code, as "Qualidade web" does for an
+   existing page route.
 4. Run the contracted integration selections (Server, browser, jobs) against the
    integrated candidate, with exact files/scenarios and CI-compatible fixtures,
    showing that the intended tests ran. Select local tests only for the
