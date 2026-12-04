@@ -192,6 +192,8 @@ papéis, artefatos, sensores e critérios de conclusão.
 - Para uma visão geral da arquitetura e stack da Aplicação Web (Next.js,
   Tailwind, etc.).
 - Para entender a estrutura de pastas do projeto `apps/web`.
+- Ao escrever ou alterar código que dependa do Next.js, ou ao precisar da
+  documentação do framework: a fonte é a distribuída com o pacote instalado.
 
 ## Regras da Aplicação Backoffice
 

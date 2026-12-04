@@ -83,10 +83,15 @@ When implementation depends on current library, framework, SDK, API, CLI or
 cloud-service documentation, resolve its identifier and query it through Context7.
 Inspect local manifests, lockfiles, configuration and rules first; ask a narrow
 question including the installed version when relevant. This applies to the
-project's Next.js, React, React Router, Hono, Inngest, Supabase, Tailwind, Zod and
+project's React, React Router, Hono, Inngest, Supabase, Tailwind, Zod and
 Playwright integrations. Do not use it to explain the project's own code, and do
 not import another project's package names, commands or architecture from an
 example.
+
+Next.js is the exception: do not use Context7 or any other external source for it.
+Read the documentation shipped with the installed package in
+`apps/web/node_modules/next/dist/docs/`, as described in the
+[Web App rules](documentation/rules/web-application-rules.md).
 
 ### CodeGraph MCP
 

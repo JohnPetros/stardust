@@ -6,6 +6,22 @@
 
 A Web não possui client Supabase: a confirmação de criação de perfil usa polling via `RealtimeContext`. Nunca use uma chave API `secret`/`service_role` na Web.
 
+## Documentação do Next.js
+
+O Next.js é atualizado com frequência, e APIs, convenções de arquivos e comportamentos mudam entre versões. A fonte obrigatória é a documentação distribuída com o próprio pacote instalado, que corresponde exatamente à versão usada pelo projeto:
+
+```
+apps/web/node_modules/next/dist/docs/
+```
+
+- **Antes de escrever ou alterar código que dependa do Next.js** (rotas, layouts, Server e Client Components, busca de dados, cache, Server Actions, metadata, `next.config.js` etc.), localize e leia o guia correspondente nessa pasta. O mesmo vale antes de afirmar como o framework se comporta.
+- **Não use fontes externas para o Next.js:** nem Context7, nem busca na web, nem o site nextjs.org, nem o conhecimento de treinamento do modelo. Elas podem descrever outra versão. Se divergirem da pasta acima, vale a pasta.
+- **Como navegar:** comece por `index.md`. A aplicação usa o App Router, documentado em `01-app/` (`01-getting-started/`, `02-guides/` e `03-api-reference/`). `02-pages/` trata do Pages Router; `03-architecture/` cobre compilador, Fast Refresh e navegadores suportados. Para achar um assunto, busque o termo nos arquivos da pasta.
+- **Pasta ausente** (checkout ou worktree novo): rode `pnpm install` na raiz do repositório. Se a pasta continuar indisponível, informe o bloqueio em vez de recorrer a uma fonte externa.
+- **Assunto não coberto** pela documentação instalada: registre a lacuna no relato ou no PR.
+
+Esta regra vale só para o Next.js. Para as demais bibliotecas, siga as [Regras de Uso de MCPs](./mcp-rules.md).
+
 ## Tecnologias e bibliotecas
 
 - **Framework:** [Next.js](https://nextjs.org/) com TypeScript — framework full-stack para React, oferecendo renderização do lado do servidor (SSR), geração de páginas estáticas (SSG), rotas automáticas baseadas na estrutura de arquivos e API Routes (endpoints REST).
