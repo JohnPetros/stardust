@@ -1,4 +1,6 @@
-import type { BrowserContext, Page } from '@playwright/test'
+import path from 'node:path'
+
+import type { BrowserContext, Locator, Page } from '@playwright/test'
 import { expect, test } from '@/app/tests/shared/fixtures/BrowserErrorsFixture'
 
 import { AccountsFaker } from '../../../../../packages/core/src/auth/domain/entities/fakers'
@@ -25,6 +27,11 @@ const GALAXY_ROUTE = new RegExp(`/space/${GALAXY_SLUG}$`)
 const PLANET_NAME = 'Planeta de testes'
 const SECOND_PLANET_NAME = 'Segundo planeta'
 const CHALLENGE_ERROR = 'Não foi possível abrir o desafio. Tente de novo.'
+const PLANET_VIDEO = 'planet-test-presentation.mp4'
+const TEST_CLIP = path.join(__dirname, '../../fixtures/videos/test-clip.webm')
+const FIRST_STAR_NOTE = `A primeira estrela de ${PLANET_NAME} já está disponível.`
+const REPLAY_NAME = `Rever vídeo de ${PLANET_NAME}`
+const VIDEO_ERROR = 'Não foi possível carregar o vídeo'
 
 const STAR_NAMES = {
   completed: 'Primeira estrela',
@@ -113,6 +120,7 @@ function createSpaceFakes(options: SpaceOptions = {}) {
     concept: 'Introdução',
     position: 1,
     image: 'planet-image.png',
+    presentationVideo: PLANET_VIDEO,
     stars: [completedStar, availableStar, lockedStar, lastStar],
   })
   const secondPlanet = PlanetsFaker.fakeDto({
@@ -231,6 +239,88 @@ function starButton(page: Page, name: string) {
   return page.getByRole('button', { name: new RegExp(`Estrela \\d: ${name},`) })
 }
 
+// The catalog MP4 is replaced by a WebM clip: Playwright's Chromium has no H.264 decoder.
+async function serveVideo(page: Page) {
+  const video = { requestedUrls: [] as string[], isFailing: false }
+
+  await page.route('**/videos/**', async (route) => {
+    video.requestedUrls.push(route.request().url())
+    if (video.isFailing) return await route.abort()
+
+    await route.fulfill({ path: TEST_CLIP, contentType: 'video/webm' })
+  })
+
+  return video
+}
+
+function openPlanetRoutes(): ServerMockRoute[] {
+  return [
+    ...createAuthenticatedRoutes(
+      createSpaceFakes({ facts: { completed: [], opened: [PLANET_ID] } }),
+    ),
+    {
+      method: 'PUT',
+      path: `/profile/users/planets/${PLANET_ID}/open`,
+      status: 200,
+      body: { openedPlanetId: PLANET_ID },
+    },
+  ]
+}
+
+// The page reloads the user on mount. Swapping the mocks before that reload is answered
+// would show the planet as opened, and the click would replay its video instead.
+async function mockPlanetOpening(page: Page) {
+  await page.waitForLoadState('networkidle')
+  await ServerMock(page).register(openPlanetRoutes())
+}
+
+// Waiting for the request keeps a click that only replayed the video from passing.
+async function openPlanet(page: Page, openButton: Locator) {
+  await mockPlanetOpening(page)
+  const openRequest = page.waitForRequest(
+    (request) =>
+      request.method() === 'PUT' &&
+      request.url().endsWith(`/profile/users/planets/${PLANET_ID}/open`),
+  )
+  await openButton.click()
+  await openRequest
+}
+
+function videoDialog(page: Page) {
+  return page.getByRole('dialog', { name: PLANET_NAME })
+}
+
+function hasHorizontalScroll(page: Page) {
+  return page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
+}
+
+async function expectTouchTarget(dialog: Locator, name: string) {
+  const button = dialog.getByRole('button', { name, exact: true })
+  // Polled because the dialog scales in while it opens.
+  await expect
+    .poll(
+      async () => {
+        const box = await button.boundingBox()
+        return Math.min(box?.height ?? 0, box?.width ?? 0)
+      },
+      { message: name },
+    )
+    .toBeGreaterThanOrEqual(43.5)
+}
+
+// The dialog is fixed and scrolls by itself, so the document width would not show it.
+async function expectDialogFits(page: Page) {
+  await expect
+    .poll(() =>
+      page.getByRole('dialog').evaluate((element) => {
+        const box = element.getBoundingClientRect()
+        const isInside = box.left >= -0.5 && box.right <= window.innerWidth + 0.5
+        return isInside && element.scrollWidth <= element.clientWidth
+      }),
+    )
+    .toBe(true)
+}
+
 test.describe('/space', () => {
   test.afterEach(async ({ page }) => {
     await ServerMock(page).reset()
@@ -326,67 +416,247 @@ test.describe('/space', () => {
     await expect(page).toHaveURL(GALAXY_ROUTE)
   })
 
-  test('opens a liberated planet with a single request and makes its first star available', async ({
+  test('opens a liberated planet with a single request and then presents its video', async ({
     page,
     context,
   }) => {
+    const consoleErrors: string[] = []
+    page.on('console', (message) => {
+      // The fixtures point at images that do not exist; only those failures are expected.
+      const isFixtureImage = /_next\/image|\.(png|jpg)(\?|$)/.test(message.location().url)
+      if (message.type() === 'error' && !isFixtureImage) {
+        consoleErrors.push(`${message.text()} ${message.location().url}`)
+      }
+    })
+    page.on('pageerror', (error) => consoleErrors.push(error.message))
+    const video = await serveVideo(page)
     const options = { facts: { completed: [], opened: [] } }
-    const fixtures = await registerSpaceScenario(page, context, options)
-    await page.goto('/space')
+    await registerSpaceScenario(page, context, options)
+    // Going straight to the galaxy skips the `/space` server redirect, which makes Next
+    // dev throw a "negative time stamp" page error unrelated to the planet opening.
+    await page.goto(`/space/${GALAXY_SLUG}`)
 
     const openButton = page.getByRole('button', { name: `Abrir planeta ${PLANET_NAME}` })
     await expect(openButton).toBeVisible()
     await expect(page.getByText('Próximo passo')).toBeVisible()
     await expect(starButton(page, STAR_NAMES.completed)).toHaveCount(0)
+    expect(video.requestedUrls).toEqual([])
 
-    const openedFacts = createSpaceFakes({
-      facts: { completed: [], opened: [PLANET_ID] },
+    await mockPlanetOpening(page)
+    const openRequests: string[] = []
+    page.on('request', (request) => {
+      if (request.method() === 'PUT') openRequests.push(request.url())
     })
-    await ServerMock(page).register([
-      ...createAuthenticatedRoutes(openedFacts),
-      {
-        method: 'PUT',
-        path: `/profile/users/planets/${PLANET_ID}/open`,
-        status: 200,
-        body: { openedPlanetId: PLANET_ID },
-      },
-    ])
-    const openRequest = page.waitForRequest(
-      (request) =>
-        request.method() === 'PUT' &&
-        request.url().endsWith(`/profile/users/planets/${PLANET_ID}/open`),
-    )
     await openButton.click()
-    await openRequest
 
+    const dialog = videoDialog(page)
+    await expect(dialog).toBeVisible()
+    // Tells an opening apart from a replay before checking what only the opening shows.
+    expect(openRequests).toHaveLength(1)
+    await expect(dialog.getByText(FIRST_STAR_NOTE)).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Pausar' })).toBeVisible()
+    expect(video.requestedUrls[0]).toContain(`/videos/planets/${PLANET_VIDEO}`)
+
+    await dialog.getByRole('button', { name: 'Pular vídeo' }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(page.locator(`#planet-${PLANET_ID}`)).toBeFocused()
+    await expect(page.getByRole('button', { name: REPLAY_NAME })).toBeVisible()
     await expect(starButton(page, STAR_NAMES.completed)).toContainText('Disponível')
-    await expect(
-      page.getByRole('button', { name: `Abrir planeta ${PLANET_NAME}` }),
-    ).toHaveCount(0)
-    await expect(page.getByText(fixtures.planet.name, { exact: true })).toBeVisible()
+    await expect(openButton).toHaveCount(0)
+    expect(openRequests).toHaveLength(1)
+    expect(openRequests[0]).toContain(`/profile/users/planets/${PLANET_ID}/open`)
+    expect(consoleErrors).toEqual([])
   })
 
-  test('opens the planet with reduced motion', async ({ page, context }) => {
+  test('opens the planet with reduced motion and keeps the video still until asked', async ({
+    page,
+    context,
+  }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
+    await serveVideo(page)
     await registerSpaceScenario(page, context, { facts: { completed: [], opened: [] } })
     await page.goto('/space')
 
     const openButton = page.getByRole('button', { name: `Abrir planeta ${PLANET_NAME}` })
     await expect(openButton).toBeVisible()
-    await ServerMock(page).register([
-      ...createAuthenticatedRoutes(
-        createSpaceFakes({ facts: { completed: [], opened: [PLANET_ID] } }),
-      ),
-      {
-        method: 'PUT',
-        path: `/profile/users/planets/${PLANET_ID}/open`,
-        status: 200,
-        body: { openedPlanetId: PLANET_ID },
-      },
-    ])
-    await openButton.click()
+    await openPlanet(page, openButton)
 
+    const dialog = videoDialog(page)
+    const play = dialog.getByRole('button', { name: 'Reproduzir vídeo' })
+    await expect(play).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Pausar' })).toHaveCount(0)
+
+    await play.click()
+    await expect(dialog.getByRole('button', { name: 'Pausar' })).toBeVisible()
+
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(page.locator(`#planet-${PLANET_ID}`)).toBeFocused()
     await expect(starButton(page, STAR_NAMES.completed)).toContainText('Disponível')
+  })
+
+  test('keeps the planet opened when its video fails and loads it on retry', async ({
+    page,
+    context,
+  }) => {
+    const video = await serveVideo(page)
+    video.isFailing = true
+    await registerSpaceScenario(page, context, { facts: { completed: [], opened: [] } })
+    await page.goto('/space')
+
+    const openButton = page.getByRole('button', { name: `Abrir planeta ${PLANET_NAME}` })
+    await expect(openButton).toBeVisible()
+    await openPlanet(page, openButton)
+
+    const dialog = videoDialog(page)
+    await expect(dialog.getByText(VIDEO_ERROR)).toBeVisible()
+    await dialog.getByRole('button', { name: 'Fechar', exact: true }).click()
+
+    await expect(dialog).toHaveCount(0)
+    await expect(openButton).toHaveCount(0)
+    await expect(page.locator(`#planet-${PLANET_ID} [data-phase]`)).toHaveCount(0)
+    await expect(starButton(page, STAR_NAMES.completed)).toContainText('Disponível')
+
+    await page.getByRole('button', { name: REPLAY_NAME }).click()
+    await expect(dialog.getByText(VIDEO_ERROR)).toBeVisible()
+    video.isFailing = false
+    await dialog.getByRole('button', { name: 'Tentar novamente' }).click()
+    await expect(dialog.getByText(VIDEO_ERROR)).toHaveCount(0)
+    await expect(dialog.getByRole('button', { name: 'Pausar' })).toBeVisible()
+  })
+
+  test('replays the video of an opened planet without writing anything', async ({
+    page,
+    context,
+  }) => {
+    await serveVideo(page)
+    await registerSpaceScenario(page, context)
+    await page.goto('/space')
+    const replay = page.getByRole('button', { name: REPLAY_NAME })
+    await expect(replay).toBeVisible()
+    const writeRequests: string[] = []
+    page.on('request', (request) => {
+      // Achievement observation belongs to the layout, not to the dialog.
+      if (request.method() !== 'GET' && !request.url().endsWith('/observe')) {
+        writeRequests.push(`${request.method()} ${request.url()}`)
+      }
+    })
+
+    await replay.click()
+    const dialog = videoDialog(page)
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByText(FIRST_STAR_NOTE)).toHaveCount(0)
+
+    // The clip is short: it stays on the last frame until the learner leaves.
+    await expect(dialog.getByRole('button', { name: 'Assistir de novo' })).toBeVisible()
+    await dialog.getByRole('button', { name: 'Assistir de novo' }).click()
+    await expect(dialog.getByRole('button', { name: 'Pausar' })).toBeVisible()
+    await expect(
+      dialog.getByRole('button', { name: 'Fechar', exact: true }),
+    ).toBeVisible()
+    await dialog.getByRole('button', { name: 'Fechar', exact: true }).click()
+
+    await expect(dialog).toHaveCount(0)
+    await expect(replay).toBeFocused()
+    expect(writeRequests).toEqual([])
+  })
+
+  test('starts without sound when the browser blocks it', async ({ page, context }) => {
+    await page.addInitScript(() => {
+      const play = HTMLMediaElement.prototype.play
+      HTMLMediaElement.prototype.play = function () {
+        if (!this.muted) {
+          return Promise.reject(new DOMException('blocked', 'NotAllowedError'))
+        }
+        return play.call(this)
+      }
+    })
+    await serveVideo(page)
+    await registerSpaceScenario(page, context)
+    await page.goto('/space')
+
+    await page.getByRole('button', { name: REPLAY_NAME }).click()
+
+    const dialog = videoDialog(page)
+    await expect(dialog.getByText('Som desligado')).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Silenciar vídeo' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+
+  test('fits the video dialog on mobile with keyboard operable controls', async ({
+    page,
+    context,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await serveVideo(page)
+    await registerSpaceScenario(page, context)
+    await page.goto('/space')
+
+    await page.getByRole('button', { name: REPLAY_NAME }).focus()
+    await page.keyboard.press('Enter')
+    const dialog = videoDialog(page)
+    await expect(dialog.getByRole('button', { name: 'Reproduzir vídeo' })).toBeVisible()
+
+    for (const name of [
+      'Fechar diálogo',
+      'Reproduzir',
+      'Silenciar vídeo',
+      'Pular vídeo',
+    ]) {
+      await expectTouchTarget(dialog, name)
+    }
+    expect(await hasHorizontalScroll(page)).toBe(false)
+    await expectDialogFits(page)
+    await expectTouchTarget(dialog, 'Reproduzir vídeo')
+
+    const sound = dialog.getByRole('button', { name: 'Silenciar vídeo' })
+    for (let press = 0; press < 8; press += 1) {
+      if (await sound.evaluate((element) => element === document.activeElement)) break
+      await page.keyboard.press('Tab')
+    }
+    await expect(sound).toBeFocused()
+
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(page.locator(`#planet-${PLANET_ID}`)).toBeFocused()
+  })
+
+  test('keeps the failure state inside the mobile viewport', async ({
+    page,
+    context,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const video = await serveVideo(page)
+    video.isFailing = true
+    await registerSpaceScenario(page, context)
+    await page.goto('/space')
+
+    await page.getByRole('button', { name: REPLAY_NAME }).click()
+    const dialog = videoDialog(page)
+    await expect(dialog.getByText(VIDEO_ERROR)).toBeVisible()
+
+    // The targets are polled first, so the dialog has finished scaling in.
+    await expectTouchTarget(dialog, 'Tentar novamente')
+    await expectTouchTarget(dialog, 'Fechar')
+    await expectDialogFits(page)
+  })
+
+  test('does not present a video for a locked planet', async ({ page, context }) => {
+    const video = await serveVideo(page)
+    await registerSpaceScenario(page, context)
+    await page.goto('/space')
+
+    // Forced because the plate floats and never settles.
+    await page.getByText(SECOND_PLANET_NAME, { exact: true }).click({ force: true })
+
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(
+      page.getByText(`Conclua ${PLANET_NAME} para liberar`).first(),
+    ).toBeVisible()
+    expect(video.requestedUrls).toEqual([])
   })
 
   test('keeps the planet liberated and shows a toast when opening fails', async ({
@@ -437,6 +707,40 @@ test.describe('/space', () => {
     )
     expect(hasHorizontalScroll).toBe(false)
   })
+
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 390, height: 844 },
+  ]) {
+    test(`centers the planet art on the trail at ${viewport.width}px`, async ({
+      page,
+      context,
+    }) => {
+      await page.setViewportSize(viewport)
+      await registerSpaceScenario(page, context)
+      // `/space` redirects, which can raise a Next dev error unrelated to this journey.
+      await page.goto(`/space/${GALAXY_SLUG}`)
+
+      const planetArts = page.locator('img[src*="planet-image"]')
+      const connector = page.locator('img[src*="-stardust.svg"]').first()
+      await expect(planetArts).toHaveCount(2)
+      await expect(connector).toBeVisible()
+      const centerOf = async (locator: Locator) => {
+        const box = await locator.boundingBox()
+        return box ? box.x + box.width / 2 : Number.NaN
+      }
+
+      // The opened planet is a button and the locked one is not: both header variants.
+      for (const planetArt of [planetArts.nth(0), planetArts.nth(1)]) {
+        await expect
+          .poll(async () =>
+            Math.abs((await centerOf(planetArt)) - (await centerOf(connector))),
+          )
+          .toBeLessThan(1)
+      }
+      expect(await hasHorizontalScroll(page)).toBe(false)
+    })
+  }
 
   test('shows the return button only when the current item is out of view', async ({
     page,

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import type { Planet } from '@stardust/core/space/entities'
 
@@ -12,6 +12,11 @@ export type Params = {
   openingPlanetId: string | null
   openPlanet: (planetId: string) => Promise<void>
   showError: (message: string) => void
+}
+
+export type PlanetVideoDialogState = {
+  isOpen: boolean
+  isFirstOpening: boolean
 }
 
 type ViewParams = Pick<Params, 'planet' | 'space' | 'openingPlanetId'> & {
@@ -63,25 +68,78 @@ function buildPlanetView(params: ViewParams) {
   }
 }
 
+function usePlanetVideoDialog(planet: Planet, state: PlanetState) {
+  const [videoDialog, setVideoDialog] = useState<PlanetVideoDialogState>({
+    isOpen: false,
+    isFirstOpening: false,
+  })
+  // The dialog shows by itself when the lock finishes opening, so replay waits for it.
+  const isLockOpeningRef = useRef(false)
+  const hasVideo = planet.presentationVideo !== null
+  const buttonId = `planet-${planet.id.value}`
+  const isReplayable = state === 'opened' && hasVideo
+
+  function setIsLockOpening(isLockOpening: boolean) {
+    isLockOpeningRef.current = isLockOpening
+  }
+
+  function handleOpeningEnd() {
+    setIsLockOpening(false)
+    if (hasVideo) setVideoDialog({ isOpen: true, isFirstOpening: true })
+  }
+
+  function handleReplay() {
+    if (!isReplayable || isLockOpeningRef.current) return
+
+    setVideoDialog({ isOpen: true, isFirstOpening: false })
+  }
+
+  function handleVideoDialogClose() {
+    setVideoDialog((current) => ({ ...current, isOpen: false }))
+
+    // The "Abrir planeta" action is gone by now, so focus goes to the planet button.
+    window.setTimeout(() => document.getElementById(buttonId)?.focus(), 0)
+  }
+
+  return {
+    setIsLockOpening,
+    handleOpeningEnd,
+    handleReplay,
+    handleVideoDialogClose,
+    view: { videoDialog, isReplayable, buttonId },
+  }
+}
+
 export function usePlanet(params: Params) {
   const { planet, space, openingPlanetId, openPlanet, showError } = params
   const [isJustOpened, setIsJustOpened] = useState(false)
   const state: PlanetState = space.trail?.getPlanetState(planet.id).value ?? 'locked'
+  const {
+    setIsLockOpening,
+    view: videoView,
+    ...videoDialogHandlers
+  } = usePlanetVideoDialog(planet, state)
 
   async function handleOpen() {
     if (state !== 'liberated' || openingPlanetId !== null) return
 
     try {
+      setIsLockOpening(true)
       await openPlanet(planet.id.value)
       await space.refreshTrail()
       setIsJustOpened(true)
     } catch {
+      setIsLockOpening(false)
       showError(`Não foi possível abrir ${planet.name.value}. Tente de novo.`)
     }
   }
 
   return {
     handleOpen,
-    view: buildPlanetView({ planet, space, openingPlanetId, state, isJustOpened }),
+    ...videoDialogHandlers,
+    view: {
+      ...buildPlanetView({ planet, space, openingPlanetId, state, isJustOpened }),
+      ...videoView,
+    },
   }
 }

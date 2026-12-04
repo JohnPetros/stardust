@@ -98,4 +98,75 @@ describe('usePlanetLock', () => {
     expect(result.current.hasLoadFailed).toBe(true)
     expect(result.current.phase).toBe('fade')
   })
+
+  const Opening = (initialProps?: Partial<Params>) =>
+    renderHook(usePlanetLock, {
+      initialProps: {
+        planetState: 'opened',
+        isJustOpened: true,
+        isReducedMotion: false,
+        ...initialProps,
+      } as Params,
+    })
+
+  const advance = (duration: number) => {
+    act(() => {
+      jest.advanceTimersByTime(duration)
+    })
+  }
+
+  it('should report the end of the opening once, only after the animation', () => {
+    const onOpeningEnd = jest.fn()
+    const { rerender } = Opening({ onOpeningEnd })
+
+    advance(OPENING_DURATION_IN_MS - 1)
+    expect(onOpeningEnd).not.toHaveBeenCalled()
+
+    advance(1)
+    const replacement = jest.fn()
+    rerender({
+      planetState: 'opened',
+      isJustOpened: true,
+      isReducedMotion: false,
+      onOpeningEnd: replacement,
+    })
+    advance(OPENING_DURATION_IN_MS)
+
+    expect(onOpeningEnd).toHaveBeenCalledTimes(1)
+    expect(replacement).not.toHaveBeenCalled()
+  })
+
+  it('should report the end of the fade with reduced motion', () => {
+    const onOpeningEnd = jest.fn()
+    Opening({ isReducedMotion: true, onOpeningEnd })
+
+    advance(FADE_DURATION_IN_MS)
+
+    expect(onOpeningEnd).toHaveBeenCalledTimes(1)
+  })
+
+  it('should report the end of the fade when the animation fails to load', () => {
+    const onOpeningEnd = jest.fn()
+    const { result } = Opening({ onOpeningEnd })
+
+    act(() => {
+      result.current.handleLoadError()
+    })
+    advance(FADE_DURATION_IN_MS)
+
+    expect(result.current.phase).toBe('hidden')
+    expect(onOpeningEnd).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(['locked', 'liberated', 'opened'] as const)(
+    'should not report any opening for a %s planet that was not just opened',
+    (planetState) => {
+      const onOpeningEnd = jest.fn()
+      Opening({ planetState, isJustOpened: false, onOpeningEnd })
+
+      advance(OPENING_DURATION_IN_MS)
+
+      expect(onOpeningEnd).not.toHaveBeenCalled()
+    },
+  )
 })

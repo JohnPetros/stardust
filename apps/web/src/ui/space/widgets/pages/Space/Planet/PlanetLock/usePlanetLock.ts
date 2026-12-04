@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 export type PlanetLockPhase = 'static' | 'loop' | 'opening' | 'fade' | 'hidden'
 
@@ -6,6 +6,7 @@ export type Params = {
   planetState: 'locked' | 'liberated' | 'opened'
   isJustOpened: boolean
   isReducedMotion: boolean
+  onOpeningEnd?: () => void
 }
 
 export const OPENING_DURATION_IN_MS = 2000
@@ -17,7 +18,10 @@ function getPhase({
   isReducedMotion,
   hasLoadFailed,
   isOpeningDone,
-}: Params & { hasLoadFailed: boolean; isOpeningDone: boolean }): PlanetLockPhase {
+}: Omit<Params, 'onOpeningEnd'> & {
+  hasLoadFailed: boolean
+  isOpeningDone: boolean
+}): PlanetLockPhase {
   if (planetState === 'opened') {
     if (!isJustOpened || isOpeningDone) return 'hidden'
 
@@ -29,7 +33,25 @@ function getPhase({
   return 'static'
 }
 
-export function usePlanetLock({ planetState, isJustOpened, isReducedMotion }: Params) {
+// Reads the latest callback, so a new function identity never reports the end twice.
+function useOpeningEndReport(isOpeningDone: boolean, onOpeningEnd?: () => void) {
+  const onOpeningEndRef = useRef(onOpeningEnd)
+
+  useEffect(() => {
+    onOpeningEndRef.current = onOpeningEnd
+  })
+
+  useEffect(() => {
+    if (isOpeningDone) onOpeningEndRef.current?.()
+  }, [isOpeningDone])
+}
+
+export function usePlanetLock({
+  planetState,
+  isJustOpened,
+  isReducedMotion,
+  onOpeningEnd,
+}: Params) {
   const [hasLoadFailed, setHasLoadFailed] = useState(false)
   const [isOpeningDone, setIsOpeningDone] = useState(false)
   const phase = getPhase({
@@ -48,6 +70,8 @@ export function usePlanetLock({ planetState, isJustOpened, isReducedMotion }: Pa
 
     return () => window.clearTimeout(timeout)
   }, [phase])
+
+  useOpeningEndReport(isOpeningDone, onOpeningEnd)
 
   function handleLoadError() {
     setHasLoadFailed(true)

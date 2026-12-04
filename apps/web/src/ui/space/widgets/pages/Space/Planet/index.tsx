@@ -21,23 +21,33 @@ export const Planet = ({ planet, previousPlanetName }: PlanetProps) => {
   const { showError } = useToastContext()
   const folder = FileStorageFolderPath.createAsImagesPlanets()
   const image = useFileStorage(folder, planet.image.value)
-  const { view, handleOpen } = usePlanet({
-    planet,
-    space,
-    openingPlanetId,
-    openPlanet,
-    showError,
-  })
+  const videoFile = planet.presentationVideo?.value ?? ''
+  const videoAddress = useFileStorage(
+    FileStorageFolderPath.createAsVideosPlanets(),
+    videoFile,
+  )
+  const { view, handleOpen, handleOpeningEnd, handleReplay, handleVideoDialogClose } =
+    usePlanet({
+      planet,
+      space,
+      openingPlanetId,
+      openPlanet,
+      showError,
+    })
 
   return (
     <PlanetView
       {...view}
       image={image}
+      videoUrl={videoFile ? videoAddress : null}
       stars={planet.stars}
       planetId={planet.id}
       previousPlanetName={previousPlanetName}
       currentItemRef={space.currentItemRef}
       onOpen={handleOpen}
+      onOpeningEnd={handleOpeningEnd}
+      onReplay={handleReplay}
+      onVideoDialogClose={handleVideoDialogClose}
     />
   )
 }
