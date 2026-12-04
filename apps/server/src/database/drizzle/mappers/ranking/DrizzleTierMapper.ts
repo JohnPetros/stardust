@@ -10,7 +10,7 @@ export class DrizzleTierMapper {
       reward: row.reward,
     })
   }
-  static toPersistence(tier: Tier): DrizzleInsertTier {
+  static toDrizzle(tier: Tier): DrizzleInsertTier {
     return tier.dto
   }
   private static catalog(row: DrizzleTier): Pick<DrizzleTier, 'name' | 'image'> {

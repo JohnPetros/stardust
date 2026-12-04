@@ -110,7 +110,7 @@ export class DrizzleChatsRepository extends DrizzleRepository implements ChatsRe
     await this.executeQuery(async () => {
       await this.database
         .insert(chatModel)
-        .values(new DrizzleChatMapper(userId).toPersistence(chat))
+        .values(new DrizzleChatMapper(userId).toDrizzle(chat))
     })
   }
 

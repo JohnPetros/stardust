@@ -377,7 +377,7 @@ export class DrizzleChallengesRepository
       await this.database.transaction(async (transaction) => {
         await transaction
           .insert(challengeModel)
-          .values(DrizzleChallengeMapper.toPersistence(challenge))
+          .values(DrizzleChallengeMapper.toDrizzle(challenge))
         await this.insertCategories(transaction, challenge)
       })
     })
@@ -405,7 +405,7 @@ export class DrizzleChallengesRepository
   private updateChallengeQuery(transaction: DrizzleTransaction, challenge: Challenge) {
     return transaction
       .update(challengeModel)
-      .set(DrizzleChallengeMapper.toPersistence(challenge))
+      .set(DrizzleChallengeMapper.toDrizzle(challenge))
       .where(and(eq(challengeModel.id, challenge.id.value), this.ownerCondition()))
       .returning({ id: challengeModel.id })
   }

@@ -10,7 +10,7 @@ export class DrizzleInsigniaMapper {
       isPurchasable: row.isPurchasable,
     })
   }
-  static toPersistence(entity: Insignia): DrizzleInsertInsignia {
+  static toDrizzle(entity: Insignia): DrizzleInsertInsignia {
     return {
       id: entity.id.value,
       ...DrizzleInsigniaMapper.writeCatalog(entity),

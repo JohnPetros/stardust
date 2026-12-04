@@ -57,7 +57,7 @@ export class DrizzleStarsRepository extends DrizzleRepository implements StarsRe
     await this.executeQuery(async () => {
       await this.database
         .insert(starModel)
-        .values(new DrizzleStarMapper(planetId).toPersistence(star))
+        .values(new DrizzleStarMapper(planetId).toDrizzle(star))
     })
   }
 
@@ -96,7 +96,7 @@ export class DrizzleStarsRepository extends DrizzleRepository implements StarsRe
   ): Promise<void> {
     await transaction
       .update(starModel)
-      .set(new DrizzleStarMapper(planetId).toPersistence(star))
+      .set(new DrizzleStarMapper(planetId).toDrizzle(star))
       .where(eq(starModel.id, star.id.value))
   }
 

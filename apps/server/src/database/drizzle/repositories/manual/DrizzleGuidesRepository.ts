@@ -58,9 +58,7 @@ export class DrizzleGuidesRepository
   async add(guide: Guide): Promise<void> {
     this.authorizeWrite()
     await this.executeQuery(async () => {
-      await this.database
-        .insert(guideModel)
-        .values(DrizzleGuideMapper.toPersistence(guide))
+      await this.database.insert(guideModel).values(DrizzleGuideMapper.toDrizzle(guide))
     })
   }
 
@@ -69,7 +67,7 @@ export class DrizzleGuidesRepository
     await this.executeQuery(async () => {
       await this.database
         .update(guideModel)
-        .set(DrizzleGuideMapper.toPersistence(guide))
+        .set(DrizzleGuideMapper.toDrizzle(guide))
         .where(eq(guideModel.id, guide.id.value))
     })
   }
@@ -94,7 +92,7 @@ export class DrizzleGuidesRepository
     transaction: DrizzleTransaction,
     guide: Guide,
   ): Promise<void> {
-    const row = DrizzleGuideMapper.toPersistence(guide)
+    const row = DrizzleGuideMapper.toDrizzle(guide)
     await transaction
       .insert(guideModel)
       .values(row)

@@ -171,7 +171,7 @@ export class DrizzleFeedbackReportsRepository
     await this.executeQuery(async () => {
       await this.database
         .insert(feedbackReportModel)
-        .values(DrizzleFeedbackReportMapper.toPersistence(report))
+        .values(DrizzleFeedbackReportMapper.toDrizzle(report))
     })
   }
 

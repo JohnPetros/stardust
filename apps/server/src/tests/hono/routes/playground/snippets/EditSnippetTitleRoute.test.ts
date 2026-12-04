@@ -59,11 +59,7 @@ describe('[PATCH] /playground/snippets/:id', () => {
   async function expected(id: string) {
     const snippet = await reader.findById(Id.create(id))
     if (!snippet) throw new Error('Seeded snippet missing')
-    const dto = JSON.parse(JSON.stringify(snippet.dto))
-    dto.author.entity.id = expect.stringMatching(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
-    )
-    return dto
+    return JSON.parse(JSON.stringify(snippet.dto))
   }
   it('should reject anonymous requests', async () => {
     const response = await request(hono.server).patch(

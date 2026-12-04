@@ -6,61 +6,61 @@ import type {
 export class DrizzleSolutionMapper {
   static toEntity(row: DrizzleSolution): Solution {
     return Solution.create({
-      ...content(row),
-      ...publication(row),
-      ...engagement(row),
+      ...DrizzleSolutionMapper.content(row),
+      ...DrizzleSolutionMapper.publication(row),
+      ...DrizzleSolutionMapper.engagement(row),
       postedAt: row.createdAt,
-      author: author(row),
+      author: DrizzleSolutionMapper.author(row),
     })
   }
-  static toPersistence(solution: Solution): DrizzleInsertSolution {
+  static toDrizzle(solution: Solution): DrizzleInsertSolution {
     return {
       id: solution.id.value,
-      ...persistenceContent(solution),
-      ...persistencePublication(solution),
+      ...DrizzleSolutionMapper.persistenceContent(solution),
+      ...DrizzleSolutionMapper.persistencePublication(solution),
       viewsCount: solution.viewsCount.value,
       createdAt: solution.postedAt,
     }
   }
-}
 
-function author(row: DrizzleSolution): Solution['dto']['author'] {
-  return {
-    id: row.authorId ?? row.userId,
-    entity: authorProfile(row),
+  private static author(row: DrizzleSolution): Solution['dto']['author'] {
+    return {
+      id: row.authorId ?? row.userId,
+      entity: DrizzleSolutionMapper.authorProfile(row),
+    }
   }
-}
-function authorProfile(row: DrizzleSolution) {
-  return {
-    name: row.authorName ?? '',
-    slug: row.authorSlug ?? '',
-    avatar: { name: row.authorAvatarName ?? '', image: row.authorAvatarImage ?? '' },
+  private static authorProfile(row: DrizzleSolution) {
+    return {
+      name: row.authorName ?? '',
+      slug: row.authorSlug ?? '',
+      avatar: { name: row.authorAvatarName ?? '', image: row.authorAvatarImage ?? '' },
+    }
   }
-}
-function publication(row: DrizzleSolution) {
-  return { slug: row.slug, challengeId: row.challengeId }
-}
-function engagement(row: DrizzleSolution) {
-  return {
-    viewsCount: row.viewsCount,
-    upvotesCount: row.upvotesCount,
-    commentsCount: row.commentsCount,
+  private static publication(row: DrizzleSolution) {
+    return { slug: row.slug, challengeId: row.challengeId }
   }
-}
-function persistencePublication(solution: Solution) {
-  return {
-    slug: solution.slug.value,
-    challengeId: solution.challengeId.value,
-    userId: solution.author.id.value,
+  private static engagement(row: DrizzleSolution) {
+    return {
+      viewsCount: row.viewsCount,
+      upvotesCount: row.upvotesCount,
+      commentsCount: row.commentsCount,
+    }
   }
-}
-function content(
-  row: DrizzleSolution,
-): Pick<DrizzleSolution, 'id' | 'title' | 'content'> {
-  return { id: row.id, title: row.title, content: row.content }
-}
-function persistenceContent(
-  solution: Solution,
-): Pick<DrizzleInsertSolution, 'title' | 'content'> {
-  return { title: solution.title.value, content: solution.content.value }
+  private static persistencePublication(solution: Solution) {
+    return {
+      slug: solution.slug.value,
+      challengeId: solution.challengeId.value,
+      userId: solution.author.id.value,
+    }
+  }
+  private static content(
+    row: DrizzleSolution,
+  ): Pick<DrizzleSolution, 'id' | 'title' | 'content'> {
+    return { id: row.id, title: row.title, content: row.content }
+  }
+  private static persistenceContent(
+    solution: Solution,
+  ): Pick<DrizzleInsertSolution, 'title' | 'content'> {
+    return { title: solution.title.value, content: solution.content.value }
+  }
 }

@@ -15,7 +15,7 @@ export class DrizzleChatMessageMapper {
       sentAt: row.createdAt.toISOString(),
     })
   }
-  toPersistence(message: ChatMessage): DrizzleInsertChatMessage {
+  toDrizzle(message: ChatMessage): DrizzleInsertChatMessage {
     return {
       id: message.id.value,
       chatId: this.chatId.value,

@@ -136,7 +136,7 @@ export class DrizzleChallengeSourcesRepository
     await this.executeQuery(async () => {
       await this.database
         .insert(challengeSourceModel)
-        .values(DrizzleChallengeSourceMapper.toPersistence(source))
+        .values(DrizzleChallengeSourceMapper.toDrizzle(source))
     })
   }
 
@@ -145,7 +145,7 @@ export class DrizzleChallengeSourcesRepository
     await this.executeQuery(async () => {
       await this.database
         .update(challengeSourceModel)
-        .set(DrizzleChallengeSourceMapper.toPersistence(source))
+        .set(DrizzleChallengeSourceMapper.toDrizzle(source))
         .where(eq(challengeSourceModel.id, source.id.value))
     })
   }
@@ -199,7 +199,7 @@ export class DrizzleChallengeSourcesRepository
     for (const source of sources)
       await transaction
         .update(challengeSourceModel)
-        .set(DrizzleChallengeSourceMapper.toPersistence(source))
+        .set(DrizzleChallengeSourceMapper.toDrizzle(source))
         .where(eq(challengeSourceModel.id, source.id.value))
   }
 

@@ -40,11 +40,7 @@ export class DrizzleChallengeCodeExecutionsRepository
       this.database
         .insert(challengeCodeExecutionModel)
         .values(
-          DrizzleChallengeCodeExecutionMapper.toPersistence(
-            userId,
-            challengeId,
-            execution,
-          ),
+          DrizzleChallengeCodeExecutionMapper.toDrizzle(userId, challengeId, execution),
         ),
     )
   }

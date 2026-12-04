@@ -43,7 +43,7 @@ export class DrizzleTextBlocksRepository
     return this.executeQuery(async () => {
       await this.database
         .update(starModel)
-        .set({ texts: textBlocks.map(DrizzleTextBlockMapper.toPersistence) })
+        .set({ texts: textBlocks.map(DrizzleTextBlockMapper.toDrizzle) })
         .where(eq(starModel.id, starId.value))
     })
   }

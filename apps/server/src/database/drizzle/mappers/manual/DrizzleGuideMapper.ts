@@ -11,7 +11,7 @@ export class DrizzleGuideMapper {
       category: row.category ?? '',
     })
   }
-  static toPersistence(guide: Guide): DrizzleInsertGuide {
+  static toDrizzle(guide: Guide): DrizzleInsertGuide {
     return {
       id: guide.id.value,
       ...DrizzleGuideMapper.writeContent(guide),

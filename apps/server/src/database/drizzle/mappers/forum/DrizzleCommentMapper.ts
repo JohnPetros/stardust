@@ -31,7 +31,7 @@ export class DrizzleCommentMapper {
       image: row.authorAvatarImage ?? '',
     }
   }
-  static toPersistence(comment: Comment): DrizzleInsertComment {
+  static toDrizzle(comment: Comment): DrizzleInsertComment {
     return {
       id: comment.id.value,
       content: comment.content.value,

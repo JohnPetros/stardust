@@ -68,7 +68,7 @@ export class DrizzleInsigniasRepository
     await this.executeQuery(async () => {
       await this.database
         .insert(insigniaModel)
-        .values(DrizzleInsigniaMapper.toPersistence(entity))
+        .values(DrizzleInsigniaMapper.toDrizzle(entity))
     })
   }
 
@@ -77,7 +77,7 @@ export class DrizzleInsigniasRepository
     await this.executeQuery(async () => {
       await this.database
         .update(insigniaModel)
-        .set(DrizzleInsigniaMapper.toPersistence(entity))
+        .set(DrizzleInsigniaMapper.toDrizzle(entity))
         .where(eq(insigniaModel.id, entity.id.value))
     })
   }

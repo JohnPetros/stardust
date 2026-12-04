@@ -61,7 +61,7 @@ export class DrizzleApiKeysRepository
     await this.executeQuery(async () => {
       await this.database
         .insert(apiKeyModel)
-        .values(DrizzleApiKeyMapper.toPersistence(apiKey))
+        .values(DrizzleApiKeyMapper.toDrizzle(apiKey))
     })
   }
 

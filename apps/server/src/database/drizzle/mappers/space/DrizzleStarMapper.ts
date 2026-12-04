@@ -10,7 +10,7 @@ export class DrizzleStarMapper {
       ...DrizzleStarMapper.activity(row),
     })
   }
-  toPersistence(star: Star): DrizzleInsertStar {
+  toDrizzle(star: Star): DrizzleInsertStar {
     return {
       planetId: this.planetId.value,
       ...DrizzleStarMapper.persistenceIdentity(star),

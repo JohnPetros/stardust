@@ -7,7 +7,7 @@ export class AuthorAggregate extends Aggregate<Author> {
 
   static create(dto: AuthorAggregateDto) {
     if (dto.entity) {
-      const entity = Author.create(dto.entity)
+      const entity = Author.create({ ...dto.entity, id: dto.id })
       return new AuthorAggregate(AuthorAggregate.ENTITY_NAME, dto.id, entity)
     }
 

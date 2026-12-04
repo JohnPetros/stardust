@@ -93,7 +93,7 @@ export class DrizzleNotesRepository extends DrizzleRepository implements NotesRe
   async add(note: Note): Promise<void> {
     this.authorizeOwner(note.userId)
     await this.executeQuery(async () => {
-      await this.database.insert(noteModel).values(DrizzleNoteMapper.toPersistence(note))
+      await this.database.insert(noteModel).values(DrizzleNoteMapper.toDrizzle(note))
     })
   }
 

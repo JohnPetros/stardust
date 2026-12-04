@@ -114,7 +114,7 @@ export class DrizzleSnippetsRepository
     await this.executeQuery(async () => {
       await this.database
         .insert(snippetModel)
-        .values(DrizzleSnippetMapper.toPersistence(snippet))
+        .values(DrizzleSnippetMapper.toDrizzle(snippet))
     })
   }
 

@@ -128,7 +128,7 @@ export class DrizzlePlanetsRepository
     await this.executeQuery(async () => {
       await this.database
         .insert(planetModel)
-        .values(DrizzlePlanetMapper.toPersistence(planet))
+        .values(DrizzlePlanetMapper.toDrizzle(planet))
     })
   }
 
@@ -143,7 +143,7 @@ export class DrizzlePlanetsRepository
         for (const planet of planets)
           await transaction
             .update(planetModel)
-            .set(DrizzlePlanetMapper.toPersistence(planet))
+            .set(DrizzlePlanetMapper.toDrizzle(planet))
             .where(eq(planetModel.id, planet.id.value))
       })
     })

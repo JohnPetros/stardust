@@ -25,7 +25,7 @@ export class DrizzleSnippetMapper {
   private static avatar(row: DrizzleSnippet) {
     return { name: row.authorAvatarName ?? '', image: row.authorAvatarImage ?? '' }
   }
-  static toPersistence(snippet: Snippet): DrizzleInsertSnippet {
+  static toDrizzle(snippet: Snippet): DrizzleInsertSnippet {
     return {
       id: snippet.id.value,
       userId: snippet.authorId.value,
