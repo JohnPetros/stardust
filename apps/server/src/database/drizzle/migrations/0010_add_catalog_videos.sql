@@ -1,0 +1,2 @@
+ALTER TABLE "galaxies" ADD COLUMN "closing_video" text DEFAULT 'galaxy-provisional-closing.mp4' NOT NULL;--> statement-breakpoint
+ALTER TABLE "planets" ADD COLUMN "presentation_video" text DEFAULT 'planet-provisional-presentation.mp4' NOT NULL;

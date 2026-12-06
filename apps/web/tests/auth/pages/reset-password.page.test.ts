@@ -1,4 +1,5 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import type { BrowserContext, Page } from '@playwright/test'
+import { expect, test } from '@/app/tests/shared/fixtures/BrowserErrorsFixture'
 
 import type { SessionDto } from '@stardust/core/auth/structures/dtos'
 import { SessionFaker } from '../../../../../packages/core/src/auth/domain/structures/fakers'

@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from '@/app/tests/shared/fixtures/BrowserErrorsFixture'
 
 import { ServerMock } from '@/app/tests/shared/mocks/ServerMock'
 import type { ServerMockRoute } from '@/app/tests/shared/types/ServerMockRoute'

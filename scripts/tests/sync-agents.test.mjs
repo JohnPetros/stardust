@@ -21,14 +21,13 @@ async function generateAgents() {
   const root = await mkdtemp(path.join(tmpdir(), 'stardust-sync-agents-'))
   await mkdir(path.join(root, 'scripts'), { recursive: true })
   await mkdir(path.join(root, 'documentation/agents'), { recursive: true })
-  await cp(
-    path.join(scriptsDirectory, 'sync-agents.mjs'),
-    path.join(root, 'scripts/sync-agents.mjs'),
-  )
+  for (const script of ['sync-agents.mjs', 'markdown-links.mjs'])
+    await cp(path.join(scriptsDirectory, script), path.join(root, 'scripts', script))
+  await writeFile(path.join(root, 'documentation/rules.md'), '# Rules\n')
   for (const name of AGENTS)
     await writeFile(
       path.join(root, `documentation/agents/${name}.md`),
-      `---\nname: ${name}\ndescription: ${name} fixture\n---\n\n# ${name}\n\nBody.\n`,
+      `---\nname: ${name}\ndescription: ${name} fixture\n---\n\n# ${name}\n\nRead [rules](../rules.md).\n`,
     )
   await execFileAsync(process.execPath, [path.join(root, 'scripts/sync-agents.mjs')], {
     cwd: root,
@@ -84,6 +83,13 @@ test('generates per-agent tool restrictions for Claude Code, OpenCode and Codex'
       await read(root, '.codex/agents/builder-agent.toml'),
       /sandbox_mode = "workspace-write"/,
     )
+
+    // Both copies sit two folders down, so the link must leave them to reach the file.
+    for (const directory of ['.claude/agents', '.opencode/agents'])
+      assert.match(
+        await read(root, `${directory}/custom-agent.md`),
+        /\[rules\]\(\.\.\/\.\.\/documentation\/rules\.md\)/,
+      )
 
     const custom = await read(root, '.claude/agents/custom-agent.md')
     assert.doesNotMatch(custom, /^(tools|disallowedTools):/m)

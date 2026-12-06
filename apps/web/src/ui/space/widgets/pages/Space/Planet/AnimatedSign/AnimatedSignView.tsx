@@ -13,7 +13,9 @@ const variants: Variants = {
 }
 
 const TONE_CLASS_NAME = {
-  success: 'border border-theme-success',
+  // The opened plate has a longer meta line and gets more room on Desktop; long
+  // concepts still wrap.
+  success: 'border border-theme-success lg:max-w-[368px]',
   reward: 'border-2 border-theme-reward',
   quiet: 'border border-theme-border-quiet',
 } as const

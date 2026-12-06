@@ -103,7 +103,48 @@ describe('List Galaxies Use Case', () => {
       planetsCount: galaxy.planetsCount.value,
       completedPlanetsCount: 0,
       isCurrent: true,
+      closingVideo: galaxy.closingVideo?.value,
     })
+  })
+
+  it('should return the closing video only for the published galaxy', async () => {
+    const published = GalaxiesFaker.fake({
+      position: 1,
+      status: 'published',
+      closingVideo: 'published-closing.mp4',
+    })
+    const announced = GalaxiesFaker.fake({
+      position: 2,
+      status: 'announced',
+      closingVideo: 'announced-closing.mp4',
+    })
+    galaxiesRepository.findAll.mockResolvedValue([published, announced])
+
+    const response = await useCase.execute({
+      currentGalaxyId: null,
+      completedPlanetsIds: [],
+    })
+
+    expect(response.map((galaxy) => galaxy.closingVideo)).toEqual([
+      'published-closing.mp4',
+      null,
+    ])
+  })
+
+  it('should return a null closing video when the published galaxy has none', async () => {
+    const published = GalaxiesFaker.fake({
+      position: 1,
+      status: 'published',
+      closingVideo: null,
+    })
+    galaxiesRepository.findAll.mockResolvedValue([published])
+
+    const response = await useCase.execute({
+      currentGalaxyId: null,
+      completedPlanetsIds: [],
+    })
+
+    expect(response[0].closingVideo).toBeNull()
   })
 
   it('should mark only the stored published galaxy as the current one', async () => {

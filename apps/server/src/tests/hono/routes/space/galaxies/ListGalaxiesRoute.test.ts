@@ -6,7 +6,7 @@ import { AuthError } from '@stardust/core/global/errors'
 
 import { ENV } from '@/constants'
 import { DrizzleClient } from '@/database/drizzle/DrizzleClient'
-import { userModel, userCompletedStarModel } from '@/database/drizzle/schema'
+import { galaxyModel, userModel, userCompletedStarModel } from '@/database/drizzle/schema'
 import { AuthFixture } from '@/tests/fixtures/AuthFixture'
 import { HonoFixture } from '@/tests/fixtures/HonoFixture'
 import { ProfileFixture } from '@/tests/fixtures/ProfileFixture'
@@ -122,6 +122,7 @@ describe('[GET] /space/galaxies', () => {
         position: 1,
         planetsCount: 1,
         completedPlanetsCount: 0,
+        closingVideo: 'galaxy-provisional-closing.mp4',
       }),
     )
     expect(response.body[2]).toEqual(
@@ -132,8 +133,35 @@ describe('[GET] /space/galaxies', () => {
         planetsCount: null,
         completedPlanetsCount: null,
         isCurrent: false,
+        closingVideo: null,
       }),
     )
+  })
+
+  it('should expose the stored closing video of published galaxies only', async () => {
+    const published = await createGalaxy({ position: 1, status: 'published' })
+    const announced = await createGalaxy({ position: 2, status: 'announced' })
+    for (const galaxy of [published, announced]) {
+      await supabaseFixture.database
+        .update(galaxyModel)
+        .set({ closingVideo: 'galaxy-own-closing.mp4' })
+        .where(eq(galaxyModel.id, galaxy.id))
+    }
+
+    const response = await request(honoFixture.server)
+      .get('/space/galaxies')
+      .set(authFixture.getAuthorizationHeader())
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.ok)
+    expect(
+      response.body.map((galaxy: { id: string; closingVideo: string | null }) => [
+        galaxy.id,
+        galaxy.closingVideo,
+      ]),
+    ).toEqual([
+      [published.id, 'galaxy-own-closing.mp4'],
+      [announced.id, null],
+    ])
   })
 
   it('should flag only the current galaxy of the authenticated account as current', async () => {

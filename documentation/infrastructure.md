@@ -106,7 +106,7 @@ do `e2e-tester` falha com `browser_unavailable`; não use `--no-sandbox` nem
 | web prod    | Desabilitado           | GitHub Actions workflow em `release: published` aciona webhook do Coolify                              |
 | web staging | Habilitado             | Push em `main` (paths: `apps/web/**`, `packages/core/**`, `packages/validation/**`, `packages/lsp/**`) |
 | server      | Depende da preferência | Push em `main` (paths: `apps/server/**`, `packages/core/**`, `packages/validation/**`) via workflow    |
-| server staging | Desabilitado no Coolify | Push relevante em `main` ou execução manual `initial_cutover` do workflow `Server app staging CD`, que migra, envia as imagens, roda o seed e aciona o webhook |
+| server staging | Desabilitado no Coolify | Push relevante em `main` ou execução manual `initial_cutover` do workflow `Server app staging CD`, que migra, envia as imagens e os vídeos, roda o seed e aciona o webhook |
 | backoffice      | Habilitado             | Push em `main` (paths: `apps/backoffice/**`)                                                               |
 | crew        | Desabilitado no Coolify | Push relevante em `main` ou execução manual do workflow `Crew app CD`, que aciona o webhook e verifica revisão e saúde |
 
@@ -143,7 +143,7 @@ do `e2e-tester` falha com `browser_unavailable`; não use `--no-sandbox` nem
 | `server-app-ci.yaml`              | PR → `main` (paths server)   | Codecheck, typecheck, testes, build                                                          |
 | `core-mutation-ci.yaml`           | PR → `main` (paths core)     | Testes de mutação (Stryker) dos casos de uso do Core e gate de score                         |
 | `server-app-cd-coolify.yml`       | Push → `main` (paths server) | Migra banco (Supabase CLI) → aciona webhook Coolify                                          |
-| `server-app-staging-cd.yml`       | Push → `main` (paths server) ou `workflow_dispatch` com `initial_cutover` | Preflight → migrate → preflight → imagens no R2 de staging → seed de staging → webhook Coolify → SHA e health; environment `staging`, grupo `stardust-web-staging` |
+| `server-app-staging-cd.yml`       | Push → `main` (paths server) ou `workflow_dispatch` com `initial_cutover` | Preflight → migrate → preflight → imagens e vídeos no R2 de staging → seed de staging → webhook Coolify → SHA e health; environment `staging`, grupo `stardust-web-staging` |
 | `web-app-ci.yaml`                 | PR → `main` (paths web)      | Codecheck, typecheck, testes, build                                                          |
 | `web-app-cd-coolify.yaml`         | Release published            | Aciona webhook Coolify → notifica Discord                                                    |
 | `web-app-staging-cd-coolify.yaml` | Push → `main` (paths web)    | Aciona webhook Coolify → notifica Discord                                                    |
@@ -340,7 +340,7 @@ O workflow `server-app-staging-cd.yml` (`Server app staging CD`) roda no environ
 1. `db:preflight` (`server-owned`; no `initial_cutover`, `legacy` seguido de `db:adopt`);
 2. `db:migrate`;
 3. `db:preflight` (`server-owned`);
-4. `node scripts/seed-staging-assets.mjs`: envia as dez imagens `images/planets/planet-<id>-image.webp` ao R2 de staging com `Content-Type: image/webp` e `CacheControl: no-cache`, confirma a leitura pública de cada uma em `STAGING_CDN_URL` e nunca lista, apaga nem altera policy de nenhum objeto; recusa antes de qualquer chamada ao R2 se faltarem credenciais, se `S3_BUCKET_NAME` diferir de `STAGING_ASSETS_BUCKET`, se for igual a `PRODUCTION_ASSETS_BUCKET` ou se `MODE=production`;
+4. `node scripts/seed-staging-assets.mjs`: envia as dez imagens `images/planets/planet-<id>-image.webp` e os três vídeos do catálogo (`videos/planets/` e `videos/galaxies/`) ao R2 de staging, com `Content-Type: image/webp` ou `video/mp4` e `CacheControl: no-cache`, confirma a leitura pública de cada uma em `STAGING_CDN_URL` e nunca lista, apaga nem altera policy de nenhum objeto; recusa antes de qualquer chamada ao R2 se faltarem credenciais, se `S3_BUCKET_NAME` diferir de `STAGING_ASSETS_BUCKET`, se for igual a `PRODUCTION_ASSETS_BUCKET` ou se `MODE=production`;
 5. `pnpm --filter @stardust/server run db:seed:staging`: recarrega o catálogo e as contas de demonstração só no projeto de staging, com as senhas de `USER_EXPLORER_PASSWORD` e `SEED_ADMIN_PASSWORD`; recusa produção ou outro projeto antes de qualquer escrita;
 6. webhook do Coolify (`COOLIFY_WEBHOOK_SERVER_STG`), espera do deploy, conferência do SHA implantado e health `2xx` em `SERVER_STG_HEALTH_URL`.
 
@@ -416,6 +416,16 @@ As migrations `0006`–`0008` (fatos de progresso, catálogo de dez planetas e r
 #### Passo de release: imagens dos planetas
 
 O `scripts/seed-staging-assets.mjs` só escreve no bucket de staging. Antes do deploy da release que introduz a trilha, envie manualmente ao R2 de produção as dez imagens `planet-<id>-image.webp` listadas em `seed-catalog.json` (de `apps/server/src/database/seeders/assets/images/planets/`) para `images/planets/`, com `Content-Type: image/webp` e leitura pública, sem apagar nem alterar outros objetos.
+
+#### Passo de release: vídeos do catálogo
+
+A Web carrega os vídeos de `videos/planets` e `videos/galaxies` no storage. O `scripts/seed-staging-assets.mjs` só escreve no bucket de staging. Antes do deploy da release que introduz os vídeos, envie manualmente ao R2 de produção, com `Content-Type: video/mp4` e leitura pública, sem apagar nem alterar outros objetos (arquivos de `apps/server/src/database/seeders/assets/videos/`):
+
+- `planets/planet-aurora-presentation.mp4` → `videos/planets/planet-aurora-presentation.mp4`;
+- `provisional.mp4` → `videos/planets/planet-provisional-presentation.mp4`;
+- `provisional.mp4` → `videos/galaxies/galaxy-provisional-closing.mp4`.
+
+Trocar um vídeo provisório é enviar outro arquivo com o mesmo nome ou apontar a coluna do catálogo para um novo nome por migration.
 
 #### Passo de release: animações das galáxias
 

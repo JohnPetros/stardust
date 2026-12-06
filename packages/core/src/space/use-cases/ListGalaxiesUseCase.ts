@@ -38,6 +38,7 @@ export class ListGalaxiesUseCase implements UseCase<Request, Response> {
           ? galaxy.countCompletedPlanets(completedIds).value
           : null,
         isCurrent: currentGalaxy?.id.value === galaxy.id.value,
+        closingVideo: isPublished ? (galaxy.closingVideo?.value ?? null) : null,
       }
     })
   }

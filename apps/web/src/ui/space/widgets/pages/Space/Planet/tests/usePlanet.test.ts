@@ -162,4 +162,125 @@ describe('usePlanet', () => {
 
     expect(result.current.view.isAnimated).toBe(false)
   })
+
+  it('should open the video dialog only when the lock finishes opening', async () => {
+    const { result } = Hook()
+
+    await act(async () => {
+      await result.current.handleOpen()
+    })
+
+    expect(result.current.view.videoDialog.isOpen).toBe(false)
+
+    act(() => result.current.handleOpeningEnd())
+
+    expect(result.current.view.videoDialog).toEqual({
+      isOpen: true,
+      isFirstOpening: true,
+    })
+  })
+
+  it('should ignore replay while the lock of a just opened planet is opening', async () => {
+    const { result, rerender } = renderHook(
+      (opened: boolean) =>
+        usePlanet({
+          planet,
+          openingPlanetId: null,
+          openPlanet,
+          showError,
+          space: { trail: makeTrail(opened), currentItem: null, refreshTrail },
+        }),
+      { initialProps: false },
+    )
+
+    await act(async () => {
+      await result.current.handleOpen()
+    })
+    rerender(true)
+    act(() => result.current.handleReplay())
+
+    expect(result.current.view.videoDialog.isOpen).toBe(false)
+
+    act(() => result.current.handleOpeningEnd())
+    act(() => result.current.handleVideoDialogClose())
+    act(() => result.current.handleReplay())
+
+    expect(result.current.view.videoDialog).toEqual({
+      isOpen: true,
+      isFirstOpening: false,
+    })
+  })
+
+  it('should replay the video of an opened planet without opening it again', async () => {
+    const { result } = Hook({ space: { trail: makeTrail(true) } })
+
+    expect(result.current.view.isReplayable).toBe(true)
+    expect(result.current.view.buttonId).toBe(`planet-${planet.id.value}`)
+
+    act(() => result.current.handleReplay())
+
+    expect(result.current.view.videoDialog).toEqual({
+      isOpen: true,
+      isFirstOpening: false,
+    })
+    expect(result.current.view.isJustOpened).toBe(false)
+    expect(openPlanet).not.toHaveBeenCalled()
+    expect(refreshTrail).not.toHaveBeenCalled()
+  })
+
+  it('should not replay nor open the video of a planet that is not opened', () => {
+    const { result } = Hook()
+
+    act(() => result.current.handleReplay())
+
+    expect(result.current.view.isReplayable).toBe(false)
+    expect(result.current.view.videoDialog.isOpen).toBe(false)
+  })
+
+  it('should keep the video dialog closed when opening the planet fails', async () => {
+    openPlanet.mockRejectedValue(new Error('failed'))
+    const { result } = Hook()
+
+    await act(async () => {
+      await result.current.handleOpen()
+    })
+
+    expect(result.current.view.videoDialog.isOpen).toBe(false)
+    expect(showError).toHaveBeenCalledTimes(1)
+  })
+
+  it('should neither offer replay nor present a dialog for a planet without video', () => {
+    const silentPlanet = Planet.create({ ...planet.dto, presentationVideo: null })
+    const { result } = Hook({ planet: silentPlanet, space: { trail: makeTrail(true) } })
+
+    act(() => {
+      result.current.handleReplay()
+      result.current.handleOpeningEnd()
+    })
+
+    expect(result.current.view.isReplayable).toBe(false)
+    expect(result.current.view.videoDialog.isOpen).toBe(false)
+  })
+
+  it('should close the dialog and give the focus back to the planet button', () => {
+    jest.useFakeTimers()
+    const button = document.createElement('button')
+    button.id = `planet-${planet.id.value}`
+    document.body.append(button)
+    const { result } = Hook({ space: { trail: makeTrail(true) } })
+    act(() => result.current.handleReplay())
+
+    act(() => result.current.handleVideoDialogClose())
+
+    expect(result.current.view.videoDialog.isOpen).toBe(false)
+    expect(button).not.toHaveFocus()
+
+    act(() => {
+      jest.runOnlyPendingTimers()
+    })
+
+    expect(button).toHaveFocus()
+    button.remove()
+    jest.useRealTimers()
+  })
 })

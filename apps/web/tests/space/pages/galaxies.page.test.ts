@@ -1,10 +1,5 @@
-import {
-  expect,
-  test,
-  type BrowserContext,
-  type Page,
-  type Request,
-} from '@playwright/test'
+import type { BrowserContext, Page, Request } from '@playwright/test'
+import { expect, test } from '@/app/tests/shared/fixtures/BrowserErrorsFixture'
 
 import { AccountsFaker } from '../../../../../packages/core/src/auth/domain/entities/fakers'
 import { UsersFaker } from '../../../../../packages/core/src/profile/domain/entities/fakers'

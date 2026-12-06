@@ -1,4 +1,5 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import type { BrowserContext, Page } from '@playwright/test'
+import { expect, test } from '@/app/tests/shared/fixtures/BrowserErrorsFixture'
 
 import type { AccountDto } from '../../../../../packages/core/src/auth/domain/entities/dtos/AccountDto'
 import type { UserDto } from '../../../../../packages/core/src/profile/domain/entities/dtos/UserDto'
@@ -410,7 +411,11 @@ test.describe('/auth/account-confirmation', () => {
   test('navigates to space from the main action after success', async ({
     page,
     context,
+    browserErrors,
   }) => {
+    // Only the redirect is checked: the Space page behind it has no mocks here.
+    browserErrors.allow(/Unmocked request: GET \/space\/galaxies\/current/)
+
     test.setTimeout(60000)
 
     const account = createAuthenticatedAccountDto()

@@ -19,6 +19,7 @@ type GalaxyProps = {
   position: OrdinalNumber
   status: GalaxyStatus
   planetsIds: IdsList
+  closingVideo: Text | null
 }
 
 export class Galaxy extends Entity<GalaxyProps> {
@@ -32,6 +33,7 @@ export class Galaxy extends Entity<GalaxyProps> {
         position: OrdinalNumber.create(dto.position, 'Posição da galáxia'),
         status: GalaxyStatus.create(dto.status),
         planetsIds: IdsList.create(dto.planetsIds),
+        closingVideo: dto.closingVideo ? Text.create(dto.closingVideo) : null,
       },
       dto.id,
     )
@@ -58,6 +60,10 @@ export class Galaxy extends Entity<GalaxyProps> {
 
   get animation(): Text {
     return this.props.animation
+  }
+
+  get closingVideo(): Text | null {
+    return this.props.closingVideo
   }
 
   get position(): OrdinalNumber {
@@ -94,6 +100,7 @@ export class Galaxy extends Entity<GalaxyProps> {
       position: this.position.value,
       status: this.status.value,
       planetsIds: this.planetsIds.dto,
+      closingVideo: this.closingVideo?.value ?? null,
     }
   }
 }

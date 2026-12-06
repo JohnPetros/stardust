@@ -22,6 +22,7 @@ export class GalaxiesFaker {
       position: faker.number.int({ min: 1, max: 20 }),
       status: 'published',
       planetsIds: GalaxiesFaker.fakePlanetsIds(),
+      closingVideo: `${faker.string.alphanumeric(8)}.mp4`,
       ...baseDto,
     }
   }

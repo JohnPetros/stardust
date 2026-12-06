@@ -454,9 +454,18 @@ conformance atual e nenhuma evidência bloqueante. Com autorização para commit
 2. invoca `commit` para commits intencionais;
 3. invoca `open-pr` para criar ou atualizar um PR ready-for-review;
 4. aguarda cada workflow aplicável no HEAD atual do PR;
-5. registra nome, resultado, URL e SHA em Evaluation;
+5. deixa o resultado do CI no PR, sem registrá-lo em Evaluation;
 6. em falha, roteia imediatamente para `implement-spec` ou amendment, republica e repete CI;
-7. após CI verde, marca Spec, Plan e Evaluation como `completed`.
+7. após CI verde e conversas bloqueantes resolvidas, marca Spec, Plan e Evaluation como `completed`;
+8. commita e publica esses documentos no mesmo PR e aguarda o CI do novo HEAD.
+
+**Os documentos de entrega atualizados sempre entram no PR.** Spec, Plan e Evaluation nunca ficam
+apenas no working tree de uma entrega publicada: toda atualização deles, inclusive a que os marca
+como `completed`, é commitada e publicada no branch do PR antes de a entrega ser reportada como
+concluída. A autorização de publicação da entrega cobre esses commits, mas não cobre merge nem
+deploy. Como os resultados do CI e do review ficam no PR, o commit de fechamento não gera outra
+atualização dos documentos. Se o CI do novo HEAD falhar ou surgir um apontamento bloqueante, a
+entrega é reaberta.
 
 Antes de marcar os artefatos como `completed`, `conclude-spec` analisa todos os findings,
 warnings e falhas da entrega e identifica causas que possam se repetir. Lacunas de processo,

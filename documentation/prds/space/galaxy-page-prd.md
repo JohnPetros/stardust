@@ -18,7 +18,9 @@ source:
     ref: Página renomeada de Espaço para Galáxia, com nomes técnicos mantidos, aprovado em 2026-11-14
   - type: direct-request
     ref: Foguete indicador de posição removido definitivamente da Galáxia, aprovado em 2026-11-15
-last_updated_at: 2026-11-15
+  - type: direct-request
+    ref: Redação alinhada à regra de RP-10 (a abertura libera a primeira estrela), sem mudança de comportamento, aprovada em 2026-12-02
+last_updated_at: 2026-12-02
 ---
 
 # PRD — Trilha e Galáxia
@@ -33,7 +35,7 @@ A Galáxia é a página de progressão da trilha de aprendizagem do Stardust par
 
 A experiência deve mostrar onde continuar, o que já foi concluído e o que ainda está bloqueado. O aluno deve poder consultar detalhes, abrir conteúdo liberado e voltar ao ponto atual sem percorrer novamente todo o mapa.
 
-Os planetas passam a ser interativos. Um planeta liberado precisa ser aberto pelo aluno: o clique libera suas estrelas e apresenta, em um diálogo, o vídeo de apresentação do planeta, que pode ser revisto depois. Todo planeta ainda não aberto mostra um cadeado sobre sua ilustração; no clique, o cadeado se abre e se desfaz antes de o diálogo aparecer. Ao concluir toda a trilha, um vídeo de encerramento precede os agradecimentos. Nesta versão, o planeta oferece apenas esse vídeo.
+Os planetas passam a ser interativos. Um planeta liberado precisa ser aberto pelo aluno: o clique libera sua primeira estrela e apresenta, em um diálogo, o vídeo de apresentação do planeta, que pode ser revisto depois. Todo planeta ainda não aberto mostra um cadeado sobre sua ilustração; no clique, o cadeado se abre e se desfaz antes de o diálogo aparecer. Ao concluir toda a trilha, um vídeo de encerramento precede os agradecimentos. Nesta versão, o planeta oferece apenas esse vídeo.
 
 A trilha de dez planetas definida em [Narrativa e universo das histórias](../lesson/story-narrative-prd.md) substitui a trilha anterior: todos os alunos começam no primeiro planeta e mantêm o que acumularam na conta.
 
@@ -101,10 +103,10 @@ Jobs to Be Done:
 | Desbloqueada não significa concluída | Usar conclusão confirmada, não apenas acesso liberado, nos estados e contadores. |
 | Catálogo e progresso vêm das áreas responsáveis | A página não cria conclusões nem atribui recompensas por interação visual. |
 | A substituição da trilha foi aprovada como decisão de produto; sua execução não foi especificada | RP-12 define o resultado esperado. A operação sobre catálogo e progresso exige escopo próprio antes de ser executada. |
-| Os vídeos são arquivos pré-renderizados e podem falhar ao carregar | Validar que a abertura do planeta e a liberação das estrelas não dependem do carregamento, da reprodução ou do término do vídeo. |
+| Os vídeos são arquivos pré-renderizados e podem falhar ao carregar | Validar que a abertura do planeta e a liberação da primeira estrela não dependem do carregamento, da reprodução ou do término do vídeo. |
 | O estado de abertura do planeta acompanha a conta | Validar a abertura entre sessões e dispositivos, não apenas o estado local da página. |
 | Os vídeos possuem áudio, podem ser assistidos sem som e não possuem legendas separadas | Validar que cada vídeo é compreendido sem som e que todo texto necessário aparece na própria animação. |
-| A animação do cadeado pode não carregar ou não ser reproduzida | Validar que a abertura do planeta, a liberação das estrelas e a apresentação do diálogo não dependem de a animação carregar, tocar ou terminar. |
+| A animação do cadeado pode não carregar ou não ser reproduzida | Validar que a abertura do planeta, a liberação da primeira estrela e a apresentação do diálogo não dependem de a animação carregar, tocar ou terminar. |
 | A ferramenta de produção dos vídeos não é dependência da aplicação | Não exigir da Web App nenhum componente de composição ou renderização de vídeo. |
 | Não há metas numéricas novas | Não inventar metas ou exigir novos eventos de analytics nesta entrega. |
 | Detalhes mobile apresentados em painel inferior | A experiência mobile não deve usar expansão dos detalhes abaixo da estrela. |
@@ -374,7 +376,7 @@ Necessidades do usuário:
 
 - Como aluno, quero abrir um planeta e conhecer o lugar, para começar suas estrelas sabendo onde estou na história.
 
-Resultado: o aluno abre o planeta liberado com um clique, que libera as estrelas, desfaz o cadeado e apresenta o vídeo de apresentação em um diálogo; depois, pode rever o vídeo.
+Resultado: o aluno abre o planeta liberado com um clique, que libera a primeira estrela, desfaz o cadeado e apresenta o vídeo de apresentação em um diálogo; depois, pode rever o vídeo.
 
 Atores: aluno autenticado.
 
@@ -383,8 +385,8 @@ Atores: aluno autenticado.
 - Um planeta liberado deve exigir uma ação explícita do aluno para ser aberto. Nenhum planeta é aberto automaticamente, incluindo o primeiro.
 - A ação de abrir deve, no mesmo momento, registrar o planeta como aberto e liberar sua primeira estrela. Em seguida, deve tocar a animação de abertura do cadeado e, ao seu término, apresentar o diálogo do planeta.
 - O diálogo do planeta só deve ser apresentado depois que a animação de abertura terminar. Um único clique deve conduzir da abertura ao diálogo, sem exigir segunda ação.
-- A liberação das estrelas não deve depender de o vídeo carregar, ser reproduzido, ser assistido até o fim ou ser pulado.
-- O registro da abertura, a liberação das estrelas e a apresentação do diálogo não devem depender de a animação de abertura carregar, tocar ou terminar. Se a animação não puder ser reproduzida, o diálogo deve ser apresentado mesmo assim.
+- A liberação da primeira estrela não deve depender de o vídeo carregar, ser reproduzido, ser assistido até o fim ou ser pulado.
+- O registro da abertura, a liberação da primeira estrela e a apresentação do diálogo não devem depender de a animação de abertura carregar, tocar ou terminar. Se a animação não puder ser reproduzida, o diálogo deve ser apresentado mesmo assim.
 - A animação de abertura deve tocar uma única vez por planeta, na ação que o abre. Rever o vídeo de um planeta aberto não deve repeti-la.
 - O estado de abertura deve acompanhar a conta entre sessões e dispositivos. Um planeta aberto não deve voltar a exigir abertura.
 - O diálogo deve reproduzir o vídeo de apresentação do planeta automaticamente ao abrir.
@@ -407,7 +409,7 @@ Atores: aluno autenticado.
 - O diálogo deve oferecer um controle para ligar e desligar o som do vídeo. Com a preferência de som da aplicação desligada, o vídeo deve começar sem som.
 - Se o navegador impedir a reprodução automática com som, o vídeo deve começar sem som, com o controle de som disponível.
 - Com preferência por movimento reduzido, o diálogo deve abrir com o vídeo parado e uma ação explícita para reproduzir.
-- Se o vídeo não carregar, o diálogo deve informar a falha e oferecer nova tentativa, mantendo o planeta aberto e as estrelas liberadas.
+- Se o vídeo não carregar, o diálogo deve informar a falha e oferecer nova tentativa, mantendo o planeta aberto e a primeira estrela disponível.
 - Ao fechar o diálogo, o mapa deve mostrar o planeta aberto e sua primeira estrela disponível, com o foco devolvido ao planeta.
 - No mobile, o diálogo deve caber na largura disponível, sem scroll horizontal.
 
@@ -594,7 +596,7 @@ Atores: aluno autenticado. Requisitos: RP-02, RP-05, RP-08 e RP-10.
 6. O vídeo de apresentação começa automaticamente; com movimento reduzido, aguarda uma ação de reproduzir.
 7. O aluno assiste, pula o vídeo ou fecha o diálogo.
 8. O mapa mostra o planeta aberto, sem cadeado, e a primeira estrela disponível.
-9. Se o vídeo não carregar, o diálogo informa a falha e oferece nova tentativa; o planeta permanece aberto e as estrelas, liberadas.
+9. Se o vídeo não carregar, o diálogo informa a falha e oferece nova tentativa; o planeta permanece aberto e a primeira estrela, disponível.
 
 #### JN-09 — Rever o vídeo de um planeta
 
@@ -664,8 +666,8 @@ Atores: aluno autenticado. Requisitos: RP-02, RP-10 e RP-13. Depende da publica�
 | Ícones inativos com aparência desabilitada | Ícones legíveis; destaque verde apenas no item ativo. |
 | Falha tratada apenas como erro de rota | Feedback com “Tentar novamente”, separado do vazio. |
 | Todos os planetas liberados desde o início | Liberação em ordem; apenas o primeiro planeta começa liberado. |
-| Vídeo reproduzido sozinho ao liberar o planeta, sem ação do aluno | O aluno abre o planeta; o clique libera as estrelas e apresenta o diálogo com o vídeo. |
-| Liberar as estrelas somente após assistir ou pular o vídeo | As estrelas são liberadas no clique que abre o planeta. |
+| Vídeo reproduzido sozinho ao liberar o planeta, sem ação do aluno | O aluno abre o planeta; o clique libera a primeira estrela e apresenta o diálogo com o vídeo. |
+| Liberar as estrelas somente após assistir ou pular o vídeo | A primeira estrela é liberada no clique que abre o planeta. |
 | Vídeo de abertura e de gancho em cada estrela | Um vídeo de apresentação por planeta. |
 | Vídeos de conclusão de planeta e de reviravolta | Fora desta versão; as reviravoltas são contadas dentro das histórias. |
 | Legendas como faixa separada, com controle para ligar e desligar | Vídeo compreensível pela imagem; o texto necessário faz parte da animação. |

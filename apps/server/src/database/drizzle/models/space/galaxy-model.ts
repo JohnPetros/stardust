@@ -23,6 +23,9 @@ export const galaxyModel = pgTable(
     name: text('name').notNull(),
     description: text('description').notNull(),
     animation: text('animation').notNull(),
+    closingVideo: text('closing_video')
+      .notNull()
+      .default('galaxy-provisional-closing.mp4'),
     position: integer('position').notNull(),
     status: galaxyStatusEnum('status').notNull(),
   },
