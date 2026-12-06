@@ -429,11 +429,8 @@ locais aparece em `forbiddenTestPaths` e falha o CI.
 | `db:test`             | Inicia os serviços Supabase necessários e reinicia o banco local de testes.                                |
 | `db:migrate`          | Aplica as migrations Drizzle com `tsx scripts/migrate-database.ts`, inclusive as posteriores à transição.  |
 | `db:preflight`        | Verifica o estado de transição ou, com migrations posteriores, o prefixo e o journal completo no ledger.   |
-| `db:prod`             | Vincula a CLI Supabase ao projeto de produção.                                                             |
-| `db:dev`              | Vincula a CLI Supabase ao projeto de desenvolvimento.                                                      |
 | `db:pull`             | Baixa os schemas Auth, Public, Storage e Realtime.                                                         |
 | `db:push`             | Aplica migrations ao projeto Supabase vinculado.                                                           |
-| `db:types`            | Gera os tipos TypeScript do banco de desenvolvimento.                                                      |
 | `db:revert`           | Marca uma migration como revertida; o ID da migration é argumento posicional.                              |
 | `update`              | Atualiza uma dependência específica com `ncu`; o nome da dependência é argumento posicional.               |
 | `test:unit`           | Executa o projeto Jest `unit` do Server (controllers, jobs, tools e demais testes sem serviço externo).    |
@@ -446,13 +443,12 @@ locais aparece em `forbiddenTestPaths` e falha o CI.
 Exemplos de comandos de banco:
 
 ```bash
-pnpm --filter @stardust/server run db:dev
 pnpm --filter @stardust/server run db:migrate
 pnpm --filter @stardust/server run db:revert 20240101000000
 pnpm --filter @stardust/server run update nome-do-pacote
 ```
 
-Os comandos `db:prod`, `db:push` e `db:revert` alteram estado externo ou o
+Os comandos `db:push` e `db:revert` alteram estado externo ou o
 histórico de migrations. Confirme o projeto e os parâmetros antes de executá-
 los.
 
@@ -619,7 +615,7 @@ verificações gerais do Turbo. Os testes de `scripts/sync-studio.mjs` ficam em
 ## Seed local por módulo
 
 O seed é independente de `db:test` e usa um snapshot versionado do conteúdo do
-Supabase staging (`rveubqzvfbqbcpmuevnm`), exportado em 2026-10-10. Não acessa
+Supabase staging anterior (`rveubqzvfbqbcpmuevnm`, conta antiga), exportado em 2026-10-10. Não acessa
 staging durante a execução. O entry point é
 `apps/server/src/database/seed.ts`; cada domínio possui seu seeder em
 `apps/server/src/database/seeders/<Domínio>Seeder.ts`, com `clear()` e `run(seed)`.
@@ -652,10 +648,10 @@ reverte também o reset de Auth; o pool fecha ao concluir ou falhar.
 
 `pnpm --filter @stardust/server run db:seed:staging` (`seed.ts --environment staging`)
 carrega o mesmo catálogo versionado e as contas de demonstração no projeto de staging
-(`rveubqzvfbqbcpmuevnm`), sem ler o `.env.local`: `DATABASE_URL`, `USER_EXPLORER_PASSWORD`
+(`rxffdkvohnabhaicsakw`), sem ler o `.env.local`: `DATABASE_URL`, `USER_EXPLORER_PASSWORD`
 e `SEED_ADMIN_PASSWORD` vêm só de variáveis de ambiente (no CD, de secrets do
 environment `staging`). A guarda recusa, antes de qualquer escrita, a ausência das
-senhas, o host de produção (`aukqejqsiqsqowafpppb`) ou de outro projeto e `MODE=production`;
+senhas, os projetos de produção (`oofacaphsxarurlefvbz` e o antigo `aukqejqsiqsqowafpppb`) ou qualquer outro projeto e `MODE=production`;
 `--environment local` (o padrão de `db:seed`) mantém a guarda de loopback e as senhas
 do fixture. Não rode localmente contra staging: o comando existe para o workflow
 `Server app staging CD`.
@@ -923,7 +919,7 @@ Os scripts listados acima ainda descrevem o estado implementado. Para a entrega 
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `db:generate`  | Drizzle Kit generate sobre src/database/drizzle/schema.ts agregando models; out em src/database/drizzle/migrations; execução local, sem introspecção remota implícita. |
 | `db:migrate`   | Aplica migrations Drizzle pendentes; URL por ambiente, sem reset, sem execução no boot.                                                                                |
-| `db:preflight` | Compara catálogo/histórico com baseline, apenas leitura; não imprime dados nem credenciais.                                                                            |
+| `db:preflight` | Compara catálogo/histórico com baseline, apenas leitura; não imprime dados nem credenciais. A fase `empty` confirma banco sem ledger e sem objetos de aplicação.       |
 | `db:adopt`     | Adota baseline em banco existente somente após parity; nunca marca a migration de revogação como já aplicada.                                                          |
 | `db:test`      | Prepara Compose com .env.local raiz, reset exclusivamente local, migrations Drizzle sem seed.                                                                          |
 

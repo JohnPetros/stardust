@@ -75,7 +75,7 @@ test('seed help works without credentials and unknown arguments fail without con
 })
 
 const STAGING_URL =
-  'postgresql://postgres.rveubqzvfbqbcpmuevnm:secret@aws-0-sa-east-1.pooler.supabase.com:5432/postgres'
+  'postgresql://postgres.rxffdkvohnabhaicsakw:secret@aws-0-us-east-1.pooler.supabase.com:5432/postgres'
 const stagingEnvironment = {
   DATABASE_URL: STAGING_URL,
   GOD_ACCOUNT_IDS: '',
@@ -92,7 +92,15 @@ test('staging seed preflight accepts only the staging project with account passw
     { USER_EXPLORER_PASSWORD: '', SEED_ADMIN_PASSWORD: '' },
     {
       DATABASE_URL:
+        'postgresql://postgres.oofacaphsxarurlefvbz:secret@aws-0-us-east-2.pooler.supabase.com:5432/postgres',
+    },
+    {
+      DATABASE_URL:
         'postgresql://postgres.aukqejqsiqsqowafpppb:secret@aws-0-sa-east-1.pooler.supabase.com:5432/postgres',
+    },
+    {
+      DATABASE_URL:
+        'postgresql://postgres.rveubqzvfbqbcpmuevnm:secret@aws-0-sa-east-1.pooler.supabase.com:5432/postgres',
     },
     { DATABASE_URL: 'postgresql://postgres:secret@db.otherprojectref.supabase.co:5432/postgres' },
     { DATABASE_URL: 'postgresql://postgres@127.0.0.1:54322/postgres' },

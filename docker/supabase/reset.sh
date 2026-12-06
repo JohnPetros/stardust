@@ -38,6 +38,5 @@ psql -h supabase-postgres -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -f /d
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f /docker/supabase/init/storage-compatibility.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
 CREATE EXTENSION IF NOT EXISTS unaccent WITH SCHEMA public;
-CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public;
 CREATE EXTENSION IF NOT EXISTS pgaudit WITH SCHEMA extensions;
 SQL

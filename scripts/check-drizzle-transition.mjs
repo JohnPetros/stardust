@@ -5,7 +5,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import postgres from 'postgres'
 import { readMigrationFiles } from 'drizzle-orm/migrator'
 
-/** @typedef {{environment:'local'|'dev'|'prod',manifestPath:string,phase:'legacy'|'adopted'|'server-owned'}} TransitionOptions */
+/** @typedef {{environment:'local'|'dev'|'prod',manifestPath:string,phase:'legacy'|'adopted'|'server-owned'|'empty'}} TransitionOptions */
 export const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const migrationsFolder = resolve(
   projectRoot,
@@ -195,7 +195,7 @@ export function transitionMigrations(folder = migrationsFolder) {
 function validateOptions(options) {
   if (
     !['local', 'dev', 'prod'].includes(options.environment) ||
-    !['legacy', 'adopted', 'server-owned'].includes(options.phase)
+    !['legacy', 'adopted', 'server-owned', 'empty'].includes(options.phase)
   )
     throw new Error('Invalid transition options')
   const url = process.env.DATABASE_URL
@@ -500,6 +500,14 @@ export async function inspectEmptyApplication(client, manifest) {
   return differences
 }
 
+/** A database a fresh Supabase project can bootstrap: no migration ledger and no application objects. */
+export async function inspectEmptyDatabase(client, manifest) {
+  const differences = (await readTransitionLedger(client)).length
+    ? ['Migration ledger is not empty']
+    : await inspectEmptyApplication(client, manifest)
+  return { compatible: differences.length === 0, differences }
+}
+
 export async function isEmptyApplication(client, manifest) {
   return (await inspectEmptyApplication(client, manifest)).length === 0
 }
@@ -507,6 +515,12 @@ export async function isEmptyApplication(client, manifest) {
 /** @param {TransitionOptions} options */
 export async function checkTransition(options) {
   const manifest = loadTransitionManifest(options.manifestPath)
+  if (options.phase === 'empty')
+    return withTransitionSession(
+      options,
+      (client) => inspectEmptyDatabase(client, manifest),
+      false,
+    )
   return withTransitionSession(
     options,
     (client) => inspectTransition(client, manifest, options.phase),
@@ -550,7 +564,12 @@ export function parseTransitionCli(args = process.argv.slice(2), capability = {}
         throw new Error('Invalid command arguments')
       options.environment = value
     } else if (flag === '--phase') {
-      if (value !== 'legacy' && value !== 'adopted' && value !== 'server-owned')
+      if (
+        value !== 'legacy' &&
+        value !== 'adopted' &&
+        value !== 'server-owned' &&
+        value !== 'empty'
+      )
         throw new Error('Invalid command arguments')
       options.phase = value
     } else options.manifestPath = value
@@ -565,7 +584,7 @@ export function cliOptions(args = process.argv.slice(2)) {
 
 export function transitionUsage(allowRollback = false) {
   return (
-    'Usage: --environment local|dev|prod --manifest <path> --phase legacy|adopted|server-owned --help' +
+    'Usage: --environment local|dev|prod --manifest <path> --phase legacy|adopted|server-owned|empty --help' +
     (allowRollback ? ' --rollback' : '')
   )
 }

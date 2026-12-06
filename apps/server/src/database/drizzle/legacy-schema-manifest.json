@@ -19073,11 +19073,6 @@
         "name": "uuid-ossp",
         "version": "1.1",
         "schema": "extensions"
-      },
-      {
-        "name": "vector",
-        "version": "0.8.2",
-        "schema": "public"
       }
     ]
   },
@@ -25182,11 +25177,6 @@
         "name": "uuid-ossp",
         "version": "1.1",
         "schema": "extensions"
-      },
-      {
-        "name": "vector",
-        "version": "0.8.2",
-        "schema": "public"
       }
     ]
   },

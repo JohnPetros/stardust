@@ -18,6 +18,8 @@ import {
   inspectTransition,
   inspectPostTransition,
   inspectPendingPostTransition,
+  inspectEmptyDatabase,
+  parseTransitionCli,
 } from '../check-drizzle-transition.mjs'
 
 test('role membership comparison preserves exact distinct tuples regardless of order or duplicate projections', () => {
@@ -235,6 +237,20 @@ test('pending post-transition check accepts a ledger that is a journal prefix on
   } finally {
     await rm(folder, { recursive: true, force: true })
   }
+})
+
+test('the empty phase is accepted by the CLI and refuses a database that has a migration ledger', async () => {
+  assert.equal(parseTransitionCli(['--phase', 'empty']).options.phase, 'empty')
+  assert.throws(
+    () => parseTransitionCli(['--phase', 'bootstrap']),
+    /Invalid command arguments/,
+  )
+  const rows = ledgerOf(transitionMigrations()).slice(0, 3)
+  const result = await inspectEmptyDatabase(ledgerClient(rows), manifest)
+  assert.deepEqual(result, {
+    compatible: false,
+    differences: ['Migration ledger is not empty'],
+  })
 })
 
 const execute = promisify(execFile)
@@ -566,9 +582,7 @@ export async function withOwnedClone(
       ),
     )
     await sql('ALTER TABLE storage.objects OWNER TO postgres;')
-    await sql(
-      'CREATE EXTENSION IF NOT EXISTS unaccent WITH SCHEMA public; CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public;',
-    )
+    await sql('CREATE EXTENSION IF NOT EXISTS unaccent WITH SCHEMA public;')
     if (legacy) await prepareLegacyCli(fixture)
     return await operation(fixture)
   } finally {
@@ -707,6 +721,9 @@ async function prepareLegacyCli(fixture) {
     24,
     'CLI history must contain the 24 genuine entries',
   )
+  // The frozen legacy source creates `vector`, which the server-owned manifest no longer
+  // expects; a legacy database drops it (nothing uses it) before adoption.
+  await fixture.sql('DROP EXTENSION IF EXISTS vector;')
 }
 
 if (isMain(import.meta.url)) {

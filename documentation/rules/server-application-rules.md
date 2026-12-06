@@ -66,7 +66,7 @@ pnpm run test
   - Qualidade: `pnpm --filter @stardust/server run check:code` (`lint` + `format`)
   - Tipos: `pnpm --filter @stardust/server run check:types`
   - Testes: `pnpm --filter @stardust/server run test:unit`
-  - Banco (Supabase CLI): `pnpm --filter @stardust/server run <db:local|db:pull|db:push|db:types>`
+  - Banco (Supabase CLI): `pnpm --filter @stardust/server run <db:local|db:pull|db:push>`
 - Referencia geral: `documentation/tooling.md`.
 
 ## Supabase CLI

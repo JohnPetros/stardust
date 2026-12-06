@@ -307,7 +307,7 @@ workflows do GitHub Actions e pelo painel do Coolify.
 | `SUPABASE_ACCESS_TOKEN`         | Token de acesso Supabase CLI (para migrations)                     |
 | `SUPABASE_DB_PASSWORD`          | Senha do banco Supabase (para migrations)                          |
 | `DISCORD_WEBHOOK_URL`           | Notificações de deploy no Discord                                  |
-| `DATABASE_URL` (environment `staging`) | Conexão do projeto Supabase de staging (`rveubqzvfbqbcpmuevnm`) usada por migrations e seed |
+| `DATABASE_URL` (environment `staging`) | Conexão do projeto Supabase de staging (`rxffdkvohnabhaicsakw`) usada por migrations e seed |
 | `S3_ACCOUNT_ID`, `S3_BUCKET_NAME`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` (environment `staging`) | Credenciais e bucket do R2 de staging, usados só por `scripts/seed-staging-assets.mjs` |
 | `USER_EXPLORER_PASSWORD`, `SEED_ADMIN_PASSWORD` (environment `staging`) | Senhas das duas contas de demonstração do seed de staging |
 | `CREW_API_URL`                | URL base HTTPS do serviço Crew implantado, sem o path do reviewer |
@@ -335,9 +335,9 @@ Configuradas no environment `staging`, pelo usuário, junto com o Coolify de sta
 
 ### Server de staging
 
-O workflow `server-app-staging-cd.yml` (`Server app staging CD`) roda no environment `staging` a cada push em `main` que toque `apps/server/**`, `packages/core/**`, `packages/validation/**`, o próprio workflow ou `scripts/seed-staging-assets.mjs`, e manualmente uma única vez com `initial_cutover` (adota o baseline `legacy` do projeto de staging, ainda não adotado, e aplica as migrations na fase `adopted`). O projeto de staging é o ambiente `dev` dos scripts de banco (`--environment dev`). Pushes normais exigem o estado `server-owned`. A ordem dos passos é:
+O workflow `server-app-staging-cd.yml` (`Server app staging CD`) roda no environment `staging` a cada push em `main` que toque `apps/server/**`, `packages/core/**`, `packages/validation/**`, o próprio workflow ou `scripts/seed-staging-assets.mjs`, e manualmente uma única vez com `initial_cutover` (em um banco legado, adota o baseline `legacy` e aplica as migrations na fase `adopted`). Um banco vazio (sem objetos de aplicação e sem ledger, como o de um projeto Supabase novo) é detectado por `db:preflight --phase empty` e recebe as migrations do zero, sem adoção, tanto em push quanto em `initial_cutover`; o projeto novo precisa ter as extensões `pgaudit` (schema `extensions`) e `unaccent` (schema `public`) instaladas antes (o `vector` não é mais exigido; um banco legado que o tenha deve removê-lo com `DROP EXTENSION vector` antes da adoção). O projeto de staging é o ambiente `dev` dos scripts de banco (`--environment dev`). Pushes normais exigem o estado `server-owned`. A ordem dos passos é:
 
-1. `db:preflight` (`server-owned`; no `initial_cutover`, `legacy` seguido de `db:adopt`);
+1. `db:preflight --phase empty` (detecta banco vazio); se não estiver vazio, `db:preflight` (`server-owned`; no `initial_cutover`, `legacy` seguido de `db:adopt`);
 2. `db:migrate`;
 3. `db:preflight` (`server-owned`);
 4. `node scripts/seed-staging-assets.mjs`: envia as dez imagens `images/planets/planet-<id>-image.webp` e os três vídeos do catálogo (`videos/planets/` e `videos/galaxies/`) ao R2 de staging, com `Content-Type: image/webp` ou `video/mp4` e `CacheControl: no-cache`, confirma a leitura pública de cada uma em `STAGING_CDN_URL` e nunca lista, apaga nem altera policy de nenhum objeto; recusa antes de qualquer chamada ao R2 se faltarem credenciais, se `S3_BUCKET_NAME` diferir de `STAGING_ASSETS_BUCKET`, se for igual a `PRODUCTION_ASSETS_BUCKET` ou se `MODE=production`;

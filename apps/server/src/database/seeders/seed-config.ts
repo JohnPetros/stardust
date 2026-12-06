@@ -4,8 +4,9 @@ import { AppError } from '@stardust/core/global/errors'
 
 export type SeedEnvironment = 'local' | 'staging'
 
-const STAGING_PROJECT_REF = 'rveubqzvfbqbcpmuevnm'
-const PRODUCTION_PROJECT_REF = 'aukqejqsiqsqowafpppb'
+const STAGING_PROJECT_REF = 'rxffdkvohnabhaicsakw'
+// The retired production project stays refused until it is deleted.
+const PRODUCTION_PROJECT_REFS = ['oofacaphsxarurlefvbz', 'aukqejqsiqsqowafpppb']
 
 const localSeedConfigSchema = z.object({
   DATABASE_URL: z.string().url(),
@@ -46,7 +47,7 @@ function validateStagingDatabase(environment: NodeJS.ProcessEnv, databaseUrl: st
   if (
     environment.MODE === 'production' ||
     environment.NODE_ENV === 'production' ||
-    referencesProject(address, PRODUCTION_PROJECT_REF) ||
+    PRODUCTION_PROJECT_REFS.some((ref) => referencesProject(address, ref)) ||
     !referencesProject(address, STAGING_PROJECT_REF) ||
     !['postgres:', 'postgresql:'].includes(address.protocol)
   ) {
