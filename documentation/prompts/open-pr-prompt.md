@@ -275,6 +275,21 @@ Não aplicável — alteração exclusivamente técnica.
 Do not omit this section. It is the main source used by the release process
 to select which PRDs will have E2E.
 
+The release workflow reads only this section and accepts only two classifications, never
+combined:
+
+- one or more Stardust milestone URLs (`https://github.com/JohnPetros/stardust/milestone/<n>`);
+- `Não aplicável`.
+
+A PRD path alone, a list of paths or free text is not a classification and blocks the
+release PR until the body is fixed. List a milestone only for the PRDs this PR changes and
+whose requirements should be exercised by the release E2E, and list every such milestone.
+When a PRD was merely read, cited as context or is outside the E2E scope of the release, do
+not list its milestone; when that leaves no milestone, use `Não aplicável`. Every
+extra milestone adds an E2E run (at most ten per release), so never add one "just in case".
+Use `Não aplicável` also when the PRD has no milestone yet, explaining the reason after
+the dash. Include `## Requisitos afetados` only when at least one milestone is listed.
+
 ### Affected requirements
 
 Include this section only when there is a PRD (`Requisitos afetados` = Affected requirements):

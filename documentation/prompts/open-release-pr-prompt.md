@@ -137,6 +137,10 @@ For each included PR:
 4. record which PRs originated each association;
 5. record separately the PRs marked as `Não aplicável`.
 
+Always ask the user which PRDs and `RP-*` requirements go to the release E2E before
+building the manifest, showing what the PR bodies currently declare. Do not decide the E2E
+scope alone, and apply any change to a PR body only after the user confirms it.
+
 Stop when a PR has no `## PRD`, does not contain an unambiguous classification
 or combines milestone URLs with `Não aplicável`. Request the
 human classification and update the original PR body before creating or
