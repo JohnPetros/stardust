@@ -333,6 +333,14 @@ For a recurring path, layer or behavior missing from the Rule router, ask whethe
 to codify it under `documentation/rules/` before treating it as policy. A one-off
 gap need not block implementation; report the gap and any user decision.
 
+### Commit messages
+
+Commit messages follow `documentation/rules/commit-rules.md` (the `commit`
+skill applies it): `<emoji> <type>: <description>`. The `commit-msg` hook runs
+commitlint and rejects any type outside the project's own list, so a generic
+`chore:` fails; for example, renaming a workflow file uses `🏎️ ci:`. Never
+bypass the hook with `--no-verify`; fix the message instead.
+
 ### Worktree and environment safety
 
 Inspect status and diffs before editing or staging and preserve unrelated work.
