@@ -141,7 +141,7 @@ Lanes (no máximo 3 Builders): na entrega inicial, `builder_runtime` executou T2
 | `Dockerfile.crew` | Modify | T9 | RF-11, CA-23 | completed | none |
 | `pnpm-lock.yaml` | Generate | T1 | RF-11, CA-23 | completed | none |
 | `.github/workflows/crew-e2e-testing.yaml` | Create | T11 | RF-07, RF-08, CA-19, CA-20 | completed | ACH-36 |
-| `.github/workflows/create-release.yaml` | Modify | T11 | RF-09, CA-21 | completed | none |
+| `.github/workflows/release.yaml` | Modify | T11 | RF-09, CA-21 | completed | none |
 | `.github/workflows/crew-app-ci.yaml` | Modify | T11 | RF-07, CA-18, CA-19, CA-20 | completed | none |
 | `.github/workflows/hermes-e2e-testing.yaml` | Remove | T11 | RF-10, CA-22 | completed | none |
 

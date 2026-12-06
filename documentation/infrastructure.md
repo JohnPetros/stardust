@@ -150,7 +150,7 @@ do `e2e-tester` falha com `browser_unavailable`; não use `--no-sandbox` nem
 | `crew-pr-review.yaml`             | PR → `main` (`pull_request_target`) | Aguarda os CIs aplicáveis, chama o Crew implantado e publica resumo e apontamentos inline; executa somente código do base confiável |
 | `crew-app-production-cd.yaml`     | Push relevante em `main` ou execução manual em `main` | Solicita deploy no Coolify, aguarda a implantação do SHA esperado e exige `/health` com HTTP 200 e `status: ok` |
 | `crew-e2e-testing.yaml`           | PR de `release/vX.Y.Z` → `production` | Verifica staging e Crew e testa os `RP-*` afetados de cada milestone com o agente `e2e-tester` do Crew |
-| `create-release.yaml`             | Merge do PR de release       | Confirma o `Crew release E2E testing`, cria a tag e publica a GitHub Release                 |
+| `release.yaml`             | Merge do PR de release       | Confirma o `Crew release E2E testing`, cria a tag e publica a GitHub Release                 |
 
 ### Workflows E2E do GitHub Actions
 
@@ -167,7 +167,7 @@ PRs de release de uma branch `release/vX.Y.Z` para `production`. O fluxo:
 5. publica uma conclusão consolidada no PR e os resultados e evidências como
    artifacts do Actions.
 
-O workflow `create-release.yaml` verifica a execução E2E correspondente antes de
+O workflow `release.yaml` verifica a execução E2E correspondente antes de
 criar a tag e publicar a GitHub Release. A publicação da release dispara o
 deploy da Web App de produção via workflow de CD.
 
@@ -271,7 +271,7 @@ publicação, e o job falha se algum milestone não for `passou` ou `não_aplic�
 
 #### 4. Merge e criação da release
 
-Após a aprovação e o merge do PR em `production`, o `create-release.yaml` é
+Após a aprovação e o merge do PR em `production`, o `release.yaml` é
 acionado. O job só continua quando o PR foi realmente merged, veio de uma
 release branch com nome correspondente à versão, pertence ao mesmo repositório
 e tem `production` como destino. Ele então:

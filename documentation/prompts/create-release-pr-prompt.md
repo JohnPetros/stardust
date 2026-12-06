@@ -51,7 +51,7 @@ responsible for:
 - publishing the per-milestone and per-requirement results and the evidence as
   GitHub Actions artifacts on the PR;
 
-The workflow `.github/workflows/create-release.yaml` is responsible for:
+The workflow `.github/workflows/release.yaml` is responsible for:
 
 - creating the tag and the GitHub Release after the merge into `production`;
 

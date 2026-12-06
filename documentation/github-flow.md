@@ -34,7 +34,7 @@ Rules:
 - every regular Pull Request has `main` as its base; never open a PR that
   targets a personal or intermediate branch
 - do not create production tags or GitHub Releases manually; the
-  `create-release.yaml` workflow does it after the release PR is merged
+  `release.yaml` workflow does it after the release PR is merged
 
 ---
 
@@ -285,12 +285,12 @@ Web App and Crew are available (it does not deploy), runs the Crew `e2e-tester`
 agent on staging for the affected `RP-*` requirements of each PRD listed in the PR
 (read from `## Requisitos afetados` of the source PRs) and publishes the
 per-requirement results on the PR, with the evidence as Actions artifacts. Release
-branches must keep the exact SHA that was validated. `create-release.yaml` requires a
+branches must keep the exact SHA that was validated. `release.yaml` requires a
 successful `Crew release E2E testing` run for the same PR and head SHA.
 
 ### Merge
 
-Merging into `production` triggers `create-release.yaml`, which validates the
+Merging into `production` triggers `release.yaml`, which validates the
 title and the branch, checks that the merged tree equals the validated head tree,
 checks that the release E2E run succeeded, creates the annotated tag and the
 GitHub Release, and publishes the links on the PR. Publishing the GitHub
