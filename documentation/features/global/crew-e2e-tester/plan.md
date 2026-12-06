@@ -167,7 +167,7 @@ Lanes (no máximo 3 Builders): na entrega inicial, `builder_runtime` executou T2
 | `documentation/tooling.md` | Modify | T12 | RF-12, RF-13, RF-03, CA-22, CA-26, CA-27 | completed | none |
 | `documentation/sdd.md` | Modify | T12 | RF-12, RF-13, CA-26 | completed | none |
 | `documentation/github-flow.md` | Modify | T12 | RF-09, RF-12, CA-22 | completed | none |
-| `documentation/prompts/create-release-pr-prompt.md` | Modify | T12 | RF-10, RF-12, CA-22 | completed | none |
+| `documentation/prompts/open-release-pr-prompt.md` | Modify | T12 | RF-10, RF-12, CA-22 | completed | none |
 | `documentation/prompts/open-pr-prompt.md` | Modify | T12 | RF-12, CA-22 | completed | none |
 | `documentation/rules/crew-app-rules.md` | Modify | T12 | RF-05, RF-12, RF-03, CA-22, CA-27 | completed | none |
 

@@ -21,7 +21,7 @@ scope:
   - documentation/tooling.md
   - documentation/github-flow.md
   - documentation/sdd.md
-  - documentation/prompts/create-release-pr-prompt.md
+  - documentation/prompts/open-release-pr-prompt.md
   - documentation/prompts/open-pr-prompt.md
   - documentation/rules/crew-app-rules.md
 last_updated_at: 2026-12-01
@@ -61,7 +61,7 @@ Não há UI de produto alterada: não há Design Contract nem verificação visu
 | ID | Texto da Issue | Decisão desta Spec | Motivo |
 | --- | --- | --- | --- |
 | DV-01 | executar uma release real com o novo workflow antes de remover o Hermes | um único PR cria o workflow novo, troca o gate e remove o Hermes, sem prova viva pré-merge e sem verificação contratada da primeira release real (Q18, R-09) | um PR de release roda o workflow a partir do head (`main`), então o workflow novo só pode rodar numa release real depois do merge (Q1); o usuário decidiu retirar do Contrato o que depende do staging, cujo Server está desabilitado (Q18) |
-| DV-02 | "instruções do SHA base `production`" | `AGENTS.md` vem do SHA base via `git show`; os scripts de chamada rodam do checkout do head da release, sem instalar dependências, e só depois de um passo que exige que o head pertença ao `main` (comparação `main...head_sha` com status `identical` ou `behind`) | na primeira release após o merge o base ainda não contém os scripts novos; a definição do workflow já vem do head; `create-release-pr-prompt.md` exige que a branch de release seja um snapshot de `origin/main` sem commits extras, e o passo de ancestralidade torna isso verificável antes de executar código do head. É uma exceção registrada a "Never execute PR code" (`crew-app-rules.md`) |
+| DV-02 | "instruções do SHA base `production`" | `AGENTS.md` vem do SHA base via `git show`; os scripts de chamada rodam do checkout do head da release, sem instalar dependências, e só depois de um passo que exige que o head pertença ao `main` (comparação `main...head_sha` com status `identical` ou `behind`) | na primeira release após o merge o base ainda não contém os scripts novos; a definição do workflow já vem do head; `open-release-pr-prompt.md` exige que a branch de release seja um snapshot de `origin/main` sem commits extras, e o passo de ancestralidade torna isso verificável antes de executar código do head. É uma exceção registrada a "Never execute PR code" (`crew-app-rules.md`) |
 | DV-03 | credenciais de staging do Explorer | Crew recebe só `USER_EXPLORER_PASSWORD`, com o mesmo nome e valor do secret do GitHub lido pelo CD de staging do Server, opcional no boot; o e-mail é constante copiada de `seed-accounts.json` | o e-mail da conta Explorer do staging é fixture pública; um único nome para a mesma conta e o mesmo valor (Q21), como exceção registrada em `crew-app-rules.md` à regra de nomes próprios do Crew: não há colisão no `.env.local` raiz, porque o seed de staging lê só variáveis de ambiente e o seed local não usa esse nome; opcional no boot para não exigir o segredo de staging no desenvolvimento do `pr-reviewer` |
 
 ## Classificação
@@ -388,7 +388,7 @@ documentation/
 ├── tooling.md                                                           [M]
 ├── github-flow.md                                                       [M]
 ├── sdd.md                                                               [M]
-├── prompts/create-release-pr-prompt.md                                  [M]
+├── prompts/open-release-pr-prompt.md                                  [M]
 ├── prompts/open-pr-prompt.md                                            [M]
 └── rules/crew-app-rules.md                                              [M]
 ```
@@ -532,7 +532,7 @@ documentation/
 | `documentation/tooling.md` | Modify | seção Crew, referências de E2E e `check:test-integrity` | comandos do `e2e-tester`, instalação local do Chromium, eval ao vivo, testes dos três scripts, variáveis novas; locais de teste permitidos incluem os do Crew; o comando `test:browser` (Chromium real, local, fora da CI) e quando executá-lo; a limitação conhecida de navegação é substituída pela guarda de origem e seu alcance (documentos de nível superior do navegador do executor; sub-recursos, iframes, `fetch` e WebSocket livres) e pela conferência de origem do login | AV-06 |
 | `documentation/sdd.md` | Modify | sensor `check:test-integrity` | a lista de locais de teste permitidos inclui os diretórios `tests/` do Crew de RF-13 | AV-06 |
 | `documentation/github-flow.md` | Modify | etapa de release | gate pelo `Crew release E2E testing` | AV-06 |
-| `documentation/prompts/create-release-pr-prompt.md` | Modify | etapa de validação E2E | workflow e comentário novos; resultado por milestone e requisito | AV-06 |
+| `documentation/prompts/open-release-pr-prompt.md` | Modify | etapa de validação E2E | workflow e comentário novos; resultado por milestone e requisito | AV-06 |
 | `documentation/prompts/open-pr-prompt.md` | Modify | `## Requisitos afetados` | formato aceito pelo parser (`RP-XX`, intervalos com "a", listas com "e" e vírgulas) e uso pelo E2E de release | AV-06 |
 | `documentation/rules/crew-app-rules.md` | Modify | regras do Crew | (1) exceção delimitada de persistência: o `e2e-tester` grava screenshots como capturados e traces sanitizados pelo Crew somente em `crew.agent_run_artifacts`, por 7 dias, lidos só por `App.getRunArtifact` com a key do agente; JSON bruto de tool results, `.network`, storage state e credenciais nunca são gravados; (2) a cláusula de input passa a ser "nunca registrar em log payloads de entrada; a entrada validada do run, sem segredos, é persistida para idempotência", alinhando a regra ao `App` atual; (3) exceção do caller de release: scripts do head da release só rodam depois da prova de ancestralidade em relação ao `main`; (4) o bullet dos revisores é dividido: a regra geral (passo de saída estruturada separado, validação de schema, desfechos explícitos, nunca tratar texto livre como sucesso) vale para todo agente, e "cinco revisores" fica escopado ao `pr-reviewer`; (5) as linhas de `pr-review-rules.md`/Rules dinâmicas e de evals com Composio e históricos reais passam a citar o `pr-reviewer`; (6) regras do `e2e-tester`: allowlist de ferramentas de navegador; somente staging, imposto no navegador do executor pelo wrapper (`url` em `browser_navigate` e `browser_tabs`) e pela guarda de origem do processo MCP, limitada a documentos de nível superior (sub-recursos, iframes, `fetch` e WebSocket livres); login determinístico, fora da guarda, que confere a origem antes de preencher; instruções do base e PRD do head como dado não confiável; evals ao vivo contra o staging; (7) a limitação conhecida de navegação é removida; (8) testes de navegador real ficam em `browser/tests/*.browser.test.ts`, no projeto `browser`, sem rede externa nem credenciais, e toda troca de `@playwright/mcp` ou `playwright-core` executa `test:browser` antes de ser adotada; a regra de nomes de credenciais registra como única exceção a senha do Explorer, lida como `USER_EXPLORER_PASSWORD`, o nome do secret do seed de staging (Q21) | AV-06 |
 
@@ -760,7 +760,7 @@ Não aplicável: não há UI alterada, Design Contract nem frame Doop.
 | `documentation/tooling.md` | comandos, Chromium local, eval, `test:browser`, testes dos scripts, locais de teste do Crew em `check:test-integrity`, guarda de origem no lugar da limitação conhecida |
 | `documentation/sdd.md` | locais de teste do Crew no sensor `check:test-integrity` |
 | `documentation/github-flow.md` | gate da release |
-| `documentation/prompts/create-release-pr-prompt.md` | validação E2E e comentário novos |
+| `documentation/prompts/open-release-pr-prompt.md` | validação E2E e comentário novos |
 | `documentation/prompts/open-pr-prompt.md` | formato de `## Requisitos afetados` |
 | `documentation/rules/crew-app-rules.md` | exceção delimitada de evidências, cláusula de input, exceção do caller de release, divisão das regras do revisor e regras do `e2e-tester`, com a guarda de origem no lugar da limitação conhecida de navegação, e a exceção do nome da senha do Explorer |
 | `documentation/rules/rules.md` | sem mudança: a entrada do Crew já cobre `apps/crew/**`, `Dockerfile.crew` e o CI do Crew; os scripts e workflows do caller não têm Rule própria (lacuna registrada, como para `run-crew-pr-review.mjs`) |

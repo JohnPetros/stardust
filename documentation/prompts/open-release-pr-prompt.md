@@ -2,7 +2,7 @@
 description: Create release Pull Requests from a release branch to production, with SemVer, affected PRDs, Web App E2E validation on staging and post-merge publishing.
 ---
 
-# Prompt: Create Release PR
+# Prompt: Open Release PR
 
 ## Objective
 

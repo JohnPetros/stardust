@@ -259,7 +259,7 @@ release/vX.Y.Z -> production
 
 The release branch is created from the exact SHA of `origin/main` and receives
 no additional commits before the PR is opened. Use
-[`prompts/create-release-pr-prompt.md`](prompts/create-release-pr-prompt.md) to
+[`prompts/open-release-pr-prompt.md`](prompts/open-release-pr-prompt.md) to
 analyze the included PRs and affected PRDs, calculate the SemVer version and
 create the PR with `gh`. The prompt presents the draft first; the PR is only
 created or updated after explicit approval.

@@ -252,4 +252,4 @@ Releases are created through a Pull Request from `main` to
 `production`, with the title `Release vX.Y.Z`. After E2E validation and the merge,
 GitHub Actions creates the tag and the GitHub Release automatically. See the
 [release creation workflow](/.github/workflows/release.yaml) and the
-[release PR prompt](/documentation/prompts/create-release-pr-prompt.md).
+[release PR prompt](/documentation/prompts/open-release-pr-prompt.md).
