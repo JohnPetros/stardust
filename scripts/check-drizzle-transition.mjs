@@ -114,6 +114,9 @@ const frozenSources = [
     sha256: 'bd39cfa09451003e5e6b21f975289148f57e8c3e29551e295555cec66ab5027b',
   },
 ]
+// Platform-owned state is out of scope: default privileges of `supabase_admin` only apply to
+// objects that role creates, and `supabase_realtime_admin` memberships come with newer
+// Supabase projects. Migrations run as `postgres`, whose defaults stay compared.
 const catalogQueries = {
   tables:
     "SELECT c.relname name,pg_get_userbyid(c.relowner) owner,c.relrowsecurity rls,c.relforcerowsecurity force_rls,c.reloptions options FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r' ORDER BY 1",
@@ -140,9 +143,9 @@ const catalogQueries = {
   functionGrants:
     "SELECT n.nspname schema,p.proname name,pg_get_function_identity_arguments(p.oid) arguments,pg_get_userbyid(p.proowner) owner,CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END grantee,pg_get_userbyid(a.grantor) grantor,a.privilege_type privilege,a.is_grantable FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner)))a WHERE n.nspname='public' AND NOT EXISTS(SELECT 1 FROM pg_depend d WHERE d.classid='pg_proc'::regclass AND d.objid=p.oid AND d.deptype='e') ORDER BY 1,2,3,5,7",
   defaultPrivileges:
-    "SELECT pg_get_userbyid(d.defaclrole) owner,n.nspname schema,d.defaclobjtype object_type,CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END grantee,pg_get_userbyid(a.grantor) grantor,a.privilege_type privilege,a.is_grantable FROM pg_default_acl d LEFT JOIN pg_namespace n ON n.oid=d.defaclnamespace CROSS JOIN LATERAL aclexplode(d.defaclacl)a WHERE n.nspname='public' OR d.defaclnamespace=0 ORDER BY 1,2,3,4,6",
+    "SELECT pg_get_userbyid(d.defaclrole) owner,n.nspname schema,d.defaclobjtype object_type,CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END grantee,pg_get_userbyid(a.grantor) grantor,a.privilege_type privilege,a.is_grantable FROM pg_default_acl d LEFT JOIN pg_namespace n ON n.oid=d.defaclnamespace CROSS JOIN LATERAL aclexplode(d.defaclacl)a WHERE (n.nspname='public' OR d.defaclnamespace=0) AND pg_get_userbyid(d.defaclrole)<>'supabase_admin' ORDER BY 1,2,3,4,6",
   roleMemberships:
-    'SELECT pg_get_userbyid(roleid) role,pg_get_userbyid(member) member,admin_option,inherit_option,set_option FROM pg_auth_members ORDER BY 1,2',
+    "SELECT pg_get_userbyid(roleid) role,pg_get_userbyid(member) member,admin_option,inherit_option,set_option FROM pg_auth_members WHERE pg_get_userbyid(member)<>'supabase_realtime_admin' ORDER BY 1,2",
   extensions:
     'SELECT e.extname name,e.extversion version,n.nspname schema FROM pg_extension e JOIN pg_namespace n ON n.oid=e.extnamespace ORDER BY 1',
 }

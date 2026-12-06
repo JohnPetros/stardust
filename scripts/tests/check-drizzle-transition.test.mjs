@@ -819,6 +819,21 @@ if (isMain(import.meta.url)) {
     }
   })
 
+  test('platform defaults owned by supabase_admin and realtime memberships do not block an empty bootstrap', {
+    timeout: 180000,
+  }, async () => {
+    await withOwnedClone(async (fixture) => {
+      await fixture.sql(
+        `DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='supabase_realtime_admin') THEN CREATE ROLE supabase_realtime_admin NOLOGIN; END IF; END $$;
+         GRANT anon, authenticated, service_role TO supabase_realtime_admin;
+         ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT SELECT ON TABLES TO anon, authenticated, service_role;`,
+      )
+      assert.equal((await fixture.invoke('check', 'empty')).code, 0)
+      assert.equal((await fixture.invoke('migrate')).code, 0)
+      assert.equal((await fixture.invoke('check', 'server-owned')).code, 0)
+    })
+  })
+
   test('empty migrate establishes exact server-owned catalog, no-op and denied external roles', {
     timeout: 180000,
   }, async () => {

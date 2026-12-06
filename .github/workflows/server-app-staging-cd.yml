@@ -65,11 +65,12 @@ jobs:
         run: |
           # A fresh Supabase project has no application objects and no migration ledger.
           # Failures here fall through to the strict steps below, which fail loudly.
-          if pnpm --filter @stardust/server run db:preflight --environment dev --phase empty > /dev/null 2>&1; then
+          if output="$(pnpm --filter @stardust/server run db:preflight --environment dev --phase empty 2>&1)"; then
             echo "empty=true" >> "$GITHUB_OUTPUT"
             echo "The staging database is empty; it will be bootstrapped from the server-owned migrations."
           else
             echo "empty=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::The staging database is not empty; the empty check reported: ${output}"
           fi
 
       - name: Verify and adopt legacy baseline for initial cutover
