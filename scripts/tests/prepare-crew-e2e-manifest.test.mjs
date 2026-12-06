@@ -107,10 +107,13 @@ function createFixture({
   const api = (path) => {
     calls.push(path)
     if (path.includes('/compare/')) {
+      const query = new URLSearchParams(path.split('?')[1] ?? '')
+      const perPage = Number(query.get('per_page') ?? commits.length)
+      const page = Number(query.get('page') ?? 1)
       return {
         ahead_by: aheadBy ?? commits.length,
         total_commits: totalCommits ?? commits.length,
-        commits,
+        commits: commits.slice((page - 1) * perPage, page * perPage),
       }
     }
     const pulls = path.match(/commits\/(\w+)\/pulls$/)
@@ -340,6 +343,20 @@ test('rejects an empty or incomplete compare range', () => {
     () => createFixture({ totalCommits: 300 }).run(),
     /returned 2 of 300 commits; refusing an incomplete manifest/,
   )
+})
+
+test('pages through a compare range larger than one response', () => {
+  const fixture = createFixture({
+    body: releaseBody({ milestones: [], withoutPrd: [101] }),
+    pullRequests: [{ number: 101, body: pullRequestBody({ notApplicable: true }) }],
+    unassociated: 260,
+  })
+  const manifest = fixture.run()
+  const compareCalls = fixture.calls.filter((call) => call.includes('/compare/'))
+  assert.equal(compareCalls.length, 3)
+  assert.match(compareCalls[2], /per_page=100&page=3$/)
+  assert.deepEqual(manifest.pull_requests_without_prd, [101])
+  assert.equal(manifest.unassociated_commits.length, 260)
 })
 
 test('rejects when no merged pull request is associated with the commits', () => {

@@ -315,6 +315,29 @@ export function buildManifest(input) {
   }
 }
 
+// The compare endpoint returns at most 250 commits in one response; page through it so
+// large releases still get a complete manifest. A short result is still rejected by
+// `listIncludedPullRequests`.
+const COMPARE_PAGE_SIZE = 100
+const COMPARE_MAX_PAGES = 100
+
+function fetchCompare(api, comparePath) {
+  const first = api(`${comparePath}?per_page=${COMPARE_PAGE_SIZE}&page=1`)
+  const commits = Array.isArray(first.commits) ? [...first.commits] : []
+  let page = 1
+  while (
+    commits.length < first.total_commits &&
+    page < COMPARE_MAX_PAGES &&
+    (first.commits ?? []).length > 0
+  ) {
+    page += 1
+    const next = api(`${comparePath}?per_page=${COMPARE_PAGE_SIZE}&page=${page}`)
+    if (!Array.isArray(next.commits) || next.commits.length === 0) break
+    commits.push(...next.commits)
+  }
+  return { ...first, commits }
+}
+
 function listIncludedPullRequests(api, repository, compare) {
   if (!(compare.ahead_by > 0)) {
     throw new ManifestError(
@@ -378,7 +401,8 @@ export function prepareManifest({
     baseSha: pr.base.sha,
   }
   validateReleaseMetadata(pullRequest)
-  const compare = api(
+  const compare = fetchCompare(
+    api,
     `repos/${repository}/compare/${pullRequest.baseSha}...${pullRequest.headSha}`,
   )
   const { included, unassociated } = listIncludedPullRequests(api, repository, compare)
