@@ -359,10 +359,16 @@ async function checkLegacyHistory(client) {
   )
 }
 
+/**
+ * Flags a non-public function, view or role membership that reaches `public` data.
+ * Supabase's own Realtime functions (owned by `supabase_realtime_admin`) mention
+ * `public.` and exist on every fresh project, so they are not application paths.
+ */
 export async function auditExternalExposure(client) {
   const [row] = await client.unsafe(`SELECT
     EXISTS(SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
       WHERE n.nspname NOT IN ('public','pg_catalog','information_schema') AND n.nspname !~ '^pg_toast'
+      AND NOT (n.nspname='realtime' AND pg_get_userbyid(p.proowner)='supabase_realtime_admin')
       AND NOT EXISTS(SELECT 1 FROM pg_depend e WHERE e.classid='pg_proc'::regclass AND e.objid=p.oid AND e.deptype='e')
       AND (p.prosrc ~* '(^|[^a-zA-Z0-9_])public[.]' OR EXISTS(SELECT 1 FROM pg_depend d
         JOIN pg_class c ON d.refclassid='pg_class'::regclass AND c.oid=d.refobjid
@@ -456,11 +462,16 @@ export async function inspectTransition(
     differences.push('Migration ledger differs from the requested phase')
   const catalog = await captureCatalog(client)
   const expected = expectedCatalog(manifest, phase)
+  const platformStorage = storageGrantsArePlatformOwned(catalog.relationGrants)
   for (const key of Object.keys(expected)) {
-    const actualRows =
+    let actualRows =
       key === 'columns' ? normalizeColumnOrdinals(catalog[key]) : catalog[key]
-    const expectedRows =
+    let expectedRows =
       key === 'columns' ? normalizeColumnOrdinals(expected[key]) : expected[key]
+    if (key === 'relationGrants' && platformStorage) {
+      actualRows = withoutStorageGrants(actualRows)
+      expectedRows = withoutStorageGrants(expectedRows)
+    }
     if (!equal(actualRows, expectedRows)) differences.push(`Catalog differs: ${key}`)
   }
   if (phase === 'legacy' && !(await checkLegacyHistory(client)))
@@ -469,6 +480,21 @@ export async function inspectTransition(
     differences.push('Unrepresented external access path requires an amendment')
   return { compatible: differences.length === 0, differences }
 }
+
+/**
+ * A fresh Supabase project owns storage.objects as supabase_storage_admin and grants
+ * anon/authenticated on it (RLS without policies denies them). Those platform grants are
+ * not application state, so they are left out of the comparison; a storage.objects owned
+ * by any other role (the legacy local replica) is still compared with the manifest.
+ */
+function storageGrantsArePlatformOwned(relationGrants) {
+  return relationGrants.some(
+    (grant) => grant.schema === 'storage' && grant.owner === 'supabase_storage_admin',
+  )
+}
+
+const withoutStorageGrants = (relationGrants) =>
+  relationGrants.filter((grant) => grant.schema !== 'storage')
 
 export async function inspectEmptyApplication(client, manifest) {
   const catalog = await captureCatalog(client)
@@ -498,7 +524,16 @@ export async function inspectEmptyApplication(client, manifest) {
     differences.push(
       `extensions(expected=${JSON.stringify(manifest.structure.extensions)},actual=${JSON.stringify(catalog.extensions)})`,
     )
-  if (!equal(catalog.relationGrants, storageGrants)) differences.push('relationGrants')
+  const platformStorage = storageGrantsArePlatformOwned(catalog.relationGrants)
+  if (
+    !equal(
+      platformStorage
+        ? withoutStorageGrants(catalog.relationGrants)
+        : catalog.relationGrants,
+      platformStorage ? [] : storageGrants,
+    )
+  )
+    differences.push('relationGrants')
   if (await auditExternalExposure(client)) differences.push('externalExposure')
   return differences
 }

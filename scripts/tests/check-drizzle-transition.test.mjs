@@ -819,14 +819,20 @@ if (isMain(import.meta.url)) {
     }
   })
 
-  test('platform defaults owned by supabase_admin and realtime memberships do not block an empty bootstrap', {
+  test('platform-owned defaults, realtime functions and storage grants do not block an empty bootstrap', {
     timeout: 180000,
   }, async () => {
     await withOwnedClone(async (fixture) => {
       await fixture.sql(
         `DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='supabase_realtime_admin') THEN CREATE ROLE supabase_realtime_admin NOLOGIN; END IF; END $$;
          GRANT anon, authenticated, service_role TO supabase_realtime_admin;
-         ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT SELECT ON TABLES TO anon, authenticated, service_role;`,
+         ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT SELECT ON TABLES TO anon, authenticated, service_role;
+         DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='supabase_storage_admin') THEN CREATE ROLE supabase_storage_admin NOLOGIN; END IF; END $$;
+         ALTER TABLE storage.objects OWNER TO supabase_storage_admin;
+         GRANT SELECT, INSERT, UPDATE, DELETE ON storage.objects TO anon, authenticated, service_role;
+         CREATE SCHEMA IF NOT EXISTS realtime;
+         CREATE FUNCTION realtime.apply_rls() RETURNS int LANGUAGE plpgsql AS $f$ BEGIN RETURN (SELECT count(*) FROM public.guides); END $f$;
+         ALTER FUNCTION realtime.apply_rls() OWNER TO supabase_realtime_admin;`,
       )
       assert.equal((await fixture.invoke('check', 'empty')).code, 0)
       assert.equal((await fixture.invoke('migrate')).code, 0)
