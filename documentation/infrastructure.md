@@ -350,7 +350,7 @@ Multi-stage: `builder` (turbo prune) → `installer` (pnpm install + build) → 
 
 ### Dockerfile.web
 
-Multi-stage: `builder` (turbo prune) → `installer` (pnpm install + Next.js build com `output: 'standalone'`) → `runner` (Node.js 22 Alpine). Variáveis `NEXT_PUBLIC_*` precisam estar disponíveis em tempo de build.
+Multi-stage: `builder` (turbo prune) → `installer` (pnpm install + Next.js build com `output: 'standalone'`) → `runner` (Node.js 22 Alpine). Variáveis `NEXT_PUBLIC_*` e `MODE` precisam estar disponíveis em tempo de build (no Coolify, com Buildtime ligado). O `turbo.json` declara `MODE` em `env` da tarefa `build`: sem isso o Turbo remove a variável do build e `appModeSchema` assume `development`, o que faz o Web exigir um `NEXT_PUBLIC_CDN_URL` local e abortar o build.
 
 ### Dockerfile.backoffice
 
