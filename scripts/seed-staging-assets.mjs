@@ -50,9 +50,9 @@ export async function buildStagingUploadPlan(
     S3_BUCKET_NAME: bucket,
     S3_ACCESS_KEY_ID: accessKeyId,
     S3_SECRET_ACCESS_KEY: secretAccessKey,
-    STAGING_ASSETS_BUCKET: stagingBucket,
-    PRODUCTION_ASSETS_BUCKET: productionBucket,
-    STAGING_CDN_URL: cdnUrl,
+    ASSETS_BUCKET_STAGING: stagingBucket,
+    ASSETS_BUCKET_PRODUCTION: productionBucket,
+    CDN_STAGING_URL: cdnUrl,
   } = environment
   if (!accountId || !bucket || !accessKeyId || !secretAccessKey) refuse('R2 staging credentials required')
   if (!stagingBucket || !productionBucket) refuse('Staging and production bucket names required')

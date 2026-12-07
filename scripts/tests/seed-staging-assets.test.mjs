@@ -23,9 +23,9 @@ const stagingEnv = {
   S3_BUCKET_NAME: 'stardust-staging',
   S3_ACCESS_KEY_ID: 'fixture-key-id',
   S3_SECRET_ACCESS_KEY: 'fixture-secret',
-  STAGING_ASSETS_BUCKET: 'stardust-staging',
-  PRODUCTION_ASSETS_BUCKET: 'stardust-production',
-  STAGING_CDN_URL: 'https://cdn-staging.example.test',
+  ASSETS_BUCKET_STAGING: 'stardust-staging',
+  ASSETS_BUCKET_PRODUCTION: 'stardust-production',
+  CDN_STAGING_URL: 'https://cdn-staging.example.test',
 }
 
 let directory
@@ -79,10 +79,10 @@ test('every guard refuses before a plan, and so before any R2 call, exists', asy
     'missing credentials': { S3_ACCESS_KEY_ID: undefined },
     'missing secret': { S3_SECRET_ACCESS_KEY: '' },
     'bucket differs from the staging bucket': { S3_BUCKET_NAME: 'another-bucket' },
-    'bucket is the production bucket': { S3_BUCKET_NAME: 'stardust-production', STAGING_ASSETS_BUCKET: 'stardust-production' },
+    'bucket is the production bucket': { S3_BUCKET_NAME: 'stardust-production', ASSETS_BUCKET_STAGING: 'stardust-production' },
     'production mode': { MODE: 'production' },
-    'missing production bucket variable': { PRODUCTION_ASSETS_BUCKET: undefined },
-    'insecure CDN URL': { STAGING_CDN_URL: 'http://cdn-staging.example.test' },
+    'missing production bucket variable': { ASSETS_BUCKET_PRODUCTION: undefined },
+    'insecure CDN URL': { CDN_STAGING_URL: 'http://cdn-staging.example.test' },
   }
   for (const [name, override] of Object.entries(cases)) {
     await assert.rejects(buildStagingUploadPlan({ ...stagingEnv, ...override }, sources), Error, name)

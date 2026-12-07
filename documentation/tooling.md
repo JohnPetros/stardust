@@ -649,7 +649,7 @@ reverte também o reset de Auth; o pool fecha ao concluir ou falhar.
 `pnpm --filter @stardust/server run db:seed:staging` (`seed.ts --environment staging`)
 carrega o mesmo catálogo versionado e as contas de demonstração no projeto de staging
 (`rxffdkvohnabhaicsakw`), sem ler o `.env.local`: `DATABASE_URL`, `USER_EXPLORER_PASSWORD`
-e `SEED_ADMIN_PASSWORD` vêm só de variáveis de ambiente (no CD, de secrets do
+e `SEED_ADMIN_USER_PASSWORD` vêm só de variáveis de ambiente (no CD, de secrets do
 environment `staging`). A guarda recusa, antes de qualquer escrita, a ausência das
 senhas, os projetos de produção (`oofacaphsxarurlefvbz` e o antigo `aukqejqsiqsqowafpppb`) ou qualquer outro projeto e `MODE=production`;
 `--environment local` (o padrão de `db:seed`) mantém a guarda de loopback e as senhas
@@ -663,11 +663,11 @@ do fixture. Não rode localmente contra staging: o comando existe para o workflo
 (`videos/planets/planet-aurora-presentation.mp4`,
 `videos/planets/planet-provisional-presentation.mp4` e
 `videos/galaxies/galaxy-provisional-closing.mp4`, `Content-Type: video/mp4`), e confirma a
-leitura pública de cada arquivo em `STAGING_CDN_URL`. Lê `S3_ACCOUNT_ID`, `S3_BUCKET_NAME`, `S3_ACCESS_KEY_ID` e
-`S3_SECRET_ACCESS_KEY` (secrets) e as variables `STAGING_ASSETS_BUCKET`,
-`PRODUCTION_ASSETS_BUCKET` e `STAGING_CDN_URL`. Recusa, antes de qualquer chamada ao R2,
-credenciais ausentes, bucket diferente de `STAGING_ASSETS_BUCKET`, bucket igual a
-`PRODUCTION_ASSETS_BUCKET`, `MODE=production`, catálogo, imagem ou vídeo ausente e vídeo que
+leitura pública de cada arquivo em `CDN_STAGING_URL`. Lê `S3_ACCOUNT_ID`, `S3_BUCKET_NAME`, `S3_ACCESS_KEY_ID`,
+`S3_SECRET_ACCESS_KEY`, `CDN_STAGING_URL`, `ASSETS_BUCKET_STAGING` e
+`ASSETS_BUCKET_PRODUCTION` (secrets). Recusa, antes de qualquer chamada ao R2,
+credenciais ausentes, bucket diferente de `ASSETS_BUCKET_STAGING`, bucket igual a
+`ASSETS_BUCKET_PRODUCTION`, `MODE=production`, catálogo, imagem ou vídeo ausente e vídeo que
 não seja MP4. Nunca lista,
 apaga nem altera policy, e não imprime credenciais. O teste, sem rede, é
 `node --test scripts/tests/seed-staging-assets.test.mjs`. Produção não tem script:

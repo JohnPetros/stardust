@@ -215,8 +215,8 @@ adaptações aprovadas em Q20 (Perene 3, "Operadores" em Kalkulon e os quatro de
 | CA-41 | RF-17 | Build de produção da Web, Server local, conta seed | `pnpm run check:web-quality --route galaxy` | Mediana de 3 execuções atinge os mínimos nos presets mobile e desktop; a mesma medição da página atual foi registrada antes da mudança | AV-10 |
 | CA-42 | RF-18 | Documentação atualizada | Revisão | `architecture.md` descreve fatos e derivação; `infrastructure.md` e `github-flow.md` descrevem o Server de staging, seus secrets, o seed e a pré-condição de produção (pausa até release conjunto, backup obrigatório); `tooling.md` descreve `db:seed:staging` | AV-09 |
 | CA-43 | RF-05 | Sessão da conta A; estrela 1 de Aurora disponível para A | `PUT /profile/users/<id da conta B>/reward/star` com essa estrela | `404` (`UserNotFoundError`: o repositório não enxerga a conta B na sessão de A); nenhuma conclusão gravada para A nem para B; moedas e XP inalterados | AV-04 |
-| CA-44 | RF-19 | `seed-staging-assets.mjs` | Sem credenciais; bucket diferente de `STAGING_ASSETS_BUCKET`; bucket igual a `PRODUCTION_ASSETS_BUCKET`; `MODE=production`; arquivo do catálogo ausente | Cada caso é recusado antes de qualquer chamada ao R2; com a configuração de staging, o plano de envio contém exatamente as dez chaves `images/planets/planet-<slug>-image.webp` com `Content-Type: image/webp` | AV-05 |
-| CA-45 | RF-19 | Staging configurado | Execução do CD | O passo de imagens roda depois do segundo preflight e antes do seed; as dez URLs `STAGING_CDN_URL/images/planets/…` respondem `200` com os bytes versionados; nenhum outro objeto do bucket muda | AV-08, MV-03 |
+| CA-44 | RF-19 | `seed-staging-assets.mjs` | Sem credenciais; bucket diferente de `ASSETS_BUCKET_STAGING`; bucket igual a `ASSETS_BUCKET_PRODUCTION`; `MODE=production`; arquivo do catálogo ausente | Cada caso é recusado antes de qualquer chamada ao R2; com a configuração de staging, o plano de envio contém exatamente as dez chaves `images/planets/planet-<slug>-image.webp` com `Content-Type: image/webp` | AV-05 |
+| CA-45 | RF-19 | Staging configurado | Execução do CD | O passo de imagens roda depois do segundo preflight e antes do seed; as dez URLs `CDN_STAGING_URL/images/planets/…` respondem `200` com os bytes versionados; nenhum outro objeto do bucket muda | AV-08, MV-03 |
 
 ## Design Contract
 
@@ -931,7 +931,7 @@ documentation/
 | Path | Change | Declaration | Contract | Tests |
 | --- | --- | --- | --- | --- |
 | `apps/server/src/database/seed.ts` | Modify | CLI `--environment local\|staging` | Escolhe a guarda e as senhas; fluxo de limpeza e carga inalterado | AV-05 |
-| `apps/server/src/database/seeders/seed-config.ts` | Modify | `readSeedConfig(environment, target)` | Local: guarda de loopback e fixture; staging: projeto `rveubqzvfbqbcpmuevnm`, nunca `aukqejqsiqsqowafpppb`, `MODE` ≠ `production`, senhas de `SEED_EXPLORER_PASSWORD`/`SEED_ADMIN_PASSWORD` | AV-05 |
+| `apps/server/src/database/seeders/seed-config.ts` | Modify | `readSeedConfig(environment, target)` | Local: guarda de loopback e fixture; staging: projeto `rveubqzvfbqbcpmuevnm`, nunca `aukqejqsiqsqowafpppb`, `MODE` ≠ `production`, senhas de `SEED_EXPLORER_PASSWORD`/`SEED_ADMIN_USER_PASSWORD` | AV-05 |
 | `apps/server/src/database/seeders/seed-data.ts` | Modify | `seedProfileProgress` | Não grava progresso inicial | AV-05 |
 | `apps/server/src/database/seeders/ProfileSeeder.ts` | Modify | tabelas limpas | Troca as tabelas antigas pelas de fatos | AV-05 |
 | `apps/server/src/database/seeders/data/seed-catalog.json` | Modify | catálogo local | Mesmos UUIDs, slugs e textos de `0007`; trilha anterior em `trilha-anterior`; `image` de cada planeta novo e arquivado aponta para `planet-<slug>-image.webp` | AV-05 |
@@ -1170,7 +1170,7 @@ documentation/
 | --- | --- | --- | --- | --- |
 | `.github/workflows/server-app-staging-cd.yml` | Create | workflow `Server app staging CD` | Push em `main` e `initial_cutover`; preflight → migrate → preflight → imagens → seed → deploy → SHA e health | AV-08, MV-03 |
 | `scripts/seed-local-assets.mjs` | Modify | upload local | Aceita `.webp`; remove do MinIO local os objetos das pastas de catálogo que não existem no repositório; a animação da galáxia vem do próprio `animation` (a trilha anterior reutiliza a da Lógica), sem duplicar o envio | AV-05 |
-| `scripts/seed-staging-assets.mjs` | Create | upload de staging | Guardas de CA-44; envia só as dez imagens de planeta ao R2 de staging (`https://<S3_ACCOUNT_ID>.r2.cloudflarestorage.com`); nunca apaga nem altera policy; confirma `STAGING_CDN_URL` | AV-05, AV-08 |
+| `scripts/seed-staging-assets.mjs` | Create | upload de staging | Guardas de CA-44; envia só as dez imagens de planeta ao R2 de staging (`https://<S3_ACCOUNT_ID>.r2.cloudflarestorage.com`); nunca apaga nem altera policy; confirma `CDN_STAGING_URL` | AV-05, AV-08 |
 | `scripts/tests/seed-staging-assets.test.mjs` | Create | teste do script | CA-44, sem rede | AV-05 |
 | `scripts/tests/galaxy-trail-migration.integration.test.mjs` | Create | teste de migration | CA-01–CA-04 | AV-05 |
 | `scripts/tests/galaxies-migration.integration.test.mjs` | Modify | teste de migration | Asserções de `0003`–`0005` sem as tabelas removidas | AV-05 |
@@ -1183,9 +1183,9 @@ documentation/
 | Path | Change | Declaration | Contract | Tests |
 | --- | --- | --- | --- | --- |
 | `documentation/architecture.md` | Modify | fluxo "Galáxias" e novo fluxo "Trilha da galáxia" | Fatos em profile, derivação em space, staging CD | — |
-| `documentation/infrastructure.md` | Modify | serviços, CD e runbook | Server de staging, secrets (incluindo os `S3_*` do environment `staging`), variables `STAGING_ASSETS_BUCKET`, `PRODUCTION_ASSETS_BUCKET` e `STAGING_CDN_URL`, seed, imagens no R2 de staging, envio manual das dez imagens ao R2 de produção antes do release, pausa de produção e backup | — |
+| `documentation/infrastructure.md` | Modify | serviços, CD e runbook | Server de staging, secrets (incluindo os `S3_*` do environment `staging`), secrets `ASSETS_BUCKET_STAGING`, `ASSETS_BUCKET_PRODUCTION` e `CDN_STAGING_URL`, seed, imagens no R2 de staging, envio manual das dez imagens ao R2 de produção antes do release, pausa de produção e backup | — |
 | `documentation/github-flow.md` | Modify | seção Staging e implantação | Server de staging no merge; pré-condição de produção | — |
-| `documentation/tooling.md` | Modify | scripts do Server | `db:seed:staging` e sua guarda; `seed-staging-assets.mjs` e suas variáveis (`STAGING_ASSETS_BUCKET`, `PRODUCTION_ASSETS_BUCKET`, `STAGING_CDN_URL`); imagens WebP e remoção de obsoletos no `storage:seed` | — |
+| `documentation/tooling.md` | Modify | scripts do Server | `db:seed:staging` e sua guarda; `seed-staging-assets.mjs` e suas variáveis (`ASSETS_BUCKET_STAGING`, `ASSETS_BUCKET_PRODUCTION`, `CDN_STAGING_URL`); imagens WebP e remoção de obsoletos no `storage:seed` | — |
 
 ## Detalhamento técnico por camada afetada
 
@@ -1218,11 +1218,11 @@ documentation/
   `UpdateSpaceForAllUsersJob` não tem registro no Inngest e é removido com seu caso de uso.
 - **CI/CD:** `server-app-staging-cd.yml` usa `actions/checkout@v7`, `pnpm/action-setup@v6`,
   `actions/setup-node@v7` (Node 22), `pnpm install --frozen-lockfile` e os mesmos passos de poll de
-  deploy e health de `server-app-production-cd.yml`, com `COOLIFY_WEBHOOK_SERVER_STG` e
-  `SERVER_STG_HEALTH_URL`. O passo de imagens roda `node scripts/seed-staging-assets.mjs` com os
-  secrets `S3_ACCOUNT_ID`, `S3_BUCKET_NAME`, `S3_ACCESS_KEY_ID` e `S3_SECRET_ACCESS_KEY` do
-  environment `staging` e as variables `STAGING_ASSETS_BUCKET`, `PRODUCTION_ASSETS_BUCKET` e
-  `STAGING_CDN_URL`, que o usuário configura junto com o Coolify de staging. O script usa
+  deploy e health de `server-app-production-cd.yml`, com `COOLIFY_WEBHOOK_SERVER_STG` e o
+  health fixo `https://server-staging.stardust-app.com.br/health`. O passo de imagens roda `node scripts/seed-staging-assets.mjs` com os
+  secrets `S3_ACCOUNT_ID`, `S3_BUCKET_NAME`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` e
+  `CDN_STAGING_URL`, `ASSETS_BUCKET_STAGING` e
+  `ASSETS_BUCKET_PRODUCTION` do environment `staging`, que o usuário configura junto com o Coolify de staging. O script usa
   `@aws-sdk/client-s3` do Server (sem dependência nova), envia com `PutObject` idempotente e
   `CacheControl: no-cache`, e nunca lista, apaga nem altera policy no R2.
 
@@ -1486,7 +1486,7 @@ para VV-05–VV-10.
 consultiva do resultado.
 **Procedure:** disparar `initial_cutover` uma vez; depois um push em `main` que toque o Server.
 **Approval condition:** ambos os runs verdes, migrations `0000`–`0008` no ledger, seed concluído,
-deploy com o SHA esperado e health `2xx`; as dez imagens servidas por `STAGING_CDN_URL`. Fica `Blocked` no Evaluation até o staging existir; não
+deploy com o SHA esperado e health `2xx`; as dez imagens servidas por `CDN_STAGING_URL`. Fica `Blocked` no Evaluation até o staging existir; não
 substitui AV-05.
 
 ## Visual
