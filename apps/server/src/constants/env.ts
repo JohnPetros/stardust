@@ -39,6 +39,7 @@ const env = {
   s3AccessKeyId: process.env.S3_ACCESS_KEY_ID,
   s3SecretAccessKey: process.env.S3_SECRET_ACCESS_KEY,
   s3BucketName: process.env.S3_BUCKET_NAME || undefined,
+  productionIntegrationsOptional: process.env.PRODUCTION_INTEGRATIONS_OPTIONAL === 'true',
 }
 
 const envSchema = z
@@ -81,6 +82,7 @@ const envSchema = z
     posthogProjectId: z.coerce.number().int().positive().optional(),
     godAccountIds: z.array(idSchema),
     trustedProxyCidrs: z.array(z.string().min(1)).default([]),
+    productionIntegrationsOptional: z.boolean(),
   })
   .superRefine((value, context) => {
     validateRequiredS3Account(value, context)
@@ -118,7 +120,7 @@ function validateRequiredProductionIntegrations(
   value: Record<string, unknown>,
   context: z.RefinementCtx,
 ): void {
-  if (value.mode !== 'production') return
+  if (value.mode !== 'production' || value.productionIntegrationsOptional) return
 
   for (const [key, name] of Object.entries(PRODUCTION_INTEGRATION_VARIABLES)) {
     if (!value[key]) addMissingIntegrationIssue(context, key, name)
