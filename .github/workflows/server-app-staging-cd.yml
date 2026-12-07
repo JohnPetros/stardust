@@ -124,11 +124,11 @@ jobs:
           test -n "$EXPECTED_SHA"
           test -n "$HEALTH_URL"
           api_base="${COOLIFY_WEBHOOK_SERVER_STG%%/api/v1/*}/api/v1"
-          # Prints the status and body of a failing Coolify call (never the URL or the token).
-          coolify_get() {
-            local url="$1" body_file status
+          # Calls Coolify (the deploy endpoint requires POST) and prints the status and body of a failing call (never the URL or the token).
+          coolify_call() {
+            local url="$1" method="$3" body_file status
             body_file="$(mktemp)"
-            status="$(curl --silent --show-error --output "$body_file" --write-out '%{http_code}' \
+            status="$(curl --silent --show-error --request "$method" --output "$body_file" --write-out '%{http_code}' \
               -H "Authorization: Bearer ${COOLIFY_API_TOKEN}" "$url")"
             case "$status" in
               2??) cat "$body_file" ;;
@@ -138,13 +138,13 @@ jobs:
                 ;;
             esac
           }
-          request="$(coolify_get "$COOLIFY_WEBHOOK_SERVER_STG" "deploy")"
+          request="$(coolify_call "$COOLIFY_WEBHOOK_SERVER_STG" "deploy" POST)"
           deployment_uuid="$(jq -er '.deployments[0].deployment_uuid // .deployment_uuid' <<<"$request")"
           test -n "$deployment_uuid"
           [[ "$deployment_uuid" =~ ^[A-Za-z0-9_-]+$ ]]
 
           for attempt in $(seq 1 240); do
-            deployment="$(coolify_get "${api_base}/deployments/${deployment_uuid}" "deployment status")"
+            deployment="$(coolify_call "${api_base}/deployments/${deployment_uuid}" "deployment status" GET)"
             status="$(jq -er '.status' <<<"$deployment")"
             case "$status" in
               queued|in_progress|running) sleep 15 ;;
