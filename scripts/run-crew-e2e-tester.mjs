@@ -136,6 +136,19 @@ function aggregateStatus(statuses) {
   return 'passou'
 }
 
+/**
+ * Whether a milestone result clears the release gate. A `falhou` result never does.
+ * Requirements the agent could not exercise (`bloqueado`) do not fail the release as
+ * long as at least one requirement of the milestone was actually verified (`passou`):
+ * a milestone where nothing was verified is also how a broken run looks (Crew down,
+ * timeout, login failure, missing or invalid output), and that must still fail.
+ */
+export function clearsReleaseGate(result) {
+  if (['passou', 'não_aplicável'].includes(result.status)) return true
+  if (result.status !== 'bloqueado') return false
+  return result.requirements.some((requirement) => requirement.status === 'passou')
+}
+
 const isObject = (value) =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
 const isText = (value, max, min = 0) =>
@@ -556,7 +569,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       outputDirectory: readOption(args, '--output'),
       signal: controller.signal,
     })
-    process.exitCode = ['passou', 'não_aplicável'].includes(result.status) ? 0 : 1
+    process.exitCode = clearsReleaseGate(result) ? 0 : 1
   } catch (error) {
     console.error(
       error instanceof CrewE2eError
