@@ -20,7 +20,11 @@ import {
   type SeedAccount,
   type SeedEnvironment,
 } from './seeders/seed-config'
-import { buildSeedProfiles, readSeedCatalog } from './seeders/seed-data'
+import {
+  buildSeedProfiles,
+  buildStagingExplorerProgress,
+  readSeedCatalog,
+} from './seeders/seed-data'
 
 function createSeeders(sql: TransactionSql, accounts: SeedAccount[]) {
   const database = new SeedDatabase(sql)
@@ -44,10 +48,11 @@ async function populateDatabase(
   sql: TransactionSql,
   catalog: ModuleSeed,
   accounts: SeedAccount[],
+  seedEnvironment: SeedEnvironment,
 ) {
   const seeders = createSeeders(sql, accounts)
   await clearDatabase(seeders)
-  await seedCatalog(seeders, catalog, accounts)
+  await seedCatalog(seeders, catalog, accounts, seedEnvironment)
   await seedRanking(seeders, catalog, accounts)
   await seedCommunityActivity(seeders, catalog, accounts)
   await seedFeedback(seeders, accounts)
@@ -78,6 +83,7 @@ async function seedCatalog(
   seeders: Seeders,
   catalog: ModuleSeed,
   accounts: SeedAccount[],
+  seedEnvironment: SeedEnvironment,
 ) {
   await seeders.shop.run(catalog)
   await seeders.ranking.run({ tiers: catalog.tiers })
@@ -90,6 +96,8 @@ async function seedCatalog(
       ({ texts: _texts, questions: _questions, story: _story, ...star }) => star,
     ),
   })
+  if (seedEnvironment === 'staging')
+    await seeders.profile.run(buildStagingExplorerProgress(catalog, accounts))
   await seeders.lesson.run({
     questions: catalog.questions,
     stars: catalog.stars.map(({ id, texts, questions, story }) => ({
@@ -214,7 +222,7 @@ export async function seedDatabase(
   try {
     await client.begin(async (sql) => {
       await sql`SELECT pg_advisory_xact_lock(736192004)`
-      await populateDatabase(sql, catalog, config.accounts)
+      await populateDatabase(sql, catalog, config.accounts, seedEnvironment)
     })
   } finally {
     await client.end({ timeout: 5 })
@@ -222,6 +230,15 @@ export async function seedDatabase(
   console.log(
     `${seedEnvironment === 'staging' ? 'Staging' : 'Local'} seed complete: staging catalog, two Auth accounts and fictional activity.`,
   )
+}
+
+function describeStagingProgress(seedEnvironment: SeedEnvironment, catalog: ModuleSeed) {
+  if (seedEnvironment !== 'staging') return ''
+  const { users_completed_stars, users_opened_planets } = buildStagingExplorerProgress(
+    catalog,
+    readSeedConfig(seedEnvironment).accounts,
+  )
+  return ` Staging Explorer progress: ${users_completed_stars.length} completed stars, ${users_opened_planets.length} opened planets.`
 }
 
 function readSeedEnvironment(argumentsList: string[]): SeedEnvironment {
@@ -258,7 +275,7 @@ async function runSeedCli(): Promise<void> {
     readSeedConfig(seedEnvironment)
     const catalog = readSeedCatalog()
     console.log(
-      `Seed preflight passed: ${catalog.planets.length} planets, ${catalog.stars.length} stars, ${catalog.challenges.length} challenges. No database changes.`,
+      `Seed preflight passed: ${catalog.planets.length} planets, ${catalog.stars.length} stars, ${catalog.challenges.length} challenges.${describeStagingProgress(seedEnvironment, catalog)} No database changes.`,
     )
     return
   }
