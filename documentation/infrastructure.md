@@ -255,8 +255,11 @@ agente `e2e-tester`:
 O caller consulta o run a cada 10 segundos por até 80 minutos (o Crew encerra o
 run em 75), valida a saída contra o manifesto (schema, cobertura exata dos
 requisitos, `head_sha` e milestone) e baixa os artifacts. Qualquer falha gera um
-`result.json` `bloqueado` com o motivo. O job só termina com sucesso para os
-estados `passou` e `não_aplicável`.
+`result.json` `bloqueado` com o motivo. O job termina com sucesso quando o milestone
+passa o gate da release: `passou`, `não_aplicável` ou `bloqueado` com ao menos um
+requisito `passou`. Um requisito `bloqueado` (o executor não conseguiu exercitá-lo)
+não reprova a release, mas não conta como verificado; um milestone sem nenhum
+requisito verificado, como o `result.json` de erro do sistema, continua reprovando.
 
 #### 3. Conclusão do E2E
 
@@ -267,7 +270,9 @@ quantidade de requisitos e o resumo por milestone. O comentário é criado ou
 atualizado com o token do Actions (`pull-requests: write`), sem duplicação. Todo
 milestone do manifesto aparece; um resultado ausente ou inválido aparece como
 `bloqueado`. Os resumos são limitados a 500 caracteres e sanitizados antes da
-publicação, e o job falha se algum milestone não for `passou` ou `não_aplicável`.
+publicação, e o job falha se algum milestone não passar o gate descrito acima. Os
+requisitos `bloqueado` de milestones aprovados aparecem em "Requisitos que exigem
+atenção" e o comentário informa quantos ficaram sem verificação.
 
 #### 4. Merge e criação da release
 

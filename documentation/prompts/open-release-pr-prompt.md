@@ -403,8 +403,8 @@ After the PR is opened or updated, the release workflow must:
     Actions Artifacts for 14 days;
 11. publish or update a single consolidated comment (marker
     `<!-- crew-release-e2e-conclusion -->`) on the release PR, with every milestone
-    of the manifest; the job fails when any milestone is not `passou` or
-    `não_aplicável`.
+    of the manifest; the job fails when any milestone does not clear the release
+    gate (see "Affected requirements").
 
 ### Affected requirements
 
@@ -447,8 +447,15 @@ Each requirement must receive exactly one of the values of the JSON contract
 - `bloqueado` (blocked);
 - `não_aplicável` (not applicable).
 
-Results of `falhou` or `bloqueado` must fail the release check. The merge
-decision remains human even when all requirements pass.
+A requirement `falhou` fails the release check. A requirement the agent could not
+exercise (`bloqueado`, for example because the executor cannot resize the viewport or
+the staging data lacks the needed state) does not fail it, but it is not verified: it
+stays listed under "Requisitos que exigem atenção" with its cause and fix suggestion,
+and the conclusion counts it. A milestone clears the release gate when it is `passou`,
+`não_aplicável`, or `bloqueado` with at least one requirement `passou`. A milestone
+where nothing was verified still fails, as does a system error (Crew unavailable, run
+timeout, missing or invalid result, failed preparation), because that is also how a
+broken run looks. The merge decision remains human even when all requirements pass.
 
 When all included PRs are explicitly marked as `Não
 aplicável`, the workflow must finish successfully, record that there is no applicable

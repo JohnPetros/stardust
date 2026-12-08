@@ -14,7 +14,11 @@ import {
   readResults,
   sanitizeText,
 } from '../publish-crew-e2e-conclusion.mjs'
-import { buildBlockedResult, resolveManifestEntry } from '../run-crew-e2e-tester.mjs'
+import {
+  buildBlockedResult,
+  clearsReleaseGate,
+  resolveManifestEntry,
+} from '../run-crew-e2e-tester.mjs'
 
 const HEAD = 'b'.repeat(40)
 const REPOSITORY = 'JohnPetros/stardust'
@@ -79,6 +83,78 @@ const failedResult = (manifest, number) => ({
   }),
   status: 'falhou',
   summary: '1 requisito falhou.',
+})
+
+const blockedRequirement = {
+  status: 'bloqueado',
+  cause: 'problema_de_teste_ou_ambiente',
+  fix_suggestion: 'Defina o viewport em 390px.',
+  observed: 'O executor não redimensiona a janela.',
+  evidence: [],
+}
+
+// The first requirement passed and the second one could not be exercised.
+const partlyBlockedResult = (manifest, number) => ({
+  ...withRequirement(passed(manifest, number), 1, blockedRequirement),
+  status: 'bloqueado',
+  summary: '1 requisito passou e 1 ficou bloqueado.',
+})
+
+// Nothing was verified: every requirement stayed blocked.
+const fullyBlockedResult = (manifest, number) => ({
+  ...partlyBlockedResult(manifest, number),
+  requirements: partlyBlockedResult(manifest, number).requirements.map((item) => ({
+    ...item,
+    ...blockedRequirement,
+  })),
+})
+
+test('requirements the agent could not exercise do not fail a milestone that verified others', () => {
+  const manifest = manifestOf(11, 12)
+  const results = [partlyBlockedResult(manifest, 11), passed(manifest, 12)]
+  assert.equal(clearsReleaseGate(results[0]), true)
+  const evaluation = evaluateConclusion(manifest, results)
+  assert.equal(evaluation.failed, false)
+  assert.equal(evaluation.blockedRequirementCount, 1)
+  assert.equal(evaluation.milestones[0].status, 'bloqueado')
+  const comment = buildConclusionComment(manifest, results)
+  assert.match(comment, /Resultado geral: \*\*aprovado\*\*\./)
+  assert.match(comment, /1 requisito\(s\) ficaram bloqueados \(não verificados\)/)
+  assert.match(comment, /`RP-02` — \*\*bloqueado\*\*/)
+})
+
+test('a milestone with nothing verified, a failed requirement or a system error still fails', () => {
+  const manifest = manifestOf(11)
+  assert.equal(clearsReleaseGate(fullyBlockedResult(manifest, 11)), false)
+  assert.equal(
+    evaluateConclusion(manifest, [fullyBlockedResult(manifest, 11)]).failed,
+    true,
+  )
+  const withFailure = {
+    ...withRequirement(partlyBlockedResult(manifest, 11), 0, {
+      status: 'falhou',
+      cause: 'defeito_da_aplicacao',
+      fix_suggestion: 'Renderizar o botão.',
+      observed: 'O botão não existe.',
+    }),
+    status: 'falhou',
+  }
+  assert.equal(clearsReleaseGate(withFailure), false)
+  assert.equal(evaluateConclusion(manifest, [withFailure]).failed, true)
+  const blockedWithFailure = { ...withFailure, status: 'bloqueado' }
+  assert.equal(clearsReleaseGate(blockedWithFailure), false)
+  const systemError = buildBlockedResult(
+    resolveManifestEntry(manifest, 11),
+    'Crew indisponível',
+  )
+  assert.equal(clearsReleaseGate(systemError), false)
+  assert.equal(evaluateConclusion(manifest, [systemError]).failed, true)
+  assert.equal(
+    evaluateConclusion(manifest, [partlyBlockedResult(manifest, 11)], {
+      prepareResult: 'failure',
+    }).failed,
+    true,
+  )
 })
 
 test('a passing release is approved and every milestone appears in the Portuguese table', () => {

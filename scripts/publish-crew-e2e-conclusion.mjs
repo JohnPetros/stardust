@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { validateResult } from './run-crew-e2e-tester.mjs'
+import { clearsReleaseGate, validateResult } from './run-crew-e2e-tester.mjs'
 
 export const CONCLUSION_MARKER = '<!-- crew-release-e2e-conclusion -->'
 const BOT_LOGIN = 'github-actions[bot]'
@@ -61,6 +61,7 @@ function evaluateMilestone(manifest, milestone, results) {
     return {
       ...base,
       status: 'bloqueado',
+      clears_gate: false,
       summary: 'Resultado ausente: o workflow não produziu o resultado deste milestone.',
       requirements: [],
     }
@@ -71,6 +72,7 @@ function evaluateMilestone(manifest, milestone, results) {
     return {
       ...base,
       status: 'bloqueado',
+      clears_gate: false,
       summary: 'Resultado inválido: o resultado deste milestone não segue o contrato.',
       requirements: [],
     }
@@ -78,6 +80,7 @@ function evaluateMilestone(manifest, milestone, results) {
   return {
     ...base,
     status: result.status,
+    clears_gate: clearsReleaseGate(result),
     summary: sanitizeText(result.summary),
     requirements: result.requirements.filter(
       (requirement) => !PASSING_STATUSES.includes(requirement.status),
@@ -94,18 +97,24 @@ function prepareNotice(prepareResult) {
   return `> A preparação da validação terminou com o estado **${sanitizeText(prepareResult || 'desconhecido', 40)}**`
 }
 
-// A milestone missing from `results` (or with an invalid result) is `bloqueado`; the
-// conclusion fails unless `prepare` succeeded and every milestone is `passou` or
-// `não_aplicável`.
+// A milestone missing from `results` (or with an invalid result) is `bloqueado` and
+// never clears the gate. The conclusion fails unless `prepare` succeeded and every
+// milestone clears the release gate: `passou`, `não_aplicável` or `bloqueado` with at
+// least one verified requirement (see `clearsReleaseGate`). `blockedRequirementCount`
+// counts the requirements that stayed blocked in the milestones that do clear it.
 export function evaluateConclusion(manifest, results, { prepareResult } = {}) {
   const milestones = manifest.milestones.map((milestone) =>
     evaluateMilestone(manifest, milestone, results),
   )
+  const blockedRequirementCount = milestones
+    .filter((item) => item.clears_gate)
+    .flatMap((item) => item.requirements)
+    .filter((requirement) => requirement.status === 'bloqueado').length
   return {
     milestones,
+    blockedRequirementCount,
     failed:
-      hasPrepareFailed(prepareResult) ||
-      milestones.some((item) => !PASSING_STATUSES.includes(item.status)),
+      hasPrepareFailed(prepareResult) || milestones.some((item) => !item.clears_gate),
   }
 }
 
@@ -156,7 +165,11 @@ export function buildConclusionComment(
   results,
   { runUrl, prepareResult } = {},
 ) {
-  const { milestones, failed } = evaluateConclusion(manifest, results, { prepareResult })
+  const { milestones, failed, blockedRequirementCount } = evaluateConclusion(
+    manifest,
+    results,
+    { prepareResult },
+  )
   const lines = header({ headSha: manifest.head_sha, runUrl })
   if (hasPrepareFailed(prepareResult)) lines.push(`${prepareNotice(prepareResult)}.`, '')
   if (milestones.length === 0) {
@@ -176,7 +189,11 @@ export function buildConclusionComment(
   }
   let body = lines.join('\n')
   const section = requirementSection(milestones)
-  const verdict = `\n\nResultado geral: **${failed ? 'reprovado' : 'aprovado'}**.\n`
+  const blockedNotice =
+    !failed && blockedRequirementCount > 0
+      ? `\n\n${blockedRequirementCount} requisito(s) ficaram bloqueados (não verificados) e não reprovam a release: ao menos um requisito de cada milestone foi verificado.`
+      : ''
+  const verdict = `${blockedNotice}\n\nResultado geral: **${failed ? 'reprovado' : 'aprovado'}**.\n`
   if (body.length + section.length + verdict.length <= MAX_COMMENT_CHARS)
     body += `\n${section}`
   return `${body.trimEnd()}${verdict}`
