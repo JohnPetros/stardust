@@ -3,6 +3,7 @@ import { HeadBucketCommand, S3Client } from '@aws-sdk/client-s3'
 import { type Mock, mock } from 'ts-jest-mocker'
 
 import { ENV } from '@/constants'
+import { HTTP_STATUS_CODE } from '@stardust/core/global/constants'
 import { RestResponse } from '@stardust/core/global/responses'
 import type { Http } from '@stardust/core/global/interfaces'
 
@@ -129,18 +130,21 @@ describe('Check Health Controller', () => {
 
     await controller.handle(http)
 
-    expect(http.send).toHaveBeenCalledWith({
-      status: 'UP',
-      version: APP_VERSION,
-      timestamp: expect.any(String),
-      services: {
-        postgres: 'UP',
-        redis: 'UP',
-        inngest: 'UP',
-        'supabase-auth': 'UP',
-        s3: 'UP',
+    expect(http.send).toHaveBeenCalledWith(
+      {
+        status: 'UP',
+        version: APP_VERSION,
+        timestamp: expect.any(String),
+        services: {
+          postgres: 'UP',
+          redis: 'UP',
+          inngest: 'UP',
+          'supabase-auth': 'UP',
+          s3: 'UP',
+        },
       },
-    })
+      HTTP_STATUS_CODE.ok,
+    )
   })
 
   it('should return DOWN when at least one service is DOWN', async () => {
@@ -154,18 +158,21 @@ describe('Check Health Controller', () => {
 
     await controller.handle(http)
 
-    expect(http.send).toHaveBeenCalledWith({
-      status: 'DOWN',
-      version: APP_VERSION,
-      timestamp: expect.any(String),
-      services: {
-        postgres: 'UP',
-        redis: 'DOWN',
-        inngest: 'UP',
-        'supabase-auth': 'UP',
-        s3: 'UP',
+    expect(http.send).toHaveBeenCalledWith(
+      {
+        status: 'DOWN',
+        version: APP_VERSION,
+        timestamp: expect.any(String),
+        services: {
+          postgres: 'UP',
+          redis: 'DOWN',
+          inngest: 'UP',
+          'supabase-auth': 'UP',
+          s3: 'UP',
+        },
       },
-    })
+      HTTP_STATUS_CODE.serviceUnavailable,
+    )
   })
 
   it('should return DOWN when only S3 is DOWN', async () => {
@@ -184,6 +191,7 @@ describe('Check Health Controller', () => {
         status: 'DOWN',
         services: expect.objectContaining({ s3: 'DOWN' }),
       }),
+      HTTP_STATUS_CODE.serviceUnavailable,
     )
   })
 
