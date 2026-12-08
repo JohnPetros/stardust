@@ -66,7 +66,7 @@ function planetsOf(catalog: ModuleSeed, slug: string) {
 
 /**
  * Progress of the staging Explorer, so the release E2E finds every trail state:
- * - `galaxia-de-teste` is fully completed (closing video, completed galaxy);
+ * - `galaxia-de-teste` has all its stars completed (a completed galaxy);
  * - `logica-de-programacao` has its first planet completed, one star of the second
  *   planet completed (so the next star is available) and every other star and planet
  *   locked. Both galaxies come from the catalog, so the progress follows it.
