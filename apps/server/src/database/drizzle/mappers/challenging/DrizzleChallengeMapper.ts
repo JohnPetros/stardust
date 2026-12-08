@@ -23,12 +23,12 @@ export class DrizzleChallengeMapper {
       ...DrizzleChallengeMapper.exercise(row),
     }
   }
-  static toPersistence(challenge: Challenge): DrizzleInsertChallenge {
+  static toDrizzle(challenge: Challenge): DrizzleInsertChallenge {
     return {
       id: challenge.id.value,
-      ...persistenceContent(challenge),
-      ...persistencePublication(challenge),
-      ...persistenceEvaluation(challenge),
+      ...DrizzleChallengeMapper.persistenceContent(challenge),
+      ...DrizzleChallengeMapper.persistencePublication(challenge),
+      ...DrizzleChallengeMapper.persistenceEvaluation(challenge),
       createdAt: challenge.postedAt,
     }
   }
@@ -87,35 +87,35 @@ export class DrizzleChallengeMapper {
   ): Pick<Challenge['dto'], 'title' | 'description'> {
     return { title: row.title, description: row.description ?? '' }
   }
-}
 
-function persistencePublication(challenge: Challenge) {
-  const dto = challenge.dto
-  return {
-    slug: challenge.slug.value,
-    userId: dto.author.id,
-    ...publicationState(dto),
+  private static persistencePublication(challenge: Challenge) {
+    const dto = challenge.dto
+    return {
+      slug: challenge.slug.value,
+      userId: dto.author.id,
+      ...DrizzleChallengeMapper.publicationState(dto),
+    }
   }
-}
-function publicationState(dto: Challenge['dto']) {
-  return {
-    starId: dto.starId ?? null,
-    isPublic: dto.isPublic,
-    isNew: dto.isNew,
+  private static publicationState(dto: Challenge['dto']) {
+    return {
+      starId: dto.starId ?? null,
+      isPublic: dto.isPublic,
+      isNew: dto.isNew,
+    }
   }
-}
-function persistenceEvaluation(challenge: Challenge) {
-  const dto = challenge.dto
-  return {
-    difficultyLevel: dto.difficultyLevel,
-    isEvaluatedByFunction: dto.isEvaluatedByFunction,
-    testCases: dto.testCases,
-    officialSolution: dto.officialSolution ?? null,
+  private static persistenceEvaluation(challenge: Challenge) {
+    const dto = challenge.dto
+    return {
+      difficultyLevel: dto.difficultyLevel,
+      isEvaluatedByFunction: dto.isEvaluatedByFunction,
+      testCases: dto.testCases,
+      officialSolution: dto.officialSolution ?? null,
+    }
   }
-}
-function persistenceContent(
-  challenge: Challenge,
-): Pick<DrizzleInsertChallenge, 'title' | 'initialCode' | 'description'> {
-  const { title, initialCode, description } = challenge.dto
-  return { title, initialCode, description }
+  private static persistenceContent(
+    challenge: Challenge,
+  ): Pick<DrizzleInsertChallenge, 'title' | 'initialCode' | 'description'> {
+    const { title, initialCode, description } = challenge.dto
+    return { title, initialCode, description }
+  }
 }

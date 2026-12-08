@@ -89,7 +89,7 @@ export class DrizzleAchievementsRepository
     await this.executeQuery(async () => {
       await this.database
         .insert(achievementModel)
-        .values(DrizzleAchievementMapper.toPersistence(achievement))
+        .values(DrizzleAchievementMapper.toDrizzle(achievement))
     })
   }
 
@@ -99,7 +99,7 @@ export class DrizzleAchievementsRepository
     await this.executeQuery(async () => {
       await this.database
         .insert(achievementModel)
-        .values(achievements.map(DrizzleAchievementMapper.toPersistence))
+        .values(achievements.map(DrizzleAchievementMapper.toDrizzle))
     })
   }
 
@@ -108,7 +108,7 @@ export class DrizzleAchievementsRepository
     await this.executeQuery(async () => {
       await this.database
         .update(achievementModel)
-        .set(DrizzleAchievementMapper.toPersistence(achievement))
+        .set(DrizzleAchievementMapper.toDrizzle(achievement))
         .where(eq(achievementModel.id, achievement.id.value))
     })
   }
@@ -120,7 +120,7 @@ export class DrizzleAchievementsRepository
         for (const achievement of achievements)
           await transaction
             .update(achievementModel)
-            .set(DrizzleAchievementMapper.toPersistence(achievement))
+            .set(DrizzleAchievementMapper.toDrizzle(achievement))
             .where(eq(achievementModel.id, achievement.id.value))
       })
     })

@@ -12,7 +12,7 @@ export class DrizzleChallengeSourceMapper {
       challenge: row.challenge,
     })
   }
-  static toPersistence(source: ChallengeSource): DrizzleInsertChallengeSource {
+  static toDrizzle(source: ChallengeSource): DrizzleInsertChallengeSource {
     return {
       id: source.id.value,
       ...DrizzleChallengeSourceMapper.persistenceContent(source),

@@ -41,7 +41,7 @@ export class DrizzleChatMessagesRepository
         await this.lockChat(transaction, chatId, owner)
         await transaction
           .insert(chatMessageModel)
-          .values(new DrizzleChatMessageMapper(chatId).toPersistence(chatMessage))
+          .values(new DrizzleChatMessageMapper(chatId).toDrizzle(chatMessage))
       })
     })
   }

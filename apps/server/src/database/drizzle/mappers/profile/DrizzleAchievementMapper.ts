@@ -11,7 +11,7 @@ export class DrizzleAchievementMapper {
       ...DrizzleAchievementMapper.requirements(row),
     })
   }
-  static toPersistence(achievement: Achievement): DrizzleInsertAchievement {
+  static toDrizzle(achievement: Achievement): DrizzleInsertAchievement {
     return achievement.dto
   }
   private static catalog(

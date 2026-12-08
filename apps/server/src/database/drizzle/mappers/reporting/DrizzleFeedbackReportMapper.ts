@@ -65,15 +65,15 @@ export class DrizzleFeedbackReportMapper {
   }
 
   private static authorProfile(row: DrizzleFeedbackReport) {
-    const name = displayText(row.users?.name, 'Você')
+    const name = DrizzleFeedbackReportMapper.displayText(row.users?.name, 'Você')
     return {
       name,
-      slug: displayText(row.users?.slug, 'voce'),
-      avatar: authorAvatar(row.users?.avatar, name),
+      slug: DrizzleFeedbackReportMapper.displayText(row.users?.slug, 'voce'),
+      avatar: DrizzleFeedbackReportMapper.authorAvatar(row.users?.avatar, name),
     }
   }
 
-  static toPersistence(report: FeedbackReport): DrizzleInsertFeedbackReport {
+  static toDrizzle(report: FeedbackReport): DrizzleInsertFeedbackReport {
     return {
       ...DrizzleFeedbackReportMapper.persistenceContent(report),
       ...DrizzleFeedbackReportMapper.persistenceLifecycle(report),
@@ -110,20 +110,20 @@ export class DrizzleFeedbackReportMapper {
       authorReadAt: report.authorReadAt ?? null,
     }
   }
-}
 
-function displayText(value: string | null | undefined, fallback: string) {
-  return value && value.trim().length >= 2 ? value : fallback
-}
-function authorAvatar(
-  avatar: NonNullable<DrizzleFeedbackReport['users']>['avatar'] | undefined,
-  name: string,
-) {
-  return {
-    name: displayText(avatar?.name, name),
-    image:
-      avatar?.image && /\.(png|jpe?g|gif|svg)$/i.test(avatar.image)
-        ? avatar.image
-        : '/images/profile.svg',
+  private static displayText(value: string | null | undefined, fallback: string) {
+    return value && value.trim().length >= 2 ? value : fallback
+  }
+  private static authorAvatar(
+    avatar: NonNullable<DrizzleFeedbackReport['users']>['avatar'] | undefined,
+    name: string,
+  ) {
+    return {
+      name: DrizzleFeedbackReportMapper.displayText(avatar?.name, name),
+      image:
+        avatar?.image && /\.(png|jpe?g|gif|svg)$/i.test(avatar.image)
+          ? avatar.image
+          : '/images/profile.svg',
+    }
   }
 }

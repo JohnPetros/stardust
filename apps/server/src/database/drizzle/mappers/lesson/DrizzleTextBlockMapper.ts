@@ -5,7 +5,7 @@ export class DrizzleTextBlockMapper {
   static toEntity(dto: TextBlockDto): TextBlock {
     return TextBlock.create(dto)
   }
-  static toPersistence(block: TextBlock): TextBlockDto {
+  static toDrizzle(block: TextBlock): TextBlockDto {
     return block.dto
   }
 }

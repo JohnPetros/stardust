@@ -121,7 +121,7 @@ export class DrizzleRocketsRepository
     await this.executeQuery(async () => {
       await this.database
         .insert(rocketModel)
-        .values(DrizzleRocketMapper.toPersistence(entity))
+        .values(DrizzleRocketMapper.toDrizzle(entity))
     })
   }
 
@@ -130,7 +130,7 @@ export class DrizzleRocketsRepository
     await this.executeQuery(async () => {
       await this.database
         .update(rocketModel)
-        .set(DrizzleRocketMapper.toPersistence(entity))
+        .set(DrizzleRocketMapper.toDrizzle(entity))
         .where(eq(rocketModel.id, entity.id.value))
     })
   }
