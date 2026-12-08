@@ -3,6 +3,7 @@ import tls from 'node:tls'
 
 import IORedis from 'ioredis'
 import { HeadBucketCommand, S3Client } from '@aws-sdk/client-s3'
+import { HTTP_STATUS_CODE } from '@stardust/core/global/constants'
 import type { Controller, Http } from '@stardust/core/global/interfaces'
 
 import { APP_VERSION, ENV } from '@/constants'
@@ -45,16 +46,17 @@ export class CheckHealthController implements Controller {
 
   async handle(http: Http) {
     const services = await this.checkServices()
-    const status = Object.values(services).every((status) => status === 'UP')
-      ? 'UP'
-      : 'DOWN'
+    const isUp = Object.values(services).every((status) => status === 'UP')
 
-    return http.send({
-      status,
-      version: APP_VERSION,
-      timestamp: new Date().toISOString(),
-      services,
-    })
+    return http.send(
+      {
+        status: isUp ? 'UP' : 'DOWN',
+        version: APP_VERSION,
+        timestamp: new Date().toISOString(),
+        services,
+      },
+      isUp ? HTTP_STATUS_CODE.ok : HTTP_STATUS_CODE.serviceUnavailable,
+    )
   }
 
   private async checkServices(): Promise<HealthServicesStatus> {
