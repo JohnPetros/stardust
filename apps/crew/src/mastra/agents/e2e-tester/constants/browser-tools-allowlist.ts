@@ -16,4 +16,6 @@ export const BROWSER_TOOLS_ALLOWLIST = [
   'browser_console_messages',
   'browser_network_requests',
   'browser_tabs',
+  'browser_resize',
+  'browser_emulate_media',
 ] as const
