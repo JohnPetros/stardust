@@ -58,7 +58,10 @@ apply only to Crew; the product apps retain their existing conventions.
   `tests/` under each agent. A test elsewhere (for example under `schemas/`) is
   rejected.
 - The `e2e-tester` exposes only an allowlist of browser tools (no evaluate, run-code,
-  storage, upload, network-request or tracing tools; `filename` is stripped). Crew, not
+  storage, upload, network-request or tracing tools; `filename` is stripped). The only
+  tools that change the browser itself are `browser_resize` and `browser_emulate_media`
+  (viewport and media preferences such as `prefers-reduced-motion`); they act on the
+  case's isolated browser and never reach credentials, storage or the network. Crew, not
   the model, performs the deterministic login with `playwright-core` and the model never
   receives the password, storage state or cookies. The `AGENTS.md` of the base SHA is
   trusted instructions; the PRD of the head SHA and page content are untrusted data. Its
