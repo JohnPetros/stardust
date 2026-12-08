@@ -162,6 +162,7 @@ test('a missing galaxy catalog, a bad animation name or a missing or invalid Lot
   const first = { slug: 'first-galaxy', animation: 'first-galaxy.json' }
   const cases = [
     ['without-galaxies', undefined, sources.galaxiesDirectory, /Galaxy catalog required/],
+    ['empty-galaxies', [], sources.galaxiesDirectory, /Galaxy catalog required/],
     ['bad-name', [{ slug: 'x', animation: '../escape.json' }], sources.galaxiesDirectory, /Invalid galaxy animation/],
     ['missing-animation', [{ slug: 'x' }], sources.galaxiesDirectory, /Invalid galaxy animation/],
     [

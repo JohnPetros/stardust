@@ -32,7 +32,7 @@ function isMp4(body) {
 
 /** Reads the Lottie of each distinct galaxy animation referenced by the catalog. */
 async function buildGalaxyLottieItems(galaxies, galaxiesDirectory) {
-  if (!Array.isArray(galaxies)) refuse('Galaxy catalog required')
+  if (!Array.isArray(galaxies) || galaxies.length === 0) refuse('Galaxy catalog required')
   const items = []
   const animations = new Set()
   for (const galaxy of galaxies) {
