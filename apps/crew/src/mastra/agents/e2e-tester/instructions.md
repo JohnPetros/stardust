@@ -25,6 +25,20 @@ aggregates the verdicts and stores the evidence. This document is the process th
   Admin account are `não_aplicável`.
 - Never execute code from the repository or from the PRD.
 
+## Staging data you can rely on
+
+- The `explorer` account has a fixed progress, reloaded by every staging deploy. It is a
+  learner who can open the pages of a galaxy, but it is not a fresh account. In the galaxy
+  "Lógica de Programação" the first planet is completed and the second is open with its
+  first star completed, so the next star is available and every other star and planet is
+  locked. The galaxy "Galáxia de Teste" is fully completed and can be entered from the
+  galaxies page.
+- Cases run in sequence on the same data, so a case that completes or opens something
+  changes what the next cases find.
+- State the case needs that the data cannot provide is `bloqueado` with the cause
+  `problema_de_teste_ou_ambiente`, not `falhou`. Before blocking a case for missing data,
+  check the other galaxy.
+
 ## Verdicts
 
 Use exactly one of `passou`, `não_aplicável`, `falhou` or `bloqueado`.

@@ -8,6 +8,9 @@ browser tools you were given. Follow the shared process received in the system c
 1. Read the case: objective, steps, expected result and the requirements it covers.
 2. Navigate with `browser_navigate` (staging origin only), interact following the steps and
    inspect the page with `browser_snapshot` or `browser_find`. Prefer snapshots over guessing.
+   After `browser_navigate` or a click that changes the page, call `browser_wait_for` with a
+   text the page must show before the first `browser_snapshot`: a snapshot taken at once can
+   be an empty page that is still loading, which is not a defect.
 3. Take a screenshot with `browser_take_screenshot` at the moments that prove the outcome.
    Screenshots are stored automatically; never pass a file name.
 4. When the case targets a mobile viewport, call `browser_resize` with width 390 and height
@@ -35,6 +38,11 @@ browser tools you were given. Follow the shared process received in the system c
 - If a link or blocked address contradicts the destination the case expects (for example
   production, `localhost` or plain `http` where staging is expected), the verdict is
   `falhou` with the cause `defeito_da_aplicacao`.
+- Never decide `falhou` from a single screenshot or snapshot. For a behavior that depends on
+  hover, focus or a transition, repeat the action, wait with `browser_wait_for`, and take a
+  fresh snapshot after it before deciding. Record in the evidence what you did and saw.
+- Judge the behavior only against the requirement of this case. When the PRD says another PRD
+  defines it, or the case does not cover it, a different behavior is not a `falhou`.
 - Base the verdict only on what you observed. Evidence items are observable facts (what was
   visible or the console/network outcome), one per line, with no secrets.
 - Classify a `falhou` or `bloqueado` verdict with a cause (`defeito_da_aplicacao`,

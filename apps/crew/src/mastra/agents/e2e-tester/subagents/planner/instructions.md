@@ -18,6 +18,11 @@ requirements and the trusted `AGENTS.md`.
 - Steps are actions in the browser on the staging Web App (navigate, click, type, read what
   is shown). Never include credentials, and never plan to sign in: the `explorer` session is
   provided by the workflow.
+- Take the expected result of a requirement only from the requirement itself. When the PRD
+  says another PRD defines a behavior (for example, how the galaxy is chosen), do not expect
+  the opposite of that behavior: the other PRD wins, and this case only checks that its own
+  requirement still holds. Never copy a rule about a locked or unavailable element beyond
+  what the PRD states for that state.
 - A requirement that exists only in the Backoffice, depends on the Admin account or cannot be
   observed in the Web App is declared not applicable, with a one-sentence reason.
 - Requirements without an observable criterion still get a case that records what can be
