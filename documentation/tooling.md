@@ -662,7 +662,10 @@ primeiro planeta fica concluído e uma estrela do segundo também (próxima estr
 disponível); as demais estrelas e planetas ficam bloqueados. O progresso é derivado do
 catálogo (`buildStagingExplorerProgress` em `seeders/seed-data.ts`) e o
 `--environment staging --check` informa as contagens, sem alterar o banco. Como o CD de
-staging recarrega o seed, o progresso volta a esse estado a cada deploy. Não rode localmente contra staging: o comando existe para o workflow
+staging recarrega o seed, o progresso volta a esse estado a cada deploy. O agente
+`e2e-tester` do Crew recebe esse progresso descrito em
+`apps/crew/src/mastra/agents/e2e-tester/instructions.md`; ao mudar o seed, atualize esse
+texto. Não rode localmente contra staging: o comando existe para o workflow
 `Server app staging CD`.
 
 `node scripts/seed-staging-assets.mjs` envia ao R2 de staging as dez imagens
