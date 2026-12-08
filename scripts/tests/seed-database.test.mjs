@@ -31,6 +31,8 @@ test('seed preflight validates the snapshot without connecting to a database', (
   assert.equal(result.status, 0, result.stderr)
   assert.match(result.stdout, /19 planets, 82 stars, 27 challenges/)
   assert.match(result.stdout, /No database changes/)
+  // The local Explorer stays fresh: only the staging seed gives it progress.
+  assert.doesNotMatch(result.stdout, /Staging Explorer progress/)
 })
 
 test('seed refuses remote databases and connection parameter overrides before connecting', () => {
@@ -87,6 +89,8 @@ test('staging seed preflight accepts only the staging project with account passw
   const accepted = runSeed(['--environment', 'staging', '--check'], stagingEnvironment)
   assert.equal(accepted.status, 0, accepted.stderr)
   assert.match(accepted.stdout, /No database changes/)
+  // Test galaxy (2 stars) + first planet of the trail (4 stars) + 1 star of the second planet.
+  assert.match(accepted.stdout, /Staging Explorer progress: 7 completed stars, 3 opened planets\./)
 
   const refusals = [
     { USER_EXPLORER_PASSWORD: '', SEED_ADMIN_USER_PASSWORD: '' },
