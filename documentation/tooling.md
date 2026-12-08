@@ -653,7 +653,16 @@ e `SEED_ADMIN_USER_PASSWORD` vêm só de variáveis de ambiente (no CD, de secre
 environment `staging`). A guarda recusa, antes de qualquer escrita, a ausência das
 senhas, os projetos de produção (`oofacaphsxarurlefvbz` e o antigo `aukqejqsiqsqowafpppb`) ou qualquer outro projeto e `MODE=production`;
 `--environment local` (o padrão de `db:seed`) mantém a guarda de loopback e as senhas
-do fixture. Não rode localmente contra staging: o comando existe para o workflow
+do fixture.
+
+Só o seed de staging dá progresso ao Explorer, para que o E2E de release encontre todos
+os estados da trilha (o seed local mantém um Explorer sem progresso): a galáxia
+`galaxia-de-teste` fica concluída (vídeo de encerramento) e, em `logica-de-programacao`, o
+primeiro planeta fica concluído e uma estrela do segundo também (próxima estrela
+disponível); as demais estrelas e planetas ficam bloqueados. O progresso é derivado do
+catálogo (`buildStagingExplorerProgress` em `seeders/seed-data.ts`) e o
+`--environment staging --check` informa as contagens, sem alterar o banco. Como o CD de
+staging recarrega o seed, o progresso volta a esse estado a cada deploy. Não rode localmente contra staging: o comando existe para o workflow
 `Server app staging CD`.
 
 `node scripts/seed-staging-assets.mjs` envia ao R2 de staging as dez imagens
