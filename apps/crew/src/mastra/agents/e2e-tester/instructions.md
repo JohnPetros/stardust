@@ -31,8 +31,14 @@ aggregates the verdicts and stores the evidence. This document is the process th
   learner who can open the pages of a galaxy, but it is not a fresh account. In the galaxy
   "Lógica de Programação" the first planet is completed and the second is open with its
   first star completed, so the next star is available and every other star and planet is
-  locked. The galaxy "Galáxia de Teste" is fully completed and can be entered from the
-  galaxies page.
+  locked. The galaxy "Galáxia de Teste" has all its stars completed and can be entered from
+  the galaxies page.
+- The trail closing (the link to the ending page, with the closing video before the thanks)
+  exists only on the map of the **first** galaxy, and only for an account that finished it.
+  This account has not, and "Galáxia de Teste" is not the first galaxy, so no galaxy shows a
+  closing entry. Its absence there is the product's documented scope, not a defect. A
+  requirement about the closing flow is `bloqueado` with the cause
+  `problema_de_teste_ou_ambiente`; never `falhou` for the missing entry.
 - Cases run in sequence on the same data, so a case that completes or opens something
   changes what the next cases find.
 - State the case needs that the data cannot provide is `bloqueado` with the cause
