@@ -244,7 +244,7 @@ agente `e2e-tester`:
 2. planeja até 15 casos de teste que cobrem cada `RP-*` afetado ou o declaram
    `não_aplicável` (requisitos exclusivos do Backoffice ou da conta Admin);
 3. executa os casos em sequência, cada um com um processo Playwright MCP e um
-   navegador isolado, até 5 minutos e 30 passos por caso, com uma allowlist de 17
+   navegador isolado, até 5 minutos e 30 passos por caso, com uma allowlist de 19
    ferramentas e navegação restrita à origem do staging; casos `explorer` recebem
    uma sessão autenticada por login determinístico, sem que o modelo veja a senha;
 4. devolve veredito por caso e por requisito (`passou`, `não_aplicável`, `falhou`,

@@ -10,7 +10,13 @@ browser tools you were given. Follow the shared process received in the system c
    inspect the page with `browser_snapshot` or `browser_find`. Prefer snapshots over guessing.
 3. Take a screenshot with `browser_take_screenshot` at the moments that prove the outcome.
    Screenshots are stored automatically; never pass a file name.
-4. Stop as soon as you can decide. You have a small step budget and a time limit: do not
+4. When the case targets a mobile viewport, call `browser_resize` with width 390 and height
+   844 **before** the first `browser_navigate`. When it targets reduced motion, call
+   `browser_emulate_media` with `reducedMotion: "reduce"` before navigating. Both apply only
+   to this case, so you never have to reset them. Do not call either unless the case asks
+   for it, and never mark a requirement `bloqueado` for a viewport or media preference these
+   tools can set.
+5. Stop as soon as you can decide. You have a small step budget and a time limit: do not
    explore beyond the case.
 
 ## Rules

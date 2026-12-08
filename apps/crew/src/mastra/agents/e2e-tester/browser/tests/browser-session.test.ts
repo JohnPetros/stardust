@@ -31,7 +31,6 @@ const FORBIDDEN_TOOLS = [
   'browser_cookie_get',
   'browser_route',
   'browser_close',
-  'browser_resize',
   'browser_start_video',
 ]
 
@@ -314,12 +313,12 @@ describe('BrowserSession', () => {
     expect(mcp.tools.browser_tabs.execute).toHaveBeenCalledWith(input, {})
   })
 
-  it('exposes exactly the 17 allowlisted tools and none of the forbidden ones', async () => {
+  it('exposes exactly the 19 allowlisted tools and none of the forbidden ones', async () => {
     const session = await start(new FakeMcp())
     const names = Object.keys(session.tools())
 
     expect(names.sort()).toEqual([...BROWSER_TOOLS_ALLOWLIST].sort())
-    expect(names).toHaveLength(17)
+    expect(names).toHaveLength(19)
     for (const forbidden of FORBIDDEN_TOOLS) {
       expect(names).not.toContain(forbidden)
     }
