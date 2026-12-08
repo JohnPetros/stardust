@@ -158,6 +158,18 @@ test('a missing or non-MP4 video refuses before a plan exists', async () => {
   }
 })
 
+test('each Lottie is read from the folder named after its animation, not after the galaxy slug', async () => {
+  // No folder named "alpha" or "beta" exists: only the animation folders do.
+  const catalogUrl = await writeCatalog('catalog-slug-differs.json', [
+    { slug: 'alpha', animation: 'second-galaxy.json' },
+    { slug: 'beta', animation: 'first-galaxy.json' },
+  ])
+  const plan = await buildStagingUploadPlan(stagingEnv, { ...sources, catalogUrl })
+  const lotties = plan.items.filter((item) => item.key.startsWith('lotties/galaxies/'))
+  assert.deepEqual(lotties.map((item) => item.key), ['lotties/galaxies/second-galaxy.json', 'lotties/galaxies/first-galaxy.json'])
+  assert.deepEqual(lotties.map((item) => item.body), [lottie('second'), lottie('first')])
+})
+
 test('a missing galaxy catalog, a bad animation name or a missing or invalid Lottie refuses before a plan exists', async () => {
   const first = { slug: 'first-galaxy', animation: 'first-galaxy.json' }
   const cases = [
