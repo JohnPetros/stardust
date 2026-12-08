@@ -657,13 +657,15 @@ do fixture.
 
 Só o seed de staging dá progresso ao Explorer, para que o E2E de release encontre todos
 os estados da trilha (o seed local mantém um Explorer sem progresso): a galáxia
-`galaxia-de-teste` fica concluída (vídeo de encerramento) e, em `logica-de-programacao`, o
+`galaxia-de-teste` fica com todas as estrelas concluídas (o encerramento da trilha só aparece na
+primeira galáxia e exige `hasCompletedSpace`, que o seed não define) e, em `logica-de-programacao`, o
 primeiro planeta fica concluído e uma estrela do segundo também (próxima estrela
 disponível); as demais estrelas e planetas ficam bloqueados. O progresso é derivado do
 catálogo (`buildStagingExplorerProgress` em `seeders/seed-data.ts`) e o
 `--environment staging --check` informa as contagens, sem alterar o banco. Como o CD de
 staging recarrega o seed, o progresso volta a esse estado a cada deploy. O agente
-`e2e-tester` do Crew recebe esse progresso descrito em
+`e2e-tester` do Crew recebe esse progresso, e o escopo do encerramento da trilha (só na
+primeira galáxia), descritos em
 `apps/crew/src/mastra/agents/e2e-tester/instructions.md`; ao mudar o seed, atualize esse
 texto. Não rode localmente contra staging: o comando existe para o workflow
 `Server app staging CD`.
