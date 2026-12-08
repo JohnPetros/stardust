@@ -662,16 +662,19 @@ do fixture. Não rode localmente contra staging: o comando existe para o workflo
 `https://<S3_ACCOUNT_ID>.r2.cloudflarestorage.com`) e os três vídeos do catálogo
 (`videos/planets/planet-aurora-presentation.mp4`,
 `videos/planets/planet-provisional-presentation.mp4` e
-`videos/galaxies/galaxy-provisional-closing.mp4`, `Content-Type: video/mp4`), e confirma a
-leitura pública de cada arquivo em `CDN_STAGING_URL`. Lê `S3_ACCOUNT_ID`, `S3_BUCKET_NAME`, `S3_ACCESS_KEY_ID`,
+`videos/galaxies/galaxy-provisional-closing.mp4`, `Content-Type: video/mp4`) e uma Lottie por
+animação distinta de galáxia do catálogo (`lotties/galaxies/<animation>`, `Content-Type:
+application/json`, lida de `packages/studio/public/projects/galaxies/<animation sem .json>/lottie.json`,
+a pasta é a do nome da animação, não a do slug, então galáxias que compartilham uma animação enviam um só arquivo), e
+confirma a leitura pública de cada arquivo em `CDN_STAGING_URL`. Lê `S3_ACCOUNT_ID`, `S3_BUCKET_NAME`, `S3_ACCESS_KEY_ID`,
 `S3_SECRET_ACCESS_KEY`, `CDN_STAGING_URL`, `ASSETS_BUCKET_STAGING` e
 `ASSETS_BUCKET_PRODUCTION` (secrets). Recusa, antes de qualquer chamada ao R2,
 credenciais ausentes, bucket diferente de `ASSETS_BUCKET_STAGING`, bucket igual a
-`ASSETS_BUCKET_PRODUCTION`, `MODE=production`, catálogo, imagem ou vídeo ausente e vídeo que
-não seja MP4. Nunca lista,
+`ASSETS_BUCKET_PRODUCTION`, `MODE=production`, catálogo, imagem ou vídeo ausente, vídeo que
+não seja MP4, catálogo sem galáxias e Lottie de galáxia ausente, com nome de animação inválido ou sem `layers`. Nunca lista,
 apaga nem altera policy, e não imprime credenciais. O teste, sem rede, é
 `node --test scripts/tests/seed-staging-assets.test.mjs`. Produção não tem script:
-o envio das dez imagens e dos três vídeos ao R2 de produção são passos manuais do release
+o envio das dez imagens, dos três vídeos e das Lotties de galáxia ao R2 de produção são passos manuais do release
 (`documentation/infrastructure.md`).
 
 O snapshot contém 55 avatares, 10 foguetes, 2 insígnias, 6 tiers, 17 conquistas,

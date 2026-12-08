@@ -18,6 +18,8 @@ const videoKeys = [
   'videos/planets/planet-provisional-presentation.mp4',
   'videos/galaxies/galaxy-provisional-closing.mp4',
 ]
+const lottieKeys = ['lotties/galaxies/first-galaxy.json', 'lotties/galaxies/second-galaxy.json']
+const lottie = (name) => Buffer.from(JSON.stringify({ nm: name, layers: [] }))
 const stagingEnv = {
   S3_ACCOUNT_ID: 'abc123',
   S3_BUCKET_NAME: 'stardust-staging',
@@ -42,16 +44,47 @@ before(async () => {
     'planets/planet-aurora-presentation.mp4': auroraVideo,
     'provisional.mp4': provisionalVideo,
   })
+  const galaxiesDirectory = await createGalaxiesDirectory('galaxies', {
+    'first-galaxy': lottie('first'),
+    'second-galaxy': lottie('second'),
+  })
   await writeFile(
     join(directory, 'catalog.json'),
-    JSON.stringify({ tables: { planets: [...fileNames.map((image) => ({ image })), { image: 'planet-test.image.svg' }] } }),
+    JSON.stringify({
+      tables: {
+        planets: [...fileNames.map((image) => ({ image })), { image: 'planet-test.image.svg' }],
+        // The last galaxy reuses the first animation, which must be uploaded once.
+        galaxies: [
+          { slug: 'first-galaxy', animation: 'first-galaxy.json' },
+          { slug: 'second-galaxy', animation: 'second-galaxy.json' },
+          { slug: 'previous-trail', animation: 'first-galaxy.json' },
+        ],
+      },
+    }),
   )
   sources = {
     catalogUrl: pathToFileURL(join(directory, 'catalog.json')),
     imagesDirectory: pathToFileURL(`${images}/`),
     videosDirectory: videos,
+    galaxiesDirectory,
   }
 })
+
+async function createGalaxiesDirectory(name, files) {
+  const galaxies = join(directory, name)
+  for (const [slug, body] of Object.entries(files)) {
+    await mkdir(join(galaxies, slug), { recursive: true })
+    await writeFile(join(galaxies, slug, 'lottie.json'), body)
+  }
+  return pathToFileURL(`${galaxies}/`)
+}
+
+async function writeCatalog(name, galaxies) {
+  const catalog = JSON.parse(await readFile(join(directory, 'catalog.json'), 'utf8'))
+  const path = join(directory, name)
+  await writeFile(path, JSON.stringify({ tables: { ...catalog.tables, galaxies } }))
+  return pathToFileURL(path)
+}
 
 async function createVideosDirectory(name, files) {
   const videos = join(directory, name)
@@ -62,14 +95,21 @@ async function createVideosDirectory(name, files) {
 
 after(() => rm(directory, { recursive: true, force: true }))
 
-test('the upload plan has exactly the ten planet WebP keys and the three video keys and ignores other assets', async () => {
+test('the upload plan has exactly the ten planet WebP keys, the three video keys and one Lottie per distinct galaxy animation', async () => {
   const plan = await buildStagingUploadPlan(stagingEnv, sources)
-  assert.deepEqual(plan.items.map((item) => item.key), [...fileNames.map((name) => `images/planets/${name}`), ...videoKeys])
+  assert.deepEqual(plan.items.map((item) => item.key), [
+    ...fileNames.map((name) => `images/planets/${name}`),
+    ...videoKeys,
+    ...lottieKeys,
+  ])
   assert.ok(plan.items.slice(0, 10).every((item) => item.contentType === 'image/webp' && item.body.equals(webp)))
-  const videos = plan.items.slice(10)
+  const videos = plan.items.slice(10, 13)
   assert.ok(videos.every((item) => item.contentType === 'video/mp4'))
   // Aurora has its own file; both provisional names share the provisional clip.
   assert.deepEqual(videos.map((item) => item.body), [auroraVideo, provisionalVideo, provisionalVideo])
+  const lotties = plan.items.slice(13)
+  assert.ok(lotties.every((item) => item.contentType === 'application/json'))
+  assert.deepEqual(lotties.map((item) => item.body), [lottie('first'), lottie('second')])
   assert.equal(plan.endpoint, 'https://abc123.r2.cloudflarestorage.com')
   assert.equal(plan.cdnBase, 'https://cdn-staging.example.test')
 })
@@ -115,6 +155,50 @@ test('a missing or non-MP4 video refuses before a plan exists', async () => {
   for (const [name, files, refusal] of cases) {
     const videosDirectory = await createVideosDirectory(name, files)
     await assert.rejects(buildStagingUploadPlan(stagingEnv, { ...sources, videosDirectory }), refusal, name)
+  }
+})
+
+test('each Lottie is read from the folder named after its animation, not after the galaxy slug', async () => {
+  // No folder named "alpha" or "beta" exists: only the animation folders do.
+  const catalogUrl = await writeCatalog('catalog-slug-differs.json', [
+    { slug: 'alpha', animation: 'second-galaxy.json' },
+    { slug: 'beta', animation: 'first-galaxy.json' },
+  ])
+  const plan = await buildStagingUploadPlan(stagingEnv, { ...sources, catalogUrl })
+  const lotties = plan.items.filter((item) => item.key.startsWith('lotties/galaxies/'))
+  assert.deepEqual(lotties.map((item) => item.key), ['lotties/galaxies/second-galaxy.json', 'lotties/galaxies/first-galaxy.json'])
+  assert.deepEqual(lotties.map((item) => item.body), [lottie('second'), lottie('first')])
+})
+
+test('a missing galaxy catalog, a bad animation name or a missing or invalid Lottie refuses before a plan exists', async () => {
+  const first = { slug: 'first-galaxy', animation: 'first-galaxy.json' }
+  const cases = [
+    ['without-galaxies', undefined, sources.galaxiesDirectory, /Galaxy catalog required/],
+    ['empty-galaxies', [], sources.galaxiesDirectory, /Galaxy catalog required/],
+    ['bad-name', [{ slug: 'x', animation: '../escape.json' }], sources.galaxiesDirectory, /Invalid galaxy animation/],
+    ['missing-animation', [{ slug: 'x' }], sources.galaxiesDirectory, /Invalid galaxy animation/],
+    [
+      'missing-file',
+      [first, { slug: 'third-galaxy', animation: 'third-galaxy.json' }],
+      sources.galaxiesDirectory,
+      /Missing galaxy Lottie: third-galaxy\.json/,
+    ],
+    [
+      'not-json',
+      [first],
+      await createGalaxiesDirectory('galaxies-not-json', { 'first-galaxy': Buffer.from('not json') }),
+      /Invalid galaxy Lottie: first-galaxy\.json/,
+    ],
+    [
+      'no-layers',
+      [first],
+      await createGalaxiesDirectory('galaxies-no-layers', { 'first-galaxy': Buffer.from('{"nm":"x"}') }),
+      /Invalid galaxy Lottie: first-galaxy\.json/,
+    ],
+  ]
+  for (const [name, galaxies, galaxiesDirectory, refusal] of cases) {
+    const catalogUrl = await writeCatalog(`catalog-${name}.json`, galaxies)
+    await assert.rejects(buildStagingUploadPlan(stagingEnv, { ...sources, catalogUrl, galaxiesDirectory }), refusal, name)
   }
 })
 

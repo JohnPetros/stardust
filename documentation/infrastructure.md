@@ -334,7 +334,7 @@ O workflow `server-app-staging-cd.yml` (`Server app staging CD`) roda no environ
 1. `db:preflight --phase empty` (detecta banco vazio); se não estiver vazio, `db:preflight` (`server-owned`; no `initial_cutover`, `legacy` seguido de `db:adopt`);
 2. `db:migrate`;
 3. `db:preflight` (`server-owned`);
-4. `node scripts/seed-staging-assets.mjs`: envia as dez imagens `images/planets/planet-<id>-image.webp` e os três vídeos do catálogo (`videos/planets/` e `videos/galaxies/`) ao R2 de staging, com `Content-Type: image/webp` ou `video/mp4` e `CacheControl: no-cache`, confirma a leitura pública de cada uma em `CDN_STAGING_URL` e nunca lista, apaga nem altera policy de nenhum objeto; recusa antes de qualquer chamada ao R2 se faltarem credenciais, se `S3_BUCKET_NAME` diferir de `ASSETS_BUCKET_STAGING`, se for igual a `ASSETS_BUCKET_PRODUCTION` ou se `MODE=production`;
+4. `node scripts/seed-staging-assets.mjs`: envia as dez imagens `images/planets/planet-<id>-image.webp`, os três vídeos do catálogo (`videos/planets/` e `videos/galaxies/`) e as Lotties das galáxias (`lotties/galaxies/<animation>`) ao R2 de staging, com `Content-Type: image/webp`, `video/mp4` ou `application/json` e `CacheControl: no-cache`, confirma a leitura pública de cada uma em `CDN_STAGING_URL` e nunca lista, apaga nem altera policy de nenhum objeto; recusa antes de qualquer chamada ao R2 se faltarem credenciais, se `S3_BUCKET_NAME` diferir de `ASSETS_BUCKET_STAGING`, se for igual a `ASSETS_BUCKET_PRODUCTION` ou se `MODE=production`;
 5. `pnpm --filter @stardust/server run db:seed:staging`: recarrega o catálogo e as contas de demonstração só no projeto de staging, com as senhas de `USER_EXPLORER_PASSWORD` e `SEED_ADMIN_USER_PASSWORD`; recusa produção ou outro projeto antes de qualquer escrita;
 6. webhook do Coolify (`COOLIFY_WEBHOOK_SERVER_STG`), espera do deploy, conferência do SHA implantado e health `2xx` em `https://server-staging.stardust-app.com.br/health`. O `/health` do Server responde `503` quando qualquer dependência (Postgres, Redis, Inngest, Supabase Auth ou R2) está `DOWN`, então esse passo falha enquanto uma delas estiver fora; o `/live` só confirma que o processo está de pé.
 
@@ -423,7 +423,9 @@ Trocar um vídeo provisório é enviar outro arquivo com o mesmo nome ou apontar
 
 #### Passo de release: animações das galáxias
 
-A Web carrega as animações das galáxias de `lotties/galaxies/` no storage (R2 em staging e produção). Antes do deploy da Web da release que introduz a Página de Galáxias, envie `logica-de-programacao.json` e `orientacao-a-objetos.json` (de `packages/studio/public/projects/galaxies/<slug>/lottie.json`) para `lotties/galaxies/` no R2, com `Content-Type: application/json` e leitura pública. A galáxia `galaxia-de-teste` existe apenas no seed local e não é enviada.
+A Web carrega as animações das galáxias de `lotties/galaxies/` no storage (R2 em staging e produção). Em staging, o `scripts/seed-staging-assets.mjs` envia a Lottie de cada animação do catálogo, lida da pasta com o nome da animação (não do slug) em `packages/studio/public/projects/galaxies/`. Em produção, antes do deploy da Web da release que introduz a Página de Galáxias, envie `logica-de-programacao.json` e `orientacao-a-objetos.json` (de `packages/studio/public/projects/galaxies/<nome da animação sem .json>/lottie.json`, a mesma pasta que o seed de staging usa) para `lotties/galaxies/` no R2, com `Content-Type: application/json` e leitura pública. A galáxia `galaxia-de-teste` existe apenas nos seeds local e de staging e não é enviada à produção.
+
+Como a Web busca o JSON da Lottie de outra origem, o bucket do CDN precisa de uma regra de CORS que permita a origem da Web com `GET` e `HEAD`. Em staging, o bucket `stardust-bucket-staging` permite `https://web-staging.stardust-app.com.br`; sem ela, a Página de Galáxias não renderiza o mapa e o E2E de release bloqueia os requisitos que dependem dele.
 
 ---
 
