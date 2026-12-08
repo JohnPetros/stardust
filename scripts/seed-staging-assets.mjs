@@ -13,6 +13,8 @@ const VIDEOS = [
 const defaultCatalogUrl = new URL('../apps/server/src/database/seeders/data/seed-catalog.json', import.meta.url)
 const defaultImagesDirectory = new URL('../apps/server/src/database/seeders/assets/images/planets/', import.meta.url)
 const defaultVideosDirectory = new URL('../apps/server/src/database/seeders/assets/videos/', import.meta.url)
+const defaultGalaxiesDirectory = new URL('../packages/studio/public/projects/galaxies/', import.meta.url)
+const GALAXY_ANIMATION_PATTERN = /^([a-z0-9-]+)\.json$/
 
 class GuardError extends Error {}
 
@@ -28,11 +30,39 @@ function isMp4(body) {
   return body.toString('ascii', 4, 8) === 'ftyp'
 }
 
+/** Reads the Lottie of each distinct galaxy animation referenced by the catalog. */
+async function buildGalaxyLottieItems(galaxies, galaxiesDirectory) {
+  if (!Array.isArray(galaxies)) refuse('Galaxy catalog required')
+  const items = []
+  const animations = new Set()
+  for (const galaxy of galaxies) {
+    const match = GALAXY_ANIMATION_PATTERN.exec(galaxy?.animation ?? '')
+    if (!match) refuse('Invalid galaxy animation')
+    if (animations.has(galaxy.animation)) continue
+    animations.add(galaxy.animation)
+    let body
+    try {
+      body = await readFile(new URL(`${match[1]}/lottie.json`, galaxiesDirectory))
+    } catch {
+      refuse(`Missing galaxy Lottie: ${galaxy.animation}`)
+    }
+    let lottie
+    try {
+      lottie = JSON.parse(body.toString())
+    } catch {
+      refuse(`Invalid galaxy Lottie: ${galaxy.animation}`)
+    }
+    if (!Array.isArray(lottie?.layers)) refuse(`Invalid galaxy Lottie: ${galaxy.animation}`)
+    items.push({ key: `lotties/galaxies/${galaxy.animation}`, body, contentType: 'application/json' })
+  }
+  return items
+}
+
 /**
  * Validates every guard before any call to R2 and builds the upload plan.
  * Never reads or prints credential values.
  * @param {Record<string, string | undefined>} environment
- * @param {{ catalogUrl?: URL, imagesDirectory?: URL, videosDirectory?: URL }} [sources]
+ * @param {{ catalogUrl?: URL, imagesDirectory?: URL, videosDirectory?: URL, galaxiesDirectory?: URL }} [sources]
  */
 export async function buildStagingUploadPlan(
   environment,
@@ -40,6 +70,7 @@ export async function buildStagingUploadPlan(
     catalogUrl = defaultCatalogUrl,
     imagesDirectory = defaultImagesDirectory,
     videosDirectory = defaultVideosDirectory,
+    galaxiesDirectory = defaultGalaxiesDirectory,
   } = {},
 ) {
   if (environment.MODE === 'production' || environment.NODE_ENV === 'production') {
@@ -105,6 +136,7 @@ export async function buildStagingUploadPlan(
     if (!isMp4(body)) refuse(`Invalid MP4 video: ${file}`)
     items.push({ key, body, contentType: 'video/mp4' })
   }
+  items.push(...(await buildGalaxyLottieItems(catalog.tables?.galaxies, galaxiesDirectory)))
 
   const base = cdn.origin + cdn.pathname.replace(/\/+$/, '')
   return {
@@ -117,7 +149,7 @@ export async function buildStagingUploadPlan(
   }
 }
 
-/** Uploads the planet images and the catalog videos with idempotent PutObject calls only: no list, delete or policy calls. */
+/** Uploads the planet images, the catalog videos and the galaxy Lotties with idempotent PutObject calls only: no list, delete or policy calls. */
 async function uploadAssets(plan) {
   const require = createRequire(new URL('../apps/server/package.json', import.meta.url))
   const { S3Client, PutObjectCommand } = require('@aws-sdk/client-s3')
@@ -143,7 +175,7 @@ async function uploadAssets(plan) {
 async function seedStagingAssets() {
   const plan = await buildStagingUploadPlan(process.env)
   await uploadAssets(plan)
-  console.log(`Uploaded ${plan.items.length} planet images and videos to the staging bucket; verified each one through the staging CDN.`)
+  console.log(`Uploaded ${plan.items.length} planet images, videos and galaxy Lotties to the staging bucket; verified each one through the staging CDN.`)
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
