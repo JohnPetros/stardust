@@ -137,7 +137,8 @@ function aggregateStatus(statuses) {
 }
 
 /**
- * Whether a milestone result clears the release gate. A `falhou` result never does.
+ * Whether a milestone result clears the release gate. A `falhou` result never does, and
+ * neither does a `bloqueado` one that carries a `falhou` requirement.
  * Requirements the agent could not exercise (`bloqueado`) do not fail the release as
  * long as at least one requirement of the milestone was actually verified (`passou`):
  * a milestone where nothing was verified is also how a broken run looks (Crew down,
@@ -146,6 +147,8 @@ function aggregateStatus(statuses) {
 export function clearsReleaseGate(result) {
   if (['passou', 'não_aplicável'].includes(result.status)) return true
   if (result.status !== 'bloqueado') return false
+  if (result.requirements.some((requirement) => requirement.status === 'falhou'))
+    return false
   return result.requirements.some((requirement) => requirement.status === 'passou')
 }
 

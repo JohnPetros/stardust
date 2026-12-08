@@ -126,7 +126,10 @@ test('requirements the agent could not exercise do not fail a milestone that ver
 test('a milestone with nothing verified, a failed requirement or a system error still fails', () => {
   const manifest = manifestOf(11)
   assert.equal(clearsReleaseGate(fullyBlockedResult(manifest, 11)), false)
-  assert.equal(evaluateConclusion(manifest, [fullyBlockedResult(manifest, 11)]).failed, true)
+  assert.equal(
+    evaluateConclusion(manifest, [fullyBlockedResult(manifest, 11)]).failed,
+    true,
+  )
   const withFailure = {
     ...withRequirement(partlyBlockedResult(manifest, 11), 0, {
       status: 'falhou',
@@ -138,6 +141,8 @@ test('a milestone with nothing verified, a failed requirement or a system error 
   }
   assert.equal(clearsReleaseGate(withFailure), false)
   assert.equal(evaluateConclusion(manifest, [withFailure]).failed, true)
+  const blockedWithFailure = { ...withFailure, status: 'bloqueado' }
+  assert.equal(clearsReleaseGate(blockedWithFailure), false)
   const systemError = buildBlockedResult(
     resolveManifestEntry(manifest, 11),
     'Crew indisponível',
