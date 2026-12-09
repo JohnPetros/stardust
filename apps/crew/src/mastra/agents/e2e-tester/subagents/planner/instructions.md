@@ -23,6 +23,10 @@ requirements and the trusted `AGENTS.md`.
   the opposite of that behavior: the other PRD wins, and this case only checks that its own
   requirement still holds. Never copy a rule about a locked or unavailable element beyond
   what the PRD states for that state.
+- Keep the conditions of the PRD in the expected result. A rule written "se existir" (if it
+  exists) or "quando houver" (when there is one) is conditional: expect it only if the
+  element exists, and never state that the element must be absent. A list introduced by
+  "como" (such as) gives examples of an indication, not items that must all appear.
 - A requirement that exists only in the Backoffice, depends on the Admin account or cannot be
   observed in the Web App is declared not applicable, with a one-sentence reason.
 - Requirements without an observable criterion still get a case that records what can be

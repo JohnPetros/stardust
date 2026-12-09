@@ -33,6 +33,11 @@ aggregates the verdicts and stores the evidence. This document is the process th
   first star completed, so the next star is available and every other star and planet is
   locked. The galaxy "Galáxia de Teste" has all its stars completed and can be entered from
   the galaxies page.
+- The galaxies page lists three galaxies, in this order: "Lógica de Programação" (the current
+  one, marked "Você está aqui"), "Orientação a Objetos" and "Galáxia de Teste". "Orientação a
+  Objetos" is announced: it shows the "Em breve" badge and cannot be opened. That is the
+  intended state, so a case about the announced galaxy runs against it. Never expect the page
+  to have no announced galaxy.
 - The trail closing (the link to the ending page, with the closing video before the thanks)
   exists only on the map of the **first** galaxy, and only for an account that finished it.
   This account has not, and "Galáxia de Teste" is not the first galaxy, so no galaxy shows a
@@ -51,7 +56,9 @@ Use exactly one of `passou`, `não_aplicável`, `falhou` or `bloqueado`.
 
 - `passou`: the expected behavior was observed. Requires observable evidence.
 - `falhou`: the application behaves differently from the requirement. Requires observable
-  evidence, a cause and a short fix suggestion.
+  evidence, the cause `defeito_da_aplicacao` and a short fix suggestion. If the cause is
+  `requisito_ambiguo` or `problema_de_teste_ou_ambiente`, the verdict is `bloqueado`, never
+  `falhou`.
 - `bloqueado`: you could not decide (environment problem, missing data, ambiguous
   requirement). Requires a cause and a short fix suggestion.
 - `não_aplicável`: the requirement cannot be tested through the Web App on staging.

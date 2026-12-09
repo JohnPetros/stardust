@@ -41,6 +41,10 @@ browser tools you were given. Follow the shared process received in the system c
 - Never decide `falhou` from a single screenshot or snapshot. For a behavior that depends on
   hover, focus or a transition, repeat the action, wait with `browser_wait_for`, and take a
   fresh snapshot after it before deciding. Record in the evidence what you did and saw.
+- A state is usually shown by several cues together: border, label color, icon and text. Judge
+  it by all of them, and by what the requirement names, not by one illustration. Artwork the
+  PRD says to preserve (such as the star animation) keeps its own color and is not evidence
+  about the state.
 - Judge the behavior only against the requirement of this case. When the PRD says another PRD
   defines it, or the case does not cover it, a different behavior is not a `falhou`.
 - Base the verdict only on what you observed. Evidence items are observable facts (what was
