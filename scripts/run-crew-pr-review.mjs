@@ -20,6 +20,8 @@ const CI_WORKFLOWS = [
 const MAX_DIFF_BYTES = 180_000
 const BOT_LOGIN = 'github-actions[bot]'
 const REVIEW_MARKER = /^<!-- crew-code-review:([0-9a-f]{40}):complete -->/
+const HERMES_AGENT = 'pr-reviewer'
+const RUN_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/
 const sleep = (milliseconds) => new Promise((done) => setTimeout(done, milliseconds))
 
 class CrewReviewError extends Error {}
@@ -262,7 +264,7 @@ export function describeUnexpectedError(error) {
   return parts.join(' ')
 }
 
-// The run comes from the Crew API: only well-formed identifiers are printed, never the
+// The run comes from the Hermes API: only well-formed identifiers are printed, never the
 // error message or any other field.
 function describeRunFailure(run) {
   const isIdentifier = (value) =>
@@ -270,6 +272,20 @@ function describeRunFailure(run) {
   const status = isIdentifier(run.status) ? run.status : 'invalid'
   const code = run.error?.code
   return isIdentifier(code) ? `status=${status} code=${code}` : `status=${status}`
+}
+
+// Hermes returns the agent's final answer as text. The agent is told to answer with the
+// JSON object alone; a single surrounding Markdown fence is tolerated, anything else is
+// rejected without echoing the text.
+export function parseReviewOutput(text) {
+  if (typeof text !== 'string')
+    throw new CrewReviewError('Hermes returned no review output')
+  const fenced = text.trim().match(/^```(?:json)?\s*\n([\s\S]*)\n```$/)
+  try {
+    return JSON.parse(fenced ? fenced[1] : text)
+  } catch {
+    throw new CrewReviewError('Invalid Crew review output: Hermes did not return JSON')
+  }
 }
 
 export function validateReview(output, input) {
@@ -404,21 +420,21 @@ export async function runCrewReview({
     log('This commit already has a complete Crew review.')
     return
   }
-  if (!env.CREW_API_URL || !env.PR_REVIEWER_API_KEY) {
+  if (!env.HERMES_API_URL || !env.HERMES_API_KEY) {
     throw new CrewReviewError(
-      'Configure GitHub secrets CREW_API_URL and PR_REVIEWER_API_KEY',
+      'Configure GitHub secrets HERMES_API_URL and HERMES_API_KEY',
     )
   }
-  const crewUrl = new URL(env.CREW_API_URL)
+  const hermesUrl = new URL(env.HERMES_API_URL)
   if (
-    crewUrl.protocol !== 'https:' ||
-    crewUrl.username ||
-    crewUrl.password ||
-    crewUrl.search ||
-    crewUrl.hash
+    hermesUrl.protocol !== 'https:' ||
+    hermesUrl.username ||
+    hermesUrl.password ||
+    hermesUrl.search ||
+    hermesUrl.hash
   ) {
     throw new CrewReviewError(
-      'CREW_API_URL must be an HTTPS base URL without credentials, query or fragment',
+      'HERMES_API_URL must be an HTTPS base URL without credentials, query or fragment',
     )
   }
   const input = buildReviewInput(pr, runGit, {
@@ -492,42 +508,45 @@ export async function runCrewReview({
   if (!isReady) throw new CrewReviewError('Timed out waiting for Stardust CI')
   await assertCurrentHead()
 
-  const runsUrl = `${crewUrl.href.replace(/\/$/, '')}/pr-reviewer/v1/runs`
-  async function crewApi(url, body) {
+  // The `pr-reviewer` Hermes agent has no tools: everything it reviews travels in the
+  // run input, built here from the trusted base and the diff.
+  const runsUrl = `${hermesUrl.href.replace(/\/$/, '')}/p/${HERMES_AGENT}/v1/runs`
+  async function hermesApi(url, body) {
     const response = await request(url, {
       method: body ? 'POST' : 'GET',
       redirect: 'error',
       signal: AbortSignal.timeout(30_000),
       headers: {
-        Authorization: `Bearer ${env.PR_REVIEWER_API_KEY}`,
+        Authorization: `Bearer ${env.HERMES_API_KEY}`,
         ...(body && {
           'Content-Type': 'application/json',
-          'Idempotency-Key': `crew:pr:${pr.number}:${pr.base.sha}:${pr.head.sha}:${env.GITHUB_RUN_ID}:${env.GITHUB_RUN_ATTEMPT}`,
+          'Idempotency-Key': `hermes:pr:${pr.number}:${pr.base.sha}:${pr.head.sha}:${env.GITHUB_RUN_ID}:${env.GITHUB_RUN_ATTEMPT}`,
         }),
       },
       ...(body && { body: JSON.stringify(body) }),
     })
     if (!response.ok)
-      throw new CrewReviewError(`Crew API failed with HTTP ${response.status}`)
+      throw new CrewReviewError(`Hermes API failed with HTTP ${response.status}`)
     return response.json()
   }
-  const created = await crewApi(runsUrl, input)
-  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(created.run_id)) {
-    throw new CrewReviewError('Crew returned an invalid run ID')
+  const created = await hermesApi(runsUrl, { input: JSON.stringify(input) })
+  if (!RUN_ID_PATTERN.test(created.run_id)) {
+    throw new CrewReviewError('Hermes returned an invalid run ID')
   }
-  log(`Crew review run created: ${created.run_id}`)
+  log(`Hermes review run created: ${created.run_id}`)
   let output
   for (let attempt = 0; attempt < reviewAttempts; attempt += 1) {
-    const run = await crewApi(`${runsUrl}/${created.run_id}`)
+    const run = await hermesApi(`${runsUrl}/${created.run_id}`)
     if (run.run_id !== created.run_id)
-      throw new CrewReviewError('Crew returned a mismatched run ID')
+      throw new CrewReviewError('Hermes returned a mismatched run ID')
     if (run.status === 'completed') {
-      output = validateReview(run.output, input)
+      output = validateReview(parseReviewOutput(run.output), input)
       break
     }
-    if (!['started', 'running', 'stopping'].includes(run.status)) {
+    // `unknown` is not terminal: Hermes reports it while a restarted gateway recovers.
+    if (!['started', 'queued', 'running', 'unknown'].includes(run.status)) {
       throw new CrewReviewError(
-        `Crew review failed or returned an unexpected status (${describeRunFailure(run)})`,
+        `Hermes review failed or returned an unexpected status (${describeRunFailure(run)})`,
       )
     }
     await pause(10_000)

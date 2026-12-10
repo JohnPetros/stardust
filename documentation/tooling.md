@@ -969,14 +969,17 @@ inline via token do Actions. O formato fica em
 severidade e uma tabela de apontamentos com link para cada comentário inline. Os
 links dos comentários novos são gravados em uma atualização da revisão logo após
 a publicação; se ela falhar, o resumo permanece sem esses links e o check
-registra um aviso. Configure os secrets `CREW_API_URL` e
-`PR_REVIEWER_API_KEY` para o serviço Crew já implantado. O caller fica ativo após
+registra um aviso. A revisão é feita pelo agente `pr-reviewer` do Hermes Agent no VPS,
+sem ferramentas: o script envia todo o contexto em `POST /p/pr-reviewer/v1/runs`, consulta
+a run até `completed` e valida o JSON devolvido antes de publicar. Configure os secrets
+`HERMES_API_URL` (URL HTTPS base da API do Hermes) e `HERMES_API_KEY` (o `API_SERVER_KEY`
+do Hermes). O caller fica ativo após
 ser incorporado ao `main`; não faz deploy. A primeira revisão de um PR é `full`;
 os pushes seguintes são `incremental`, a partir do último commit com revisão
 completa do bot, limitada ao que pertence ao PR (sem o que veio de merges de
 `main`), com fallback para `full` quando o histórico foi reescrito. Os CIs
 aplicáveis continuam sendo avaliados pelo PR inteiro. Revisões parciais ou bloqueadas falham
-o check. O log registra o ID da run criada no Crew, e uma run com falha ou status
+o check. O log registra o ID da run criada no Hermes, e uma run com falha ou status
 inesperado informa só o status e o código do erro (identificadores em minúsculas com `_`),
 nunca a mensagem. Uma falha inesperada registra só um resumo seguro (classe do erro, código, comando,
 status de saída e HTTP, endpoint do repositório), nunca mensagens, saídas de subprocesso nem
