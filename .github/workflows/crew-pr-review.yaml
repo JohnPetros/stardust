@@ -40,6 +40,6 @@ jobs:
       - name: Run Crew review and publish findings
         env:
           GH_TOKEN: ${{ github.token }}
-          CREW_API_URL: ${{ secrets.CREW_API_URL }}
-          PR_REVIEWER_API_KEY: ${{ secrets.PR_REVIEWER_API_KEY }}
+          HERMES_API_URL: ${{ secrets.HERMES_API_URL }}
+          HERMES_API_KEY: ${{ secrets.HERMES_API_KEY }}
         run: node scripts/run-crew-pr-review.mjs

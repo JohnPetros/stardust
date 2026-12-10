@@ -19,6 +19,7 @@ import {
   describeUnexpectedError,
   filterDiffHunks,
   listReviewedShas,
+  parseReviewOutput,
   runCrewReview,
   selectApplicableWorkflows,
   validateReview,
@@ -63,6 +64,15 @@ function makeOutput(overrides = {}) {
     findings: [FINDING],
     ...overrides,
   }
+}
+
+// Hermes runs take the review input as a JSON string and answer with the agent's text.
+function readRunInput(config) {
+  return JSON.parse(JSON.parse(config.body).input)
+}
+
+function toRunOutput(output) {
+  return typeof output === 'string' ? output : JSON.stringify(output)
 }
 
 function createFixture(options = {}) {
@@ -139,7 +149,7 @@ function createFixture(options = {}) {
         : {
             run_id: RUN_ID,
             status: options.status ?? (pollsCount++ === 0 ? 'running' : 'completed'),
-            output: options.output ?? makeOutput(),
+            output: toRunOutput(options.output ?? makeOutput()),
             ...(options.runError !== undefined && { error: options.runError }),
           }
     return { ok: true, json: async () => body }
@@ -153,8 +163,8 @@ function createFixture(options = {}) {
     args: {
       event: { repository: { full_name: REPOSITORY }, pull_request: structuredClone(PR) },
       env: {
-        CREW_API_URL: 'https://crew.example.test',
-        PR_REVIEWER_API_KEY: 'fixture-only-key',
+        HERMES_API_URL: 'https://hermes.example.test',
+        HERMES_API_KEY: 'fixture-only-key',
         GITHUB_RUN_ID: '100',
         GITHUB_RUN_ATTEMPT: '2',
       },
@@ -173,11 +183,11 @@ test('calls Crew with the strict input and publishes RIGHT-side findings on the 
   const fixture = createFixture()
   await runCrewReview(fixture.args)
   const { url, config } = fixture.requests[0]
-  assert.equal(url, 'https://crew.example.test/pr-reviewer/v1/runs')
+  assert.equal(url, 'https://hermes.example.test/p/pr-reviewer/v1/runs')
   assert.equal(config.redirect, 'error')
   assert.equal(config.headers.Authorization, 'Bearer fixture-only-key')
-  assert.equal(config.headers['Idempotency-Key'], `crew:pr:1:${BASE}:${HEAD}:100:2`)
-  const input = JSON.parse(config.body)
+  assert.equal(config.headers['Idempotency-Key'], `hermes:pr:1:${BASE}:${HEAD}:100:2`)
+  const input = readRunInput(config)
   assert.equal(reviewInputSchema.safeParse(input).success, true)
   assert.equal(input.repository, REPOSITORY)
   assert.equal(input.review_mode, 'full')
@@ -326,7 +336,7 @@ test('guards completed reviews only when authored by the Actions bot for this co
 test('validates credentials and forbids insecure URLs before sending any request', async () => {
   for (const env of [
     {},
-    { CREW_API_URL: 'http://crew.example.test', PR_REVIEWER_API_KEY: 'fixture' },
+    { HERMES_API_URL: 'http://hermes.example.test', HERMES_API_KEY: 'fixture' },
   ]) {
     const fixture = createFixture()
     fixture.args.env = env
@@ -407,10 +417,10 @@ test('logs the run ID once it is created, so a later failure can be traced', asy
     const logs = []
     fixture.args.log = (message) => logs.push(message)
     await runCrewReview(fixture.args).catch(() => {})
-    assert.equal(logs[0], `Crew review run created: ${RUN_ID}`)
+    assert.equal(logs[0], `Hermes review run created: ${RUN_ID}`)
     assert.equal(logs.filter((message) => message.includes(RUN_ID)).length, 1)
   }
-  for (const options of [{ httpError: 500 }, { runId: 'private-value' }]) {
+  for (const options of [{ httpError: 500 }, { runId: 'private value' }]) {
     const fixture = createFixture(options)
     const logs = []
     fixture.args.log = (message) => logs.push(message)
@@ -420,7 +430,7 @@ test('logs the run ID once it is created, so a later failure can be traced', asy
 })
 
 test('reports the status and error code of a failed run, never its error message', async () => {
-  const prefix = 'Crew review failed or returned an unexpected status'
+  const prefix = 'Hermes review failed or returned an unexpected status'
   for (const [options, details] of [
     [
       { status: 'failed', runError: { code: 'workflow_failed', message: 'private' } },
@@ -428,7 +438,7 @@ test('reports the status and error code of a failed run, never its error message
     ],
     [{ status: 'failed' }, 'status=failed'],
     [{ status: 'failed', runError: null }, 'status=failed'],
-    [{ status: 'queued' }, 'status=queued'],
+    [{ status: 'cancelled' }, 'status=cancelled'],
     ...[
       undefined,
       '',
@@ -706,7 +716,7 @@ test('falls back to the next reviewed commit, then to a full review, when histor
 test('publishes an incremental review while selecting CI by the whole PR', async () => {
   const fixture = createFixture({ reviews: [botReview(OLDER), botReview(REVIEWED)] })
   await runCrewReview(fixture.args)
-  const input = JSON.parse(fixture.requests[0].config.body)
+  const input = readRunInput(fixture.requests[0].config)
   assert.equal(input.review_mode, 'incremental')
   assert.equal(input.range_base_sha, REVIEWED)
   assert.equal(reviewInputSchema.safeParse(input).success, true)
@@ -856,4 +866,24 @@ test('describes unexpected failures without leaking private details', () => {
     assert.ok(!describeUnexpectedError(error).includes('secret-token'))
   }
   assert.equal(describeUnexpectedError(null), 'Error')
+})
+
+test('parses the Hermes answer as JSON, tolerating only one surrounding fence', async () => {
+  const output = makeOutput()
+  assert.deepEqual(parseReviewOutput(JSON.stringify(output)), output)
+  assert.deepEqual(
+    parseReviewOutput(`\`\`\`json\n${JSON.stringify(output)}\n\`\`\``),
+    output,
+  )
+  for (const text of [
+    undefined,
+    '',
+    'Revisão concluída.',
+    `Aqui está: ${JSON.stringify(output)}`,
+  ]) {
+    assert.throws(() => parseReviewOutput(text), /Hermes/)
+  }
+  const fixture = createFixture({ output: 'not json' })
+  await assert.rejects(runCrewReview(fixture.args), /did not return JSON/)
+  assert.equal(fixture.publications.length, 0)
 })
