@@ -101,6 +101,29 @@ revisão de PRs usa o agente `pr-reviewer`, sem ferramentas, pela API de runs
 fora do repositório. A API é pública e protegida somente pelo `API_SERVER_KEY`, porque os
 runners do GitHub Actions não têm IPs fixos.
 
+Risco aceito: o `API_SERVER_KEY` é uma chave estática única e vale para todos os agentes
+do gateway (`/p/<agente>/`), não só para o `pr-reviewer`. Agentes com terminal (como
+`kepler` e `default`) executam comandos no container, como root e sem sandbox; uma chave
+vazada permite disparar runs com custo de modelo e executar comandos por esses agentes.
+Mitigações: usar uma chave longa e aleatória (por exemplo `openssl rand -hex 32`),
+guardá-la somente no Coolify e no secret `HERMES_API_KEY`, nunca registrá-la em logs, e
+manter o `pr-reviewer` sem ferramentas. Endurecer os demais agentes (backend de terminal
+em sandbox Docker ou remoção do terminal de quem não precisa) é pré-requisito pendente
+para reduzir esse risco.
+
+Rotação do `API_SERVER_KEY` (após suspeita de vazamento ou periodicamente):
+
+1. Gerar uma nova chave e atualizá-la em `API_SERVER_KEY`, nas variáveis de ambiente do
+   serviço `Herrmes` no Coolify.
+2. Reiniciar o serviço no Coolify e confirmar `GET /health` com HTTP 200 em
+   `https://hermes-api.stardust-app.com.br/health`.
+3. Atualizar o secret `HERMES_API_KEY` do repositório com o mesmo valor.
+4. Confirmar que uma chamada com a chave antiga recebe HTTP 401 e reexecutar o
+   `Crew PR review` de um PR aberto para validar a nova chave.
+
+Entre os passos 2 e 3 as revisões falham com HTTP 401; reexecute o workflow dos PRs
+afetados depois da troca.
+
 A imagem do Crew executa o Chromium do `e2e-tester` com o sandbox ligado, o que exige um
 perfil seccomp customizado: `apps/crew/seccomp-chromium.json` (o perfil padrão do Docker
 com `clone`, `unshare` e user namespaces permitidos). Copie o arquivo para o host do
