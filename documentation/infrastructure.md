@@ -22,6 +22,7 @@ O Stardust é hospedado em uma VPS Hostinger (KVM 2 — 2 vCPU, 8 GB RAM, 100 GB
 | `stardust-server-staging` | `apps/server` | Hono API (Node.js)       | 3333  | `server-staging.stardust-app.com.br` |
 | `stardust-studio`      | `apps/backoffice` | React Router v7 SPA (Nginx) | 80    | `studio.stardust-app.com.br`                     |
 | Crew                  | `apps/crew`   | Mastra / API de revisão    | 4111  | `crew.stardust-app.com.br`                      |
+| Hermes (`Herrmes`, projeto `StarDust Hermes`) | — (imagem `nousresearch/hermes-agent:latest`) | Hermes Agent: gateway, dashboard e API de runs | 9119 / 8642 | `hermes.stardust-app.com.br` (dashboard), `hermes-api.stardust-app.com.br` (API) |
 
 ---
 
@@ -88,6 +89,17 @@ ela, todo run do `e2e-tester` falha com `explorer_credentials_missing`). Use Pos
 persistente próprio com suporte a pgvector; não use o banco dos apps de produto.
 O proxy e o health check do Coolify devem apontar para a porta interna `4111`,
 com `GET /health`. Credenciais não são passadas ao build nem ao job de CD.
+
+**Hermes (só Runtime):** serviço Docker Compose do Coolify, sem código no repositório,
+com a imagem `nousresearch/hermes-agent:latest` (atualizada a cada restart ou redeploy) e
+os dados no volume `kepler_data` (`/opt/data`). Variáveis: `API_SERVER_ENABLED=true`,
+`API_SERVER_HOST=0.0.0.0`, `API_SERVER_PORT=8642`, `API_SERVER_KEY` e as credenciais do
+dashboard (`HERMES_DASHBOARD_BASIC_AUTH_USERNAME`, `_PASSWORD` e `_SECRET`). O dashboard
+é servido pelo próprio gateway na porta 9119 (`webapp.*` no `config.yaml` do volume). A
+revisão de PRs usa o agente `pr-reviewer`, sem ferramentas, pela API de runs
+(`/p/pr-reviewer/v1/runs`); sua configuração (`SOUL.md`, toolsets e modelo) fica no volume,
+fora do repositório. A API é pública e protegida somente pelo `API_SERVER_KEY`, porque os
+runners do GitHub Actions não têm IPs fixos.
 
 A imagem do Crew executa o Chromium do `e2e-tester` com o sandbox ligado, o que exige um
 perfil seccomp customizado: `apps/crew/seccomp-chromium.json` (o perfil padrão do Docker
@@ -319,7 +331,9 @@ workflows do GitHub Actions e pelo painel do Coolify.
 | `ASSETS_BUCKET_PRODUCTION` (environment `staging`) | Nome do bucket R2 de produção; o script de imagens recusa rodar se `S3_BUCKET_NAME` for igual a ele |
 | `USER_EXPLORER_PASSWORD`, `SEED_ADMIN_USER_PASSWORD` (environment `staging`) | Senhas das duas contas de demonstração do seed de staging |
 | `CREW_API_URL`                | URL base HTTPS do serviço Crew implantado, sem o path do reviewer |
-| `PR_REVIEWER_API_KEY`          | Autenticação do `pr-reviewer` no serviço Crew                     |
+| `PR_REVIEWER_API_KEY`          | Autenticação do `pr-reviewer` no serviço Crew; não é mais lida pelo workflow `Crew PR review` |
+| `HERMES_API_URL`               | URL base HTTPS da API do Hermes (`https://hermes-api.stardust-app.com.br`), sem o path do agente |
+| `HERMES_API_KEY`               | Autenticação na API do Hermes (o `API_SERVER_KEY` configurado no Coolify) |
 | `E2E_TESTER_API_KEY`           | Autenticação do `e2e-tester` no serviço Crew (mesmo valor configurado no Coolify) |
 
 No Coolify, o runtime do Crew também recebe `E2E_TESTER_API_KEY` e
