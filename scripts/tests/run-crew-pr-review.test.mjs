@@ -148,7 +148,10 @@ function createFixture(options = {}) {
         ? { run_id: options.runId ?? RUN_ID, status: 'started' }
         : {
             run_id: RUN_ID,
-            status: options.status ?? (pollsCount++ === 0 ? 'running' : 'completed'),
+            status:
+              options.status ??
+              options.statuses?.[pollsCount++] ??
+              (pollsCount++ === 0 ? 'running' : 'completed'),
             output: toRunOutput(options.output ?? makeOutput()),
             ...(options.runError !== undefined && { error: options.runError }),
           }
@@ -886,4 +889,13 @@ test('parses the Hermes answer as JSON, tolerating only one surrounding fence', 
   const fixture = createFixture({ output: 'not json' })
   await assert.rejects(runCrewReview(fixture.args), /did not return JSON/)
   assert.equal(fixture.publications.length, 0)
+})
+
+test('keeps polling through the non-terminal Hermes states until the run completes', async () => {
+  for (const status of ['started', 'queued', 'running', 'unknown']) {
+    const fixture = createFixture({ statuses: [status, status, 'completed'] })
+    await runCrewReview(fixture.args)
+    assert.equal(fixture.requests.length, 4)
+    assert.equal(fixture.publications.length, 1)
+  }
 })
