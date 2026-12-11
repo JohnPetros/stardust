@@ -11,12 +11,12 @@ export class RankersFaker {
   static fakeDto(baseDto?: Partial<RankingUserDto>): RankingUserDto {
     return {
       id: faker.string.uuid(),
-      name: faker.person.firstName(),
+      name: faker.person.fullName(),
       slug: faker.lorem.slug(),
       xp: faker.number.int({ max: 100 }),
       avatar: {
         image: `${faker.image.avatar()}.jpg`,
-        name: faker.person.firstName(),
+        name: faker.person.fullName(),
       },
       tierId: faker.string.uuid(),
       position: faker.number.int({ min: 1, max: 100 }),

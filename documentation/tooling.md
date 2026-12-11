@@ -618,7 +618,7 @@ staging durante a execução. O entry point é
 
 Prepare o stack e aplique as migrations com `pnpm --filter @stardust/server run db:test`.
 As contas locais são fixtures públicas fixas definidas em
-`apps/server/src/database/seeders/seed-accounts.json`: `explorer@stardust.local`
+`apps/server/src/database/seeders/seed-accounts.json`: `explorer@stardust-app.com.br`
 e `studio@stardust.local`. Seus IDs terminam em `0001` e `0002`, respectivamente.
 O seed não usa `WEB_APP_E2E_*` ou `BACKOFFICE_APP_E2E_*`. Inclua o UUID completo do
 Backoffice (`00000000-0000-4000-8000-000000000002`) em `GOD_ACCOUNT_IDS` da raiz e do

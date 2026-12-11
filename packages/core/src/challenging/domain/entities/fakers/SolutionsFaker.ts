@@ -13,7 +13,7 @@ export class SolutionsFaker {
     const fakeAuthor = AuthorAggregatesFaker.fakeDto()
     return {
       id: faker.string.uuid(),
-      title: faker.person.firstName(),
+      title: faker.lorem.words(2),
       slug: faker.lorem.slug(),
       author: fakeAuthor,
       content: '',

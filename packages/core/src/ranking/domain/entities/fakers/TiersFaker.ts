@@ -11,7 +11,7 @@ export class TiersFaker {
   static fakeDto(baseDto?: Partial<TierDto>): TierDto {
     return {
       id: faker.string.uuid(),
-      name: faker.person.firstName(),
+      name: faker.lorem.words(2),
       image: `${faker.image.avatar()}.jpg`,
       position: faker.number.int({ min: 1, max: 6 }),
       reward: faker.number.int({ min: 1, max: 100 }),

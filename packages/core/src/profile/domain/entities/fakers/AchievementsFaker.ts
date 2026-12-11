@@ -11,7 +11,7 @@ export class AchievementsFaker {
   static fakeDto(baseDto?: Partial<AchievementDto>): AchievementDto {
     return {
       id: faker.string.uuid(),
-      name: faker.person.firstName(),
+      name: faker.lorem.words(2),
       icon: `${faker.image.avatar()}.jpg`,
       reward: faker.number.int({ min: 1, max: 100 }),
       requiredCount: faker.number.int({ min: 1, max: 100 }),

@@ -11,10 +11,10 @@ export class AuthorsFakers {
   static fakeDto(baseDto?: Partial<AuthorDto>): AuthorDto {
     return {
       id: faker.string.uuid(),
-      name: faker.person.firstName(),
+      name: faker.person.fullName(),
       slug: faker.lorem.slug(),
       avatar: {
-        name: faker.person.firstName(),
+        name: faker.person.fullName(),
         image: `${faker.image.avatar()}.jpg`,
       },
       ...baseDto,

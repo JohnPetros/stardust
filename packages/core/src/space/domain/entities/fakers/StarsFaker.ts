@@ -11,7 +11,7 @@ export class StarsFaker {
   static fakeDto(baseDto?: Partial<StarDto>): StarDto {
     return {
       id: faker.string.uuid(),
-      name: faker.person.firstName(),
+      name: faker.lorem.words(2),
       number: faker.number.int({ min: 1, max: 20 }),
       slug: faker.lorem.slug(),
       isAvailable: faker.datatype.boolean(),

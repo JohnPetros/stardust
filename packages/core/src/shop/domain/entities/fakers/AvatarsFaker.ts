@@ -14,7 +14,7 @@ export class AvatarsFaker {
   static fakeDto(baseDto?: Partial<AvatarDto>): AvatarDto {
     return {
       id: faker.string.uuid(),
-      name: faker.person.firstName(),
+      name: faker.lorem.words(2),
       image: `${faker.image.avatar()}.jpg`,
       price: faker.number.int({ max: 100 }),
       isAcquiredByDefault: false,
