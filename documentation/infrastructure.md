@@ -98,24 +98,27 @@ dashboard (`HERMES_DASHBOARD_BASIC_AUTH_USERNAME`, `_PASSWORD` e `_SECRET`). O d
 é servido pelo próprio gateway na porta 9119 (`webapp.*` no `config.yaml` do volume). A
 revisão de PRs usa o agente `pr-reviewer`, sem ferramentas, pela API de runs
 (`/p/pr-reviewer/v1/runs`); sua configuração (`SOUL.md`, toolsets e modelo) fica no volume,
-fora do repositório. A API é pública e protegida somente pelo `API_SERVER_KEY`, porque os
-runners do GitHub Actions não têm IPs fixos.
+fora do repositório. A API é pública, porque os runners do GitHub Actions não têm IPs
+fixos, e cada agente tem a própria chave: as rotas `/p/<agente>/` aceitam somente o
+`API_SERVER_KEY` do `.env` do agente (`/opt/data/profiles/<agente>/.env`), e a chave do
+Coolify vale só para as rotas sem prefixo, do agente `default`. Um agente sem chave própria
+fica inacessível pela API.
 
-Risco aceito: o `API_SERVER_KEY` é uma chave estática única e vale para todos os agentes
-do gateway (`/p/<agente>/`), não só para o `pr-reviewer`. Agentes com terminal (como
-`kepler` e `default`) executam comandos no container, como root e sem sandbox; uma chave
-vazada permite disparar runs com custo de modelo e executar comandos por esses agentes.
-Mitigações: usar uma chave longa e aleatória (por exemplo `openssl rand -hex 32`),
-guardá-la somente no Coolify e no secret `HERMES_API_KEY`, nunca registrá-la em logs, e
-manter o `pr-reviewer` sem ferramentas. Endurecer os demais agentes (backend de terminal
-em sandbox Docker ou remoção do terminal de quem não precisa) é pré-requisito pendente
-para reduzir esse risco.
+Risco aceito: a chave do `pr-reviewer` é estática e, se vazar, permite disparar runs desse
+agente, com custo de modelo e possível injeção de prompt; como o agente não tem
+ferramentas, o impacto se limita a isso. A chave do Coolify abre o agente `default`, que
+tem terminal no container (root, sem sandbox), e não é usada pelo CI. Mitigações: chaves
+longas e aleatórias (por exemplo `openssl rand -hex 32`), a do `pr-reviewer` guardada
+somente no `.env` do agente e no secret `HERMES_API_KEY`, nenhuma chave em logs e o
+`pr-reviewer` mantido sem ferramentas. Endurecer os agentes com terminal (backend em
+sandbox Docker ou remoção do terminal de quem não precisa) é pré-requisito pendente para
+reduzir o risco da chave do `default`.
 
-Rotação do `API_SERVER_KEY` (após suspeita de vazamento ou periodicamente):
+Rotação da chave do `pr-reviewer` (após suspeita de vazamento ou periodicamente):
 
-1. Gerar uma nova chave e atualizá-la em `API_SERVER_KEY`, nas variáveis de ambiente do
-   serviço `Herrmes` no Coolify.
-2. Reiniciar o serviço no Coolify e confirmar `GET /health` com HTTP 200 em
+1. No terminal do container `hermes` (Coolify), gerar uma nova chave e substituir a linha
+   `API_SERVER_KEY` em `/opt/data/profiles/pr-reviewer/.env`.
+2. Reiniciar o serviço `Herrmes` no Coolify e confirmar `GET /health` com HTTP 200 em
    `https://hermes-api.stardust-app.com.br/health`.
 3. Atualizar o secret `HERMES_API_KEY` do repositório com o mesmo valor.
 4. Confirmar que uma chamada com a chave antiga recebe HTTP 401 e reexecutar o
@@ -356,7 +359,7 @@ workflows do GitHub Actions e pelo painel do Coolify.
 | `CREW_API_URL`                | URL base HTTPS do serviço Crew implantado, sem o path do reviewer |
 | `PR_REVIEWER_API_KEY`          | Autenticação do `pr-reviewer` no serviço Crew; não é mais lida pelo workflow `Crew PR review` |
 | `HERMES_API_URL`               | URL base HTTPS da API do Hermes (`https://hermes-api.stardust-app.com.br`), sem o path do agente |
-| `HERMES_API_KEY`               | Autenticação na API do Hermes (o `API_SERVER_KEY` configurado no Coolify) |
+| `HERMES_API_KEY`               | Chave do agente `pr-reviewer` na API do Hermes (o `API_SERVER_KEY` de `/opt/data/profiles/pr-reviewer/.env`, não a chave do Coolify) |
 | `E2E_TESTER_API_KEY`           | Autenticação do `e2e-tester` no serviço Crew (mesmo valor configurado no Coolify) |
 
 No Coolify, o runtime do Crew também recebe `E2E_TESTER_API_KEY` e

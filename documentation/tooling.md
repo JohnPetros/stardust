@@ -972,8 +972,9 @@ a publicação; se ela falhar, o resumo permanece sem esses links e o check
 registra um aviso. A revisão é feita pelo agente `pr-reviewer` do Hermes Agent no VPS,
 sem ferramentas: o script envia todo o contexto em `POST /p/pr-reviewer/v1/runs`, consulta
 a run até `completed` e valida o JSON devolvido antes de publicar. Configure os secrets
-`HERMES_API_URL` (URL HTTPS base da API do Hermes) e `HERMES_API_KEY` (o `API_SERVER_KEY`
-do Hermes). O caller fica ativo após
+`HERMES_API_URL` (URL HTTPS base da API do Hermes) e `HERMES_API_KEY` (a chave própria do
+agente `pr-reviewer`, o `API_SERVER_KEY` do `.env` do agente; a chave do Coolify é
+recusada nas rotas `/p/<agente>/`). O caller fica ativo após
 ser incorporado ao `main`; não faz deploy. A primeira revisão de um PR é `full`;
 os pushes seguintes são `incremental`, a partir do último commit com revisão
 completa do bot, limitada ao que pertence ao PR (sem o que veio de merges de
