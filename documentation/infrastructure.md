@@ -399,6 +399,8 @@ Multi-stage: `builder` (turbo prune) → `installer` (pnpm install + build) → 
 
 Multi-stage: `builder` (turbo prune) → `installer` (pnpm install + Next.js build com `output: 'standalone'`) → `runner` (Node.js 22 Alpine). Variáveis `NEXT_PUBLIC_*` e `MODE` precisam estar disponíveis em tempo de build (no Coolify, com Buildtime ligado). O `turbo.json` declara `MODE` em `env` da tarefa `build`: sem isso o Turbo remove a variável do build e `appModeSchema` assume `development`, o que faz o Web exigir um `NEXT_PUBLIC_CDN_URL` local e abortar o build.
 
+O health check da Web é `GET /api/health`, que fica fora do middleware de autenticação. A rota consulta o `/health` do Server (`NEXT_PUBLIC_STARDUST_SERVER_URL`) com timeout de 5 s e responde `200` só quando ele responde `2xx`; caso contrário, responde `503`. A Web depende do Server, então ela só é considerada saudável quando o Server também está. A variable `WEB_PROD_HEALTH_URL` do environment `Production` deve apontar para essa rota.
+
 ### Dockerfile.backoffice
 
 Multi-stage: `builder` (turbo prune) → `installer` (pnpm install + Vite build) → `runner` (Nginx Alpine servindo arquivos estáticos). Config do Nginx com `try_files` para fallback SPA.
