@@ -20,14 +20,15 @@ export class LessonProgress {
   }
 
   get value(): number {
-    const total = this.story.chunksCount + this.quiz.questionsCount
-    if (total === 0) return 0
+    // A lesson may have no questions or no story: an empty part has no progress
+    // to measure (0 / 0), so the other one takes the whole bar.
+    const parts: number[] = []
+    if (this.story.chunksCount > 0) parts.push(this.story.progress)
+    if (this.quiz.questionsCount > 0) parts.push(this.quiz.progress)
+    if (parts.length === 0) return 0
 
-    const half = total / 2
+    const sum = parts.reduce((total, progress) => total + progress, 0)
 
-    const progress =
-      (this.story.progress * half) / total + (this.quiz.progress * half) / total
-
-    return progress * 100
+    return (sum / parts.length) * 100
   }
 }

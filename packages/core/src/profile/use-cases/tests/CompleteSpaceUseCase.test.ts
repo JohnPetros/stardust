@@ -26,22 +26,24 @@ describe('CompleteSpaceUseCase', () => {
     repository.findById.mockResolvedValue(null)
     user.completeSpace = jest.fn()
 
-    expect(
+    await expect(
       useCase.execute({
         userId: user.id.value,
-        nextStarId: null,
+        isLastGalaxyStar: true,
+        isFirstGalaxy: true,
       }),
     ).rejects.toThrow(UserNotFoundError)
   })
 
-  it('should complete the space and publish the space completed event if the next star is null', async () => {
+  it('should complete the space and publish the space completed event on the last galaxy star', async () => {
     const user = UsersFaker.fake()
     repository.findById.mockResolvedValue(user)
     user.completeSpace = jest.fn()
 
     await useCase.execute({
       userId: user.id.value,
-      nextStarId: null,
+      isLastGalaxyStar: true,
+      isFirstGalaxy: true,
     })
 
     expect(user.completeSpace).toHaveBeenCalled()
@@ -54,14 +56,15 @@ describe('CompleteSpaceUseCase', () => {
     )
   })
 
-  it('should not complete the space and publish the space completed event if the next star is not null', async () => {
+  it('should not complete the space and publish the space completed event if it is not the last galaxy star', async () => {
     const user = UsersFaker.fake()
     repository.findById.mockResolvedValue(user)
     user.completeSpace = jest.fn()
 
     await useCase.execute({
       userId: user.id.value,
-      nextStarId: 'next-star-id',
+      isLastGalaxyStar: false,
+      isFirstGalaxy: true,
     })
 
     expect(user.completeSpace).not.toHaveBeenCalled()
@@ -78,11 +81,44 @@ describe('CompleteSpaceUseCase', () => {
 
     await useCase.execute({
       userId: user.id.value,
-      nextStarId: 'next-star-id',
+      isLastGalaxyStar: false,
+      isFirstGalaxy: true,
     })
 
     expect(user.completeSpace).not.toHaveBeenCalled()
     expect(repository.replace).not.toHaveBeenCalled()
+    expect(Broker.publish).not.toHaveBeenCalled()
+  })
+
+  it('should not complete the space nor publish the event when the last star belongs to a galaxy that is not the first one', async () => {
+    const user = UsersFaker.fake({ hasCompletedSpace: false })
+    repository.findById.mockResolvedValue(user)
+    user.completeSpace = jest.fn()
+
+    await useCase.execute({
+      userId: user.id.value,
+      isLastGalaxyStar: true,
+      isFirstGalaxy: false,
+    })
+
+    expect(user.completeSpace).not.toHaveBeenCalled()
+    expect(repository.replace).not.toHaveBeenCalled()
+    expect(Broker.publish).not.toHaveBeenCalled()
+    expect(user.hasCompletedSpace.isFalse).toBe(true)
+  })
+
+  it('should keep not completing the space on a galaxy that is not the first one while it is not the last star', async () => {
+    const user = UsersFaker.fake()
+    repository.findById.mockResolvedValue(user)
+    user.completeSpace = jest.fn()
+
+    await useCase.execute({
+      userId: user.id.value,
+      isLastGalaxyStar: false,
+      isFirstGalaxy: false,
+    })
+
+    expect(user.completeSpace).not.toHaveBeenCalled()
     expect(Broker.publish).not.toHaveBeenCalled()
   })
 })

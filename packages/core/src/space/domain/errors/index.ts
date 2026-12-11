@@ -1,3 +1,7 @@
 export { EmptyPlanetError } from './EmptyPlanetError'
 export { PlanetNotFoundError } from './PlanetNotFoundError'
 export { StarNotFoundError } from './StarNotFoundError'
+export { GalaxyNotFoundError } from './GalaxyNotFoundError'
+export { GalaxyNotEnterableError } from './GalaxyNotEnterableError'
+export { StarLockedError } from './StarLockedError'
+export { PlanetLockedError } from './PlanetLockedError'

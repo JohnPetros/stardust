@@ -1,14 +1,12 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
+import type { DrizzleDatabase } from '@/database/drizzle/DrizzleClient'
 
 import { AccountSignedUpEvent } from '@stardust/core/auth/events'
 import type { EventPayload } from '@stardust/core/global/types'
 import {
-  PlanetsOrderChangedEvent,
-  StarsOrderChangedEvent,
-} from '@stardust/core/space/events'
-
-import { SupabasePlanetsRepository } from '@/database'
-import { HandleStarsNewOrderJob, UnlockFirstStarJob } from '@/queue/jobs/space'
+  DrizzleGalaxiesRepository,
+  DrizzlePlanetsRepository,
+} from '@/database/drizzle/repositories'
+import { UnlockFirstStarJob } from '@/queue/jobs/space'
 import { InngestAmqp } from '../InngestAmqp'
 import { InngestFunctions } from './InngestFunctions'
 import { InngestBroker } from '../InngestBroker'
@@ -19,7 +17,7 @@ import { emailSchema, idSchema, nameSchema } from '@stardust/validation/global/s
 type AccountSignedUpPayload = EventPayload<typeof AccountSignedUpEvent>
 
 export class SpaceFunctions extends InngestFunctions {
-  private createUnlockFirstStarFunction(supabase: SupabaseClient) {
+  private createUnlockFirstStarFunction(database: DrizzleDatabase) {
     return this.createFunction(
       {
         id: UnlockFirstStarJob.KEY,
@@ -35,39 +33,19 @@ export class SpaceFunctions extends InngestFunctions {
         },
       },
       async (context) => {
-        const repository = new SupabasePlanetsRepository(supabase)
+        const repository = new DrizzlePlanetsRepository(database, { kind: 'system' })
+        const galaxiesRepository = new DrizzleGalaxiesRepository(database, {
+          kind: 'system',
+        })
         const amqp = new InngestAmqp<AccountSignedUpPayload>(context)
         const broker = new InngestBroker()
-        const job = new UnlockFirstStarJob(repository, broker)
+        const job = new UnlockFirstStarJob(repository, galaxiesRepository, broker)
         return job.handle(amqp)
       },
     )
   }
 
-  private createHandleStarsNewOrderFunction(supabase: SupabaseClient) {
-    return this.createFunction(
-      {
-        id: HandleStarsNewOrderJob.KEY,
-        onFailure: (context) => this.handleFailure(context, HandleStarsNewOrderJob.name),
-        triggers: [
-          { event: eventType(PlanetsOrderChangedEvent._NAME) },
-          { event: eventType(StarsOrderChangedEvent._NAME) },
-        ],
-      },
-      async (context) => {
-        const repository = new SupabasePlanetsRepository(supabase)
-        const amqp = new InngestAmqp(context)
-        const broker = new InngestBroker()
-        const job = new HandleStarsNewOrderJob(repository, broker)
-        return job.handle(amqp)
-      },
-    )
-  }
-
-  getFunctions(supabase: SupabaseClient) {
-    return [
-      this.createUnlockFirstStarFunction(supabase),
-      this.createHandleStarsNewOrderFunction(supabase),
-    ]
+  getFunctions(database: DrizzleDatabase) {
+    return [this.createUnlockFirstStarFunction(database)]
   }
 }

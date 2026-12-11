@@ -1,6 +1,9 @@
+import { HeadBucketCommand, S3Client } from '@aws-sdk/client-s3'
+
 import { type Mock, mock } from 'ts-jest-mocker'
 
 import { ENV } from '@/constants'
+import { HTTP_STATUS_CODE } from '@stardust/core/global/constants'
 import { RestResponse } from '@stardust/core/global/responses'
 import type { Http } from '@stardust/core/global/interfaces'
 
@@ -16,6 +19,7 @@ class CheckHealthControllerStub extends CheckHealthController {
       redis: HealthStatus
       inngest: HealthStatus
       supabase: HealthStatus
+      s3: HealthStatus
     },
   ) {
     super()
@@ -31,6 +35,10 @@ class CheckHealthControllerStub extends CheckHealthController {
 
   protected async checkInngest() {
     return this.services.inngest
+  }
+
+  protected async checkS3() {
+    return this.services.s3
   }
 
   protected async checkSupabase() {
@@ -97,6 +105,12 @@ class CheckHttpControllerStub extends CheckHealthController {
   }
 }
 
+class CheckS3ControllerStub extends CheckHealthController {
+  async runCheckS3() {
+    return this.checkS3()
+  }
+}
+
 describe('Check Health Controller', () => {
   let http: Mock<Http>
 
@@ -111,21 +125,26 @@ describe('Check Health Controller', () => {
       redis: 'UP',
       inngest: 'UP',
       supabase: 'UP',
+      s3: 'UP',
     })
 
     await controller.handle(http)
 
-    expect(http.send).toHaveBeenCalledWith({
-      status: 'UP',
-      version: APP_VERSION,
-      timestamp: expect.any(String),
-      services: {
-        postgres: 'UP',
-        redis: 'UP',
-        inngest: 'UP',
-        supabase: 'UP',
+    expect(http.send).toHaveBeenCalledWith(
+      {
+        status: 'UP',
+        version: APP_VERSION,
+        timestamp: expect.any(String),
+        services: {
+          postgres: 'UP',
+          redis: 'UP',
+          inngest: 'UP',
+          'supabase-auth': 'UP',
+          s3: 'UP',
+        },
       },
-    })
+      HTTP_STATUS_CODE.ok,
+    )
   })
 
   it('should return DOWN when at least one service is DOWN', async () => {
@@ -134,21 +153,108 @@ describe('Check Health Controller', () => {
       redis: 'DOWN',
       inngest: 'UP',
       supabase: 'UP',
+      s3: 'UP',
     })
 
     await controller.handle(http)
 
-    expect(http.send).toHaveBeenCalledWith({
-      status: 'DOWN',
-      version: APP_VERSION,
-      timestamp: expect.any(String),
-      services: {
-        postgres: 'UP',
-        redis: 'DOWN',
-        inngest: 'UP',
-        supabase: 'UP',
+    expect(http.send).toHaveBeenCalledWith(
+      {
+        status: 'DOWN',
+        version: APP_VERSION,
+        timestamp: expect.any(String),
+        services: {
+          postgres: 'UP',
+          redis: 'DOWN',
+          inngest: 'UP',
+          'supabase-auth': 'UP',
+          s3: 'UP',
+        },
       },
+      HTTP_STATUS_CODE.serviceUnavailable,
+    )
+  })
+
+  it('should return DOWN when only S3 is DOWN', async () => {
+    const controller = new CheckHealthControllerStub({
+      postgres: 'UP',
+      redis: 'UP',
+      inngest: 'UP',
+      supabase: 'UP',
+      s3: 'DOWN',
     })
+
+    await controller.handle(http)
+
+    expect(http.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: 'DOWN',
+        services: expect.objectContaining({ s3: 'DOWN' }),
+      }),
+      HTTP_STATUS_CODE.serviceUnavailable,
+    )
+  })
+
+  it.each(['development', 'production'] as const)(
+    'should check the S3 bucket in %s mode',
+    async (mode) => {
+      const previousMode = ENV.mode
+      const previousBucketName = ENV.s3BucketName
+      ENV.mode = mode
+      ENV.s3BucketName = 'configured-bucket'
+      const send = jest.spyOn(S3Client.prototype, 'send').mockResolvedValue({} as never)
+      const destroy = jest.spyOn(S3Client.prototype, 'destroy')
+
+      try {
+        expect(await new CheckS3ControllerStub().runCheckS3()).toBe('UP')
+        expect(send).toHaveBeenCalledWith(expect.any(HeadBucketCommand), {
+          abortSignal: expect.any(AbortSignal),
+        })
+        expect(send.mock.calls[0][0].input).toEqual({ Bucket: 'configured-bucket' })
+        expect(destroy).toHaveBeenCalled()
+      } finally {
+        ENV.mode = previousMode
+        ENV.s3BucketName = previousBucketName
+        jest.restoreAllMocks()
+      }
+    },
+  )
+
+  it('should return DOWN and release the S3 client when the bucket check fails', async () => {
+    jest
+      .spyOn(S3Client.prototype, 'send')
+      .mockImplementation(() => Promise.reject(new Error('Access denied')) as never)
+    const destroy = jest.spyOn(S3Client.prototype, 'destroy')
+
+    try {
+      expect(await new CheckS3ControllerStub().runCheckS3()).toBe('DOWN')
+      expect(destroy).toHaveBeenCalled()
+    } finally {
+      jest.restoreAllMocks()
+    }
+  })
+
+  it('should abort a stalled S3 bucket check', async () => {
+    jest.useFakeTimers()
+    jest.spyOn(S3Client.prototype, 'send').mockImplementation(
+      (_, options: any) =>
+        new Promise((_, reject) => {
+          options.abortSignal.addEventListener('abort', () =>
+            reject(new Error('Aborted')),
+          )
+        }) as never,
+    )
+
+    try {
+      const status = new CheckS3ControllerStub().runCheckS3()
+      await jest.advanceTimersByTimeAsync(
+        CheckHealthController.HEALTH_CHECK_TIMEOUT_IN_MS,
+      )
+      expect(await status).toBe('DOWN')
+    } finally {
+      jest.restoreAllMocks()
+      jest.useRealTimers()
+    }
   })
 
   it('should fallback to plain TCP when TLS check fails for postgres', async () => {

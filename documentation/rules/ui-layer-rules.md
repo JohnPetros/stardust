@@ -2,7 +2,7 @@
 
 ## Visao Geral
 
-A camada **UI** implementa a interface (Web e Studio) com foco em usabilidade, acessibilidade e consistencia visual. O padrao principal e o `Widget Pattern`.
+A camada **UI** implementa a interface (Web e Backoffice) com foco em usabilidade, acessibilidade e consistencia visual. O padrao principal e o `Widget Pattern`.
 
 | Item | Definicao |
 | --- | --- |
@@ -19,9 +19,9 @@ A camada **UI** implementa a interface (Web e Studio) com foco em usabilidade, a
 | Web | `apps/web/src/ui/global/contexts/` | Contexts e seus hooks de consumo. |
 | Web | `apps/web/src/ui/global/hooks/` | Hooks reutilizaveis de UI. |
 | Web | `apps/web/src/ui/global/styles/global.css` | Estilos globais. |
-| Studio | `apps/studio/src/ui/` | UI do Studio. |
-| Studio | `apps/studio/src/ui/shadcn/` | Base de componentes do Studio. |
-| Studio | `apps/studio/src/ui/global/stores/` | Stores + facade (quando aplicavel). |
+| Backoffice | `apps/backoffice/src/ui/` | UI do Backoffice. |
+| Backoffice | `apps/backoffice/src/ui/shadcn/` | Base de componentes do Backoffice. |
+| Backoffice | `apps/backoffice/src/ui/global/stores/` | Stores + facade (quando aplicavel). |
 
 ## Widget Pattern
 
@@ -34,6 +34,14 @@ A camada **UI** implementa a interface (Web e Studio) com foco em usabilidade, a
 - **Regra do Entry Point**: `index.tsx` conecta dependências, chama o hook e
   delega a renderização para a View. Não deve declarar estado, efeitos ou
   handlers de interface, nem reproduzir a árvore visual do widget.
+- **Entry Point como alias da View**: quando o widget não tem hook, context,
+  service nem integração para conectar, o `index.tsx` pode exportar a View com o
+  nome público do widget e as mesmas props, por exemplo
+  `export const AnimatedForm = AnimatedFormView`. Isso é válido e não é
+  violação do Widget Pattern: o `index.tsx` continua sendo o único export
+  público e a `View` continua explícita. Não crie um componente que apenas
+  repassa props para a View. Quando o widget passar a precisar de hook, context
+  ou integração, o alias vira um Entry Point com composição.
 - **Regra da View**: `*View.tsx` recebe props prontas e renderiza. Não acessa
   context/provider, não chama service/RPC e não possui `useEffect` ou lógica de
   orquestração.
@@ -43,21 +51,56 @@ A camada **UI** implementa a interface (Web e Studio) com foco em usabilidade, a
 
 > 💡 Regra pratica: integracoes e resolucao de dependencias acontecem no **Entry Point**.
 
+## Hooks de query e de action de domínio
+
+Hooks de query e de action encapsulam uma leitura ou uma operação de domínio da
+Web, para que o hook do widget receba valores e operações com nomes do domínio
+em vez de detalhes de cache ou de transporte.
+
+- **Query**: `use<Nome>Query` envolve o `useCache` (SWR) para uma única leitura
+  de domínio. Define a chave e o fetcher, lança o erro da resposta com falha e
+  retorna nomes do domínio, como `galaxies`, `galaxiesError`,
+  `isLoadingGalaxies` e `refetchGalaxies`. Nunca retorna os nomes genéricos
+  `data`, `error` ou `mutate`.
+- **Action**: `use<Nome>Action` envolve uma única chamada de service REST ou de
+  action RPC (`next-safe-action`). Executa a chamada, lança o erro da resposta
+  com falha e expõe a operação com nome do domínio e seu estado pendente, como
+  `enterGalaxy` e `isEnteringGalaxy`.
+- **Local**: `apps/web/src/ui/<módulo>/hooks/`, mesmo quando um único widget os
+  consome, em arquivos camelCase (`useGalaxiesQuery.ts`) e declarados com
+  `function`.
+- **Exceção ao acesso a contexts**: podem obter services do `RestContext`
+  (`useRestContext`). Nenhum outro context ou provider.
+- **Consumo**: o Entry Point (`index.tsx`) do widget chama os hooks de query e
+  de action e passa os resultados ao hook do widget por parâmetros. O hook do
+  widget continua sem acessar contexts.
+- **Efeitos observáveis**: toast, navegação e recarga do usuário pertencem ao
+  hook do widget ou da página que consome a query ou a action, que possui teste
+  próprio.
+- **Testes**: não recebem arquivos de teste dedicados; veja
+  [Regras de Teste de Widgets](widget-tests-rules.md).
+- **Débito de migração**: hooks de widget que chamam `useCache` diretamente e
+  os hooks de action RPC de `ui/auth/contexts/AuthContext/hooks/` permanecem
+  como estão e migram quando a funcionalidade dona for alterada.
+
 ## Regras
 
 - **Tipagem**: props e retornos explicitamente tipados.
 - **Exports**: preferir named exports (`export const`); evitar `export default`.
 - **Integracao na borda**: dependencies (services, providers, contexts) resolvidas no Entry Point e passadas via props/params.
-- **Componentes base**: no Studio, priorizar os componentes shadcn existentes;
+- **Componentes base**: no Backoffice, priorizar os componentes shadcn existentes;
   criar primitives novas somente quando o catálogo não atender ao contrato.
 - **Navegação**: usar `useNavigation` para navegação imperativa; não acessar
   `window.history`, `window.location` ou wrappers ad hoc em widgets.
 
 > ⚠️ Proibido:
-> - Hook chamar hooks de context/service diretamente.
+> - Hook chamar hooks de context/service diretamente. A exceção são os hooks de
+>   query e de action de domínio, que podem ler o `RestContext`.
 > - View conter `useEffect` ou chamadas de service.
 > - UI importar `apps/server/**`.
 > - Entry Point concentrar estado, efeitos ou a árvore visual inteira do widget.
+>   O alias `export const X = XView` não entra nesta proibição, pois não declara
+>   nada: apenas reexporta a View.
 > - Componente interno espalhado diretamente em um `index.tsx` de outro widget
 >   quando ele possui lógica, estado ou contrato reutilizável próprio.
 
@@ -132,17 +175,17 @@ export const EmptyStateView = ({ title }: EmptyStateViewProps) => {
 }
 ```
 
-### Anti-padrão: Usar prop `icon` no componente `Icon` do Studio
+### Anti-padrão: Usar prop `icon` no componente `Icon` do Backoffice
 
 **O que foi feito:**
-Foi usado o componente `Icon` da UI do Studio com a prop errada `icon`, por exemplo:
+Foi usado o componente `Icon` da UI do Backoffice com a prop errada `icon`, por exemplo:
 
 ```tsx
 <Icon icon='audio' className='mr-2 h-4 w-4' />
 ```
 
 **Por que está errado:**
-No Studio, o contrato de `Icon` (`LucideIconView`) recebe `name` (tipo `IconName`), nao `icon`. Usar `icon` quebra a tipagem, gera erro de compilacao e despadroniza o uso dos componentes globais da UI.
+No Backoffice, o contrato de `Icon` (`LucideIconView`) recebe `name` (tipo `IconName`), nao `icon`. Usar `icon` quebra a tipagem, gera erro de compilacao e despadroniza o uso dos componentes globais da UI.
 
 **O que deve ser feito:**
 Usar sempre a prop `name` com um valor existente em `IconName`:
@@ -180,7 +223,7 @@ export const Button = ({ title, onAction }: { title: string; onAction: () => voi
 - **Permitido**
   - UI depender de `@stardust/core/**` (tipos, entidades, `responses`).
   - UI chamar camadas da propria app: `apps/web/src/rpc/**`, `apps/web/src/rest/**`.
-  - Studio preferir componentes base em `apps/studio/src/ui/shadcn`.
+  - Backoffice preferir componentes base em `apps/backoffice/src/ui/shadcn`.
 - **Proibido**
   - UI importar `apps/server/**`.
   - UI acessar `apps/server/src/database/**` ou qualquer acesso direto a db/queue.
@@ -194,11 +237,11 @@ export const Button = ({ title, onAction }: { title: string; onAction: () => voi
 - Props tipadas; exports sao named.
 - Componentes internos com lógica estão em diretórios próprios.
 - Navegação imperativa usa `useNavigation`.
-- Componentes Studio reutilizam primitives shadcn quando disponíveis.
+- Componentes Backoffice reutilizam primitives shadcn quando disponíveis.
 
 ## Auditoria obrigatória de UI
 
-Toda mudança frontend deve registrar uma auditoria da Rule no Plan ou no
+Toda mudança frontend deve registrar uma auditoria da Rule no
 `evaluation.md`. A auditoria precisa enumerar cada widget alterado e informar:
 
 | Widget | Entry Point | View | Hook | Resultado | Evidência |
@@ -208,7 +251,8 @@ Toda mudança frontend deve registrar uma auditoria da Rule no Plan ou no
 Para cada widget, confirme explicitamente:
 
 1. `index.tsx` apenas resolve dependências, conecta Hook + View e compõe o
-   contrato;
+   contrato; em widget sem hook, context ou integração, o alias
+   `export const X = XView` com as mesmas props é aceito;
 2. `*View.tsx` apenas renderiza e não contém effects, services ou contexts;
 3. o Hook usa declaração `function`, recebe dependências por parâmetros e
    concentra a lógica de UI;
@@ -216,7 +260,7 @@ Para cada widget, confirme explicitamente:
 5. a navegação usa `useNavigation` e os componentes base disponíveis foram
    reutilizados.
 
-`npm run check:architecture` não substitui esta auditoria: o sensor valida
+`pnpm run check:architecture` não substitui esta auditoria: o sensor valida
 fronteiras de dependência e não detecta violações do Widget Pattern.
 
 ## Notas

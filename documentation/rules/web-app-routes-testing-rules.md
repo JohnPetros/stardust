@@ -27,7 +27,8 @@ Esta rule se aplica a:
 
 - paginas em `apps/web/src/app/**/page.tsx`
 - slots/defaults do App Router quando tiverem comportamento proprio
-- fluxos de navegador organizados em `apps/web/src/app/tests/**`
+- paginas, layouts e endpoints testados no navegador, organizados em
+  `apps/web/tests/**`
 - rotas test-only ou handlers HTTP locais da app web quando forem suporte de um
   fluxo da propria web
 
@@ -49,10 +50,35 @@ Ela nao substitui:
 
 ### 3.2 Fluxos reais de navegador
 
-- **Localizacao:** `apps/web/src/app/tests/<dominio>/...`
-- **Exemplo:** `apps/web/src/app/tests/auth/sign-up.test.ts`
-- **Extensao:** `.test.ts`
+- **Localizacao:** `apps/web/tests/<dominio>/<tipo>/`, onde `<tipo>` e `pages`,
+  `layouts` ou `endpoints`.
+- **Nome:** `<nome>.<tipo-singular>.test.ts`.
 - **Runner:** `@playwright/test`
+
+| Tipo     | Diretorio                    | Sufixo             | O que cobre                                                                                                |
+| -------- | ---------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------- |
+| Pagina   | `<dominio>/pages/`           | `.page.test.ts`    | A pagina renderizada por uma rota                                                                          |
+| Layout   | `<dominio>/layouts/`         | `.layout.test.ts`  | Comportamento do layout compartilhado entre paginas, como o shell da aplicacao e o dialogo de feedback     |
+| Endpoint | `<dominio>/endpoints/`       | `.endpoint.test.ts`| Um handler HTTP da web que responde sem renderizar pagina                                                  |
+
+```text
+apps/web/tests/
+├── auth/
+│   └── pages/
+│       ├── sign-in.page.test.ts
+│       └── sign-up.page.test.ts
+└── reporting/
+    └── layouts/
+        └── feedback-dialog.layout.test.ts
+```
+
+Nao repita o tipo no nome: use `sign-in.page.test.ts`, nao
+`sign-in-page.page.test.ts`. O dominio espelha o modulo (`auth`, `challenging`,
+`profile`, `reporting`, `shop`, `space`).
+
+Os helpers compartilhados continuam em `apps/web/src/app/tests/shared/` (veja a
+secao 7) e sao importados pelo alias `@/app/tests/shared/...`. Nao crie arquivos
+`*.test.ts` em `apps/web/src/app/tests/`: o Jest e o Playwright ignoram essa pasta.
 
 ## 4. Ferramentas e Stack
 
@@ -66,6 +92,8 @@ Ela nao substitui:
 ### 4.2 Testes de fluxo real
 
 - Runner: `@playwright/test`
+- `test` e `expect` importados de
+  `@/app/tests/shared/fixtures/BrowserErrorsFixture` (veja a secao 6.1.2)
 - Browser inicial: `chromium`
 - Infra test-only:
   - `apps/web/playwright.config.ts`
@@ -167,7 +195,25 @@ durante a transicao devem ser aguardadas com `page.waitForRequest(...)` ou
 
 Testes co-localizados de composicao de `page.tsx` com Jest nao precisam abrir
 um navegador nem duplicar este fluxo; a exigencia se aplica às suites em
-`apps/web/src/app/tests/**`.
+`apps/web/tests/**`.
+
+### 6.1.2 Erros do navegador
+
+Toda suite importa `test` e `expect` de
+`@/app/tests/shared/fixtures/BrowserErrorsFixture`, nunca direto de
+`@playwright/test` (tipos continuam vindo de `@playwright/test`). O fixture
+reprova o cenario quando ha um erro nao capturado (`pageerror`) ou um
+`console.error` da aplicacao ou do React, inclusive os avisos do React em
+`next dev`. As mensagens de rede do proprio navegador (`Failed to load resource`
+e bloqueio de CORS) ficam de fora: o resultado de uma requisicao e validado pelas
+assercoes do cenario.
+
+- Um cenario que provoca erros de proposito os declara com
+  `browserErrors.allow(...)`, com o padrao mais especifico possivel.
+- Ruido do ambiente de teste que vale para toda suite fica na lista do fixture,
+  com o motivo. Nao use essa lista para esconder um defeito da aplicacao.
+- O fixture so ve o navegador: erros apenas do servidor e paginas que nenhuma
+  jornada abre ficam fora.
 
 ### 6.2 Infra padrao
 
@@ -190,6 +236,12 @@ um navegador nem duplicar este fluxo; a exigencia se aplica às suites em
   depender explicitamente do ciclo da request.
 - Use `getByTestId`, `getByRole` e `expect(locator)` com auto-waiting.
 - Evite `waitForTimeout` como mecanismo principal de sincronizacao.
+- Antes de trocar o `ServerMock` no meio do cenario para simular o efeito de uma
+  acao, espere as cargas da propria pagina terminarem. Um elemento visivel nao
+  garante isso: uma recarga ainda pendente pode ler o estado novo e mudar a tela
+  antes da acao.
+- Nesse caso, valide tambem a request da acao. O estado trocado, sozinho, pode
+  satisfazer as assercoes seguintes mesmo que a acao nao tenha acontecido.
 
 ### 6.4 Exemplo observado
 
@@ -217,7 +269,12 @@ test.describe('/auth/sign-up', () => {
 
 ## 7. Regras para Infra Test-Only da Web
 
+- O codigo de suporte fica em `apps/web/src/app/tests/shared/`, e nao junto dos
+  testes em `apps/web/tests/`, porque o codigo de producao o importa
+  (`ClientProvidersView` e as rotas `app/api/tests/server`).
 - Mocks stateful compartilhados devem ficar em `apps/web/src/app/tests/shared/mocks/`.
+- Fixtures do Playwright compartilhados entre suites ficam em
+  `apps/web/src/app/tests/shared/fixtures/` e nao recebem testes dedicados.
 - Factories de suporte compartilhadas entre suites de Playwright devem ficar em `apps/web/src/app/tests/shared/mocks/` quando controlarem estado ou contratos HTTP test-only.
 - Utils browser-safe e bridges globais devem ficar em
   `apps/web/src/app/tests/shared/utils/`.
@@ -242,10 +299,11 @@ test.describe('/auth/sign-up', () => {
 ## 9. Checklist
 
 1. O teste cobre uma entrada real da app web, e nao apenas um widget isolado.
-2. A localizacao do arquivo segue `tests/page.test.tsx` ou `src/app/tests/**`.
+2. A localizacao do arquivo segue `tests/page.test.tsx` (Jest) ou `apps/web/tests/<dominio>/<tipo>/` (Playwright).
 3. Se for pagina App Router, `params`/`searchParams` foram simulados no shape real.
 4. Se for Playwright, o cenario configurou explicitamente `ServerMock(page)`.
 5. Se o teste precisou de mock server, reutilizou a factory compartilhada em vez de duplicar implementacao local.
+   Se for Playwright, `test` veio do `BrowserErrorsFixture`.
 6. O teste validou comportamento observavel da rota: renderizacao,
    redirecionamento, request, mensagem, link ou loading.
 7. A suite possui pelo menos um teste que navega de uma rota/estado de origem
@@ -257,8 +315,9 @@ test.describe('/auth/sign-up', () => {
 
 ## Tooling
 
-- Workspace web: `npm run test:unit -w @stardust/web`
-- Suite Playwright web: `npm run test:integration -w @stardust/web`
-- Qualidade local: `npm run check:types -w @stardust/web` e
-  `npm run check:code -w @stardust/web`
+- Workspace web: `pnpm --filter @stardust/web run test:unit`
+- Paginas, slots e rotas em Jest (projeto `app`): `pnpm --filter @stardust/web run test:app`
+- Suite Playwright web: `pnpm --filter @stardust/web run test:integration`
+- Qualidade local: `pnpm --filter @stardust/web run check:types` e
+  `pnpm --filter @stardust/web run check:code`
 - Referencia geral: `documentation/tooling.md`

@@ -9,7 +9,12 @@ import { NextServerRestClient } from './rest/next/NextServerRestClient'
 import { PUBLIC_ROUTE_GROUPS, PUBLIC_ROUTES, ROUTES } from './constants'
 
 export const middleware = async (request: NextRequest) => {
-  if (request.nextUrl.pathname.startsWith('/api/tests/server')) {
+  if (
+    request.nextUrl.pathname.startsWith('/api/tests/server') ||
+    ['/api/auth/sign-up', '/api/auth/onboarding-attempt'].includes(
+      request.nextUrl.pathname,
+    )
+  ) {
     return NextResponse.next()
   }
 
@@ -23,6 +28,16 @@ export const middleware = async (request: NextRequest) => {
   ]
 
   const currentRoute = request.nextUrl.pathname
+
+  // Server Actions submitted from the sign-in page set the session cookies
+  // before Next.js completes the action response. Let that action finish on
+  // the sign-in route so the client can show the authenticated transition;
+  // otherwise auth verification redirects the action request to /space and
+  // unmounts the animation immediately.
+  const isSignInServerAction =
+    currentRoute === ROUTES.auth.signIn && request.headers.has('next-action')
+
+  if (isSignInServerAction) return NextResponse.next()
 
   const isPublicRoute =
     PUBLIC_ROUTES.map(String).includes(currentRoute) ||

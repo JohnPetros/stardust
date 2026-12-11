@@ -1,0 +1,30 @@
+name: Backoffice app CD
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "apps/backoffice/**"
+      - "packages/core/**"
+      - "packages/validation/**"
+      - "packages/lsp/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backoffice-app-cd-coolify-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Deploy to Coolify
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Trigger Coolify deploy
+        run: |
+          curl -X GET "${{ secrets.COOLIFY_WEBHOOK_STUDIO }}" \
+            -H "Authorization: Bearer ${{ secrets.COOLIFY_API_TOKEN }}" \
+            --fail --silent --show-error

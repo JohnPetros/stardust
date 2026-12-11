@@ -7,26 +7,28 @@ const Lottie = dynamic(() => import('lottie-react'), {
 
 type Props = {
   lottieRef: LottieRef
-  data: unknown | null
+  lottieData: unknown | null
   size: number | 'full'
   windowWidth: number
-  hasLoop: boolean
+  autoplay: boolean
+  loop: boolean
 }
 
 export const LottieAnimationView = ({
   lottieRef,
-  data,
+  lottieData,
   size,
   windowWidth,
-  hasLoop = true,
+  autoplay,
+  loop,
 }: Props) => {
-  if (!data) return null
+  if (size === 'full' && !lottieData) return null
 
   if (size === 'full')
     return (
       <Lottie
         lottieRef={lottieRef}
-        animationData={data}
+        animationData={lottieData}
         style={{
           width: windowWidth,
           top: 0,
@@ -34,16 +36,31 @@ export const LottieAnimationView = ({
           left: 0,
           bottom: 0,
         }}
-        loop={hasLoop}
+        autoplay={autoplay}
+        loop={loop}
       />
     )
 
+  const boxSize = `min(${size}px, 100vw, 100vh)`
+
   return (
-    <Lottie
-      lottieRef={lottieRef}
-      animationData={data}
-      style={{ width: size, height: size }}
-      loop={hasLoop}
-    />
+    <div
+      style={{ width: boxSize, height: boxSize, maxWidth: '100vw', maxHeight: '100vh' }}
+    >
+      {lottieData ? (
+        <Lottie
+          lottieRef={lottieRef}
+          animationData={lottieData}
+          style={{
+            width: boxSize,
+            height: boxSize,
+            maxWidth: '100vw',
+            maxHeight: '100vh',
+          }}
+          autoplay={autoplay}
+          loop={loop}
+        />
+      ) : null}
+    </div>
   )
 }

@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import { idSchema } from '@stardust/validation/global/schemas'
 import { LessonService } from '@/rest/services/LessonService'
+import { SpaceService } from '@/rest/services/SpaceService'
 
 import { NextServerRestClient } from '@/rest/next/NextServerRestClient'
 import { NextCall } from '../next/NextCall'
@@ -34,7 +35,9 @@ const accessEndingPage = authActionClient.action(async ({ ctx }) => {
   const call = NextCall({
     user: ctx.user,
   })
-  const action = AccessEndingPageAction()
+  const restClient = await NextServerRestClient({ isCacheEnabled: false })
+  const service = SpaceService(restClient)
+  const action = AccessEndingPageAction(service)
   return await action.handle(call)
 })
 

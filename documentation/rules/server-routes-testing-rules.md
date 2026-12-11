@@ -2,7 +2,7 @@
 
 Esta documentação define os padrões e práticas para escrever testes de rotas
 HTTP em `apps/server`, com base nos testes existentes em
-`apps/server/src/tests/routes`.
+`apps/server/src/tests/hono/routes`.
 
 ## 1. Visão Geral
 
@@ -16,7 +16,7 @@ possível.
 
 ## 2. Localização e Nomenclatura
 
-- **Localização:** `apps/server/src/tests/routes/<dominio>/...`
+- **Localização:** `apps/server/src/tests/hono/routes/<dominio>/...`
 - **Nomenclatura:** `[NomeDaRota].test.ts`
 - **Organização:** espelhe o domínio e o recurso testado, como em
   `profile/achievements`.
@@ -26,8 +26,8 @@ possível.
 
 Exemplos:
 
-- `apps/server/src/tests/routes/profile/achievements/CreateAchievementRoute.test.ts`
-- `apps/server/src/tests/routes/profile/achievements/FetchAchievementsRoute.test.ts`
+- `apps/server/src/tests/hono/routes/profile/achievements/CreateAchievementRoute.test.ts`
+- `apps/server/src/tests/hono/routes/profile/achievements/FetchAchievementsRoute.test.ts`
 
 ## 3. Stack e Ferramentas
 
@@ -44,17 +44,22 @@ Antes de rodar os testes de integração da app server, prepare o Supabase local
 com o script de teste do workspace:
 
 ```bash
-npm run db:test -w @stardust/server
-npm run test:integration -w @stardust/server
+pnpm --filter @stardust/server run db:test
+pnpm --filter @stardust/server run test:hono
 ```
 
-O `db:test` executa `supabase start` e `supabase db reset --local --yes`,
-garantindo que o stack local esteja de pé e que o schema esteja reconstruído a
-partir das migrations.
+O `db:test` prepara o stack Supabase do root `docker-compose.yml` usando as
+variáveis locais de `.env.local` e executa o one-shot `supabase-db-reset`, que
+reconstrói o schema a partir das migrations versionadas sem aplicar seed. Não
+inicie outro stack por `supabase start` para esses testes. A fixture de Auth
+confirma cada conta efêmera pelo email capturado no Mailpit local; mantenha a
+confirmação de email ativa e nunca registre OTP, token ou corpo da mensagem.
 
-Os testes em `apps/server/src/tests/routes/**` dependem do Supabase local mesmo
-quando executados pelo projeto Jest `server`, pois usam `SupabaseFixture`,
-`AuthFixture`, repositories reais e validação de efeitos persistidos.
+Os testes em `apps/server/src/tests/hono/routes/**` rodam no projeto Jest `hono`
+e dependem do Supabase local, pois usam `SupabaseFixture`, `AuthFixture`,
+repositories reais e validação de efeitos persistidos. Eles não rodam no projeto
+`unit`, que não exige nenhum serviço externo. `test:integration` executa os
+projetos `hono` e `inngest` juntos.
 
 ## 5. Estrutura Base do Teste
 
@@ -153,6 +158,13 @@ Regras para essas fixtures:
    locais para a fixture compartilhada.
 4. Evite criar fixture nova se `HonoFixture`, `SupabaseFixture`, `AuthFixture`
    e fixtures já existentes já resolverem o caso com clareza.
+5. Fixtures sao infraestrutura de suporte dos testes e nao recebem arquivos de
+   teste dedicados. Nao crie `*.test.*` ou `*.spec.*` em
+   `apps/server/src/tests/fixtures/`.
+6. Valide uma fixture por meio do teste de rota que a utiliza, observando a
+   resposta HTTP e, quando o cenário produzir efeitos persistidos, o estado
+   persistido. Rotas sem mutação podem validar o resultado observável sem essa
+   assertion. Nao teste chamadas internas da fixture.
 
 ## 7. Padrões de Cobertura
 
@@ -316,10 +328,14 @@ Antes de considerar um teste de rota completo, confirme:
 
 ## Tooling
 
-- Workspace server: `npm run test:unit -w @stardust/server`
-- Integração server: `npm run db:test -w @stardust/server` antes de
-  `npm run test:integration -w @stardust/server`
-- Global (Turbo): `npm run test`
-- Qualidade antes de abrir PR: `npm run check:types -w @stardust/server` e
-  `npm run check:code -w @stardust/server`
+- Workspace server: `pnpm --filter @stardust/server run test:unit`
+- Rotas Hono: `pnpm --filter @stardust/server run db:test` antes de
+  `pnpm --filter @stardust/server run test:hono`
+- Global (Turbo): `pnpm run test`
+- Qualidade antes de abrir PR: `pnpm --filter @stardust/server run check:types` e
+  `pnpm --filter @stardust/server run check:code`
 - Referência geral: `documentation/tooling.md`
+
+## Transição aprovada: Drizzle (Issue #602)
+
+Para a Issue #602, SupabaseFixture mantém seu client exclusivamente para Auth e passa a preparar/limpar dados via Drizzle. O nome legado da fixture não autoriza PostgREST para persistência. Os exemplos com SupabaseUsersRepository são substituídos pelo repository Drizzle equivalente após a implementação. O db:test reseta somente o banco local, aplica migrations Drizzle e não faz seed. Os testes mantêm Auth real, Hono real e um arquivo por rota; cenários legados agrupados e testes dedicados de database são transferidos para essas fronteiras permitidas.

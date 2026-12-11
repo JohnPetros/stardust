@@ -33,7 +33,6 @@ type Props = {
   isCapturing: boolean
   isCropping: boolean
   isLoading: boolean
-  triggerClassName?: string
   onOpenChange: (open: boolean) => void
   onContentChange: (content: string) => void
   handleSelectIntent: (intent: string) => void
@@ -76,7 +75,6 @@ export const FeedbackDialogView = ({
   isCapturing,
   isCropping,
   isLoading,
-  triggerClassName = 'bottom-6 left-24',
   handleSelectIntent,
   handleSelectScreenshot,
   handleBack,
@@ -262,7 +260,8 @@ export const FeedbackDialogView = ({
       {!isCapturing && (
         <Dialog.Trigger
           data-feedback-ignore-capture='true'
-          className={`group fixed bottom-4 right-4 md:bottom-6 md:left-24 md:right-auto w-auto h-12 z-50 flex items-center justify-center rounded-full bg-transparent px-3 text-black transition-transform duration-300 hover:scale-[1.02] active:scale-95 ${triggerClassName}`}
+          // Below `md` it sits above the tab menu, on the side the map's FAB does not use.
+          className='group fixed bottom-[8.125rem] left-4 z-50 flex h-[48px] w-auto min-w-[48px] items-center justify-center rounded-full bg-transparent px-3 text-black transition-transform duration-300 hover:scale-[1.02] active:scale-95 md:bottom-6 md:left-24 md:h-12 md:min-w-0'
         >
           <button
             type='button'

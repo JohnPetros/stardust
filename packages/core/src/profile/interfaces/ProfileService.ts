@@ -35,13 +35,21 @@ type RewardingResponse = {
   accuracyPercentage: number
 }
 
+type OnboardingAttempt = {
+  account: { id: string; email: string; name: string }
+  expiresAt: string
+  isUserCreated: boolean
+}
+
 export interface ProfileService {
   fetchUserById(userId: Id): Promise<RestResponse<UserDto>>
   fetchUserBySlug(userSlug: Slug): Promise<RestResponse<UserDto>>
+  fetchOnboardingAttempt(): Promise<RestResponse<OnboardingAttempt | null>>
   fetchAchievements(): Promise<RestResponse<AchievementDto[]>>
   fetchUnlockedAchievements(userId: Id): Promise<RestResponse<AchievementDto[]>>
   fetchCreatedUsersKpi(): Promise<RestResponse<KpiDto>>
   fetchUnlockedStarsKpi(): Promise<RestResponse<KpiDto>>
+  openPlanet(planetId: Id): Promise<RestResponse<{ openedPlanetId: string }>>
   fetchCompletedChallengesKpi(): Promise<RestResponse<KpiDto>>
   fetchDailyActiveUsersReport(days: Integer): Promise<RestResponse<DailyActiveUsersDto>>
   fetchUsersList(
@@ -101,4 +109,7 @@ export interface ProfileService {
     insigniaRole: InsigniaRole,
     insigniaPrice: Integer,
   ): Promise<RestResponse<UserDto>>
+  enterGalaxy(
+    galaxySlug: Slug,
+  ): Promise<RestResponse<{ currentGalaxy: { id: string; slug: string; name: string } }>>
 }

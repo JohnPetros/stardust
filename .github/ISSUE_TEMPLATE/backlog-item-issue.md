@@ -1,13 +1,24 @@
 ---
-name: Backlog Item Issue
-about: Descreva um item para adicionar no bakcklog do projeto
+name: Chore técnico
+about: Registre uma manutenção técnica sem mudança de comportamento ou relação com produto
 title: ''
 labels: ''
 assignees: ''
 ---
 
-## 📍 Motivação
+## Objetivo
 
-## 🔍 Detalhes
+<!-- Resultado técnico e risco mitigado. -->
 
-## 💡 Sugestão de implementação
+## Escopo
+
+- <!-- Mudança incluída -->
+- **Fora do escopo:** <!-- Limite explícito -->
+
+## Critérios de verificação
+
+- <!-- Resultado verificável -->
+
+## Referências na codebase
+
+- `<!-- path real -->` — <!-- relevância -->

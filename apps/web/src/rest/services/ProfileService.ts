@@ -19,8 +19,15 @@ import type {
 import type { AvatarAggregate, RocketAggregate } from '@stardust/core/profile/aggregates'
 import { Datetime } from '@stardust/core/global/libs'
 
-export const ProfileService = (restClient: RestClient): IProfileService => {
+export const ProfileService = (
+  restClient: RestClient,
+  webApiRestClient: RestClient = restClient,
+): IProfileService => {
   return {
+    async fetchOnboardingAttempt() {
+      return await webApiRestClient.get('/auth/onboarding-attempt')
+    },
+
     async fetchAchievements() {
       return await restClient.get('/profile/achievements')
     },
@@ -235,6 +242,16 @@ export const ProfileService = (restClient: RestClient): IProfileService => {
     async reorderAchievements(achievementIds: Id[]) {
       return await restClient.patch('/profile/achievements/order', {
         achievementIds: achievementIds.map((id) => id.value),
+      })
+    },
+
+    async openPlanet(planetId: Id) {
+      return await restClient.put(`/profile/users/planets/${planetId.value}/open`)
+    },
+
+    async enterGalaxy(galaxySlug: Slug) {
+      return await restClient.put('/profile/users/current-galaxy', {
+        galaxySlug: galaxySlug.value,
       })
     },
   }

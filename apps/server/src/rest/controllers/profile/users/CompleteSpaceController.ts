@@ -6,7 +6,8 @@ import { CompleteSpaceUseCase } from '@stardust/core/profile/use-cases'
 
 type Schema = {
   body: {
-    nextStarId: string | null
+    isLastGalaxyStar: boolean
+    isFirstGalaxy: boolean
   }
 }
 
@@ -18,9 +19,9 @@ export class CompleteSpaceController implements Controller<Schema> {
 
   async handle(http: Http<Schema>): Promise<RestResponse> {
     const userId = await http.getAccountId()
-    const { nextStarId } = await http.getBody()
+    const { isLastGalaxyStar, isFirstGalaxy } = await http.getBody()
     const useCase = new CompleteSpaceUseCase(this.repository, this.broker)
-    await useCase.execute({ userId, nextStarId })
+    await useCase.execute({ userId, isLastGalaxyStar, isFirstGalaxy })
     return await http.pass()
   }
 }

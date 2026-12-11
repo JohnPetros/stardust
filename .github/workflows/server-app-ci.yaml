@@ -6,19 +6,47 @@ on:
       - main
     paths:
       - ".github/workflows/**"
+      - ".github/actions/**"
       - "package.json"
-      - "package-lock.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
       - "apps/server/**"
       - "packages/core/**"
       - "packages/email/**"
       - "packages/validation/**"
+      - "docker-compose.yml"
+      - "docker-compose.ci.yml"
+      - "docker/supabase/**"
+      - "scripts/export-local-database-env.mjs"
+      - "scripts/check-drizzle-transition.mjs"
+      - "scripts/adopt-drizzle-baseline.mjs"
       - ".dependency-cruiser.cjs"
+      - "coverage-baseline.json"
+      - "scripts/check-coverage-baseline.mjs"
+      - "scripts/check-changed-coverage.mjs"
+      - "scripts/write-coverage-report.mjs"
+      - "scripts/comment-coverage-report.mjs"
+      - "scripts/upsert-report-comment.mjs"
+      - "scripts/tests/check-changed-coverage.test.mjs"
+      - "scripts/tests/write-coverage-report.test.mjs"
+      - "scripts/tests/comment-coverage-report.test.mjs"
+      - "scripts/merge-server-coverage.mjs"
+      - "scripts/tests/merge-server-coverage.test.mjs"
+      - "scripts/check-changed.mjs"
+      - "scripts/test-mutation.mjs"
+      - "scripts/mutation-targets.mjs"
+      - "scripts/tests/check-changed.test.mjs"
+      - ".code-multivitals.json"
+      - "scripts/check-complexity.mjs"
+      - "scripts/comment-complexity-report.mjs"
+      - "scripts/tests/check-complexity.test.mjs"
+      - "scripts/tests/comment-complexity-report.test.mjs"
 
 permissions:
   contents: read
 
 env:
-  NODE_VERSION: "22"
+  NODE_VERSION: "24"
 
 jobs:
   architecture:
@@ -29,18 +57,20 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: package-lock.json
+          cache: pnpm
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Check architecture
-        run: npm run check:architecture
+        run: pnpm run check:architecture
 
   check-code:
     name: Check code
@@ -50,18 +80,71 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: package-lock.json
+          cache: pnpm
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Check code
-        run: npm run check:code -w @stardust/server
+        run: pnpm --filter @stardust/server run check:code
+
+  check-code-complexity:
+    name: check-code-complexity
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          # The complexity gate diffs against the first parent.
+          fetch-depth: 2
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check complexity
+        id: complexity
+        run: |
+          node --test scripts/tests/check-complexity.test.mjs scripts/tests/comment-complexity-report.test.mjs
+          pnpm --filter @stardust/server run check:complexity --base HEAD^1 --output "$GITHUB_WORKSPACE/complexity-report.md"
+
+      - name: Publish complexity on pull request
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && steps.complexity.outputs.findings != '' }}
+        uses: actions/github-script@v9
+        env:
+          HAS_FINDINGS: ${{ steps.complexity.outputs.findings }}
+        with:
+          script: |
+            const { commentComplexityReport } = await import(
+              `${process.env.GITHUB_WORKSPACE}/scripts/comment-complexity-report.mjs`
+            )
+            const outcome = await commentComplexityReport({
+              github,
+              context,
+              workspace: 'server',
+              reportPath: `${process.env.GITHUB_WORKSPACE}/complexity-report.md`,
+              hasFindings: process.env.HAS_FINDINGS === 'true',
+            })
+            core.info(`Complexity comment: ${outcome}`)
 
   check-types:
     name: Check types
@@ -71,95 +154,227 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: package-lock.json
+          cache: pnpm
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Check types
-        run: npm run check:types -w @stardust/server
+        run: pnpm --filter @stardust/server run check:types
 
-  tests:
-    name: Tests
+  unit-tests:
+    name: Unit tests (shard ${{ matrix.shard }}/2)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Prepare Server test stack
+        uses: ./.github/actions/prepare-server-stack
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Test migration and export scripts
+        if: matrix.shard == 1
+        run: pnpm run test:scripts
+
+      - name: Run tests
+        run: >-
+          pnpm --filter @stardust/server run test:coverage
+          --shard=${{ matrix.shard }}/2
+          --coverageDirectory=coverage/unit-${{ matrix.shard }}
+
+      - name: Upload unit coverage
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: server-unit-coverage-${{ matrix.shard }}
+          path: apps/server/coverage/unit-${{ matrix.shard }}/coverage-final.json
+          if-no-files-found: error
+          retention-days: 1
+
+  integration-tests:
+    name: Integration tests (shard ${{ matrix.shard }}/6)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
 
+      - name: Prepare Server test stack
+        uses: ./.github/actions/prepare-server-stack
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Run integration tests
+        run: >-
+          pnpm --filter @stardust/server run test:integration
+          --shard=${{ matrix.shard }}/6
+          --coverage
+          --maxWorkers=1
+          --coverageReporters=json
+          --coverageDirectory=coverage/integration-${{ matrix.shard }}
+
+      - name: Upload integration coverage
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: server-integration-coverage-${{ matrix.shard }}
+          path: apps/server/coverage/integration-${{ matrix.shard }}/coverage-final.json
+          if-no-files-found: error
+          retention-days: 1
+
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    outputs:
+      coverage-comment: ${{ steps.coverage-comment.outputs.artifact-id }}
+    needs:
+      - unit-tests
+      - integration-tests
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          # The changed-lines coverage gate diffs against the first parent.
+          fetch-depth: 2
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: package-lock.json
+          cache: pnpm
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
-      - name: Build LSP package
-        run: npm run build -w @stardust/lsp
-
-      - name: Setup Supabase CLI
-        uses: supabase/setup-cli@v3
+      - name: Download unit coverage
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          version: 2.98.2
+          pattern: server-unit-coverage-*
+          path: apps/server/coverage/shards
 
-      - name: Setup Supabase
-        working-directory: apps/server
-        run: supabase start
+      - name: Download integration coverage
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: server-integration-coverage-*
+          path: apps/server/coverage/shards
 
-      - name: Rebuild local database from migrations
-        working-directory: apps/server
-        run: supabase db reset --local --yes
-
-      - name: Create test environment files
-        working-directory: apps/server
+      - name: Place shard reports
         run: |
-          supabase status -o env > /tmp/supabase.env
-          . /tmp/supabase.env
+          for shard in 1 2; do
+            mkdir -p "apps/server/coverage/unit-$shard"
+            mv "apps/server/coverage/shards/server-unit-coverage-$shard/coverage-final.json" \
+              "apps/server/coverage/unit-$shard/coverage-final.json"
+          done
+          for shard in 1 2 3 4 5 6; do
+            mkdir -p "apps/server/coverage/integration-$shard"
+            mv "apps/server/coverage/shards/server-integration-coverage-$shard/coverage-final.json" \
+              "apps/server/coverage/integration-$shard/coverage-final.json"
+          done
 
-          cat <<'EOF' > .env.testing
-          MODE='test'
-          PORT='3333'
-          BASE_URL='http://localhost'
-          GOD_ACCOUNT_IDS=f4442be6-ad3e-415b-b31b-cc49a18e1119,
-          SUPABASE_URL='http://127.0.0.1:54321'
-          SUPABASE_ANON_KEY='__SUPABASE_SECRET_KEY__'
-          SUPABASE_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres
-          REDIS_URL='redis://127.0.0.1:6379'
-          S3_ACCOUNT_ID='test-account-id'
-          S3_ACCESS_KEY_ID='test-access-key-id'
-          S3_SECRET_ACCESS_KEY='test-secret-access-key'
-          STARDUST_WEB_URL='http://localhost:3000'
-          DROPBOX_REFRESH_TOKEN='test-refresh-token'
-          DROPBOX_APP_KEY='test-app-key'
-          DROPBOX_APP_SECRET='test-app-secret'
-          DISCORD_WEBHOOK_URL='https://discord.com/api/webhooks/test'
-          SENTRY_DSN='https://test@sentry.io/test'
-          INNGEST_EVENT_KEY='test-event-key'
-          INNGEST_SIGNING_KEY='test-signing-key'
-          POSTHOG_PROJECT_TOKEN='test-posthog-project-token'
-          POSTHOG_HOST='https://us.i.posthog.com'
-          POSTHOG_PERSONAL_API_KEY='test-posthog-personal-api-key'
-          POSTHOG_PROJECT_ID='1'
-          EOF
-          sed -i "s|__SUPABASE_SECRET_KEY__|${SECRET_KEY}|g" .env.testing
-          cp .env.testing .env
+      - name: Merge unit and integration coverage
+        run: pnpm --filter @stardust/server run test:coverage:merge --unit-shards=2
 
-      - name: Run tests
-        run: npm run test:unit -w @stardust/server
+      - name: Check coverage floors
+        id: floors
+        run: pnpm run check:coverage @stardust/server
+
+      - name: Write coverage report
+        if: ${{ !cancelled() && hashFiles('apps/server/coverage/coverage-summary.json') != '' }}
+        run: node scripts/write-coverage-report.mjs server apps/server/coverage/coverage-summary.json apps/server/coverage/coverage-comment.md
+        env:
+          COVERAGE_OUTCOME: ${{ steps.floors.outcome }}
+
+      - name: Check coverage of changed lines
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && hashFiles('apps/server/coverage/lcov.info') != '' }}
+        run: |
+          node --test scripts/tests/check-changed-coverage.test.mjs scripts/tests/write-coverage-report.test.mjs scripts/tests/comment-coverage-report.test.mjs scripts/tests/merge-server-coverage.test.mjs
+          node scripts/check-changed-coverage.mjs server apps/server/coverage/lcov.info --base HEAD^1 --output apps/server/coverage/coverage-comment.md
+
+      - name: Upload coverage comment
+        id: coverage-comment
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && hashFiles('apps/server/coverage/coverage-comment.md') != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: server-coverage-comment
+          path: apps/server/coverage/coverage-comment.md
+          retention-days: 1
+
+      - name: Upload coverage report
+        if: ${{ !cancelled() && hashFiles('apps/server/coverage/lcov.info') != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: server-coverage-report
+          path: |
+            apps/server/coverage/coverage-summary.json
+            apps/server/coverage/lcov.info
+          retention-days: 14
+
+  coverage-comment:
+    name: Publish coverage comment
+    runs-on: ubuntu-latest
+    needs: tests
+    # Only this job can write on the pull request, and it installs no dependencies.
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.tests.outputs.coverage-comment != '' }}
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+
+      - name: Download coverage comment
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: server-coverage-comment
+          path: coverage-comment
+
+      - name: Publish coverage on pull request
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const { commentCoverageReport } = await import(
+              `${process.env.GITHUB_WORKSPACE}/scripts/comment-coverage-report.mjs`
+            )
+            const outcome = await commentCoverageReport({
+              github,
+              context,
+              workspace: 'server',
+              reportPath: `${process.env.GITHUB_WORKSPACE}/coverage-comment/coverage-comment.md`,
+            })
+            core.info(`Coverage comment: ${outcome}`)
 
   build:
     name: Build
     runs-on: ubuntu-latest
     needs:
       - check-code
+      - check-code-complexity
       - check-types
       - tests
       - architecture
@@ -168,15 +383,17 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: package-lock.json
+          cache: pnpm
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Build project
-        run: npm run build:server
+        run: pnpm run build:server

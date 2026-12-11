@@ -10,6 +10,9 @@ export type FileStorageFolderPathValue =
   | 'images/feedback-reports'
   | `images/feedback-messages/${string}/${string}`
   | 'database-backups'
+  | 'lotties/galaxies'
+  | 'videos/planets'
+  | 'videos/galaxies'
 
 export type FileStorageFolderPathName =
   | 'story'
