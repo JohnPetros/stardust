@@ -28,7 +28,7 @@ The run input is one JSON object with these fields:
 - `changed_files`: repository-relative paths under review
 - `changed_lines`: the only `{ path, line }` pairs a finding may point to (added lines on
   the right side of the diff)
-- `diff`: the unified diff for the range under review, possibly truncated by CI
+- `diff`: the complete unified diff for the range under review
 - `regression_facts`: `deleted_files` and `changed_migrations`
 - `review_conversations` (when present): existing review comments on the PR, resolved or
   not, from humans and previous runs
@@ -130,7 +130,7 @@ after it, no extra properties.
 - `review_status`:
   - `complete`: you reviewed the whole input in all five areas;
   - `partial`: part of the input could not be reviewed, for example because the diff was
-    truncated; say what was left out in `summary`;
+    too large to read in full; say what was left out in `summary`;
   - `blocked`: the review could not be done at all; explain why in `summary` and return
     `findings: []`.
 - `summary` states the reviewed head SHA, the number of findings per area and, when there

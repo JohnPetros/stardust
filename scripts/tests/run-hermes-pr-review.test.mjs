@@ -545,7 +545,7 @@ test('paginates GitHub reviews before deciding to spend on another run', async (
   assert.equal(fixture.requests.length, 0)
 })
 
-test('builds real git context for Unicode filenames, deletions, migrations and oversized diffs', () => {
+test('builds real git context for Unicode filenames, deletions, migrations and large diffs, sent whole', () => {
   const directory = mkdtempSync(join(tmpdir(), 'hermes-review-context-'))
   const runGit = (...args) =>
     execFileSync(
@@ -602,8 +602,8 @@ test('builds real git context for Unicode filenames, deletions, migrations and o
       ),
     )
     assert.ok(!input.changed_lines.some((line) => line.path === 'deleted.txt'))
-    assert.ok(Buffer.byteLength(input.diff) <= 180_000)
-    assert.match(input.diff, /DIFF TRUNCATED/)
+    assert.ok(input.diff.includes(`+${'á'.repeat(100_000)}`))
+    assert.doesNotMatch(input.diff, /TRUNCATED/)
     assert.ok(!input.diff.includes('\uFFFD'))
   } finally {
     rmSync(directory, { recursive: true, force: true })

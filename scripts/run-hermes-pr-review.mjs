@@ -16,7 +16,6 @@ const CI_WORKFLOWS = [
   'web-app-ci.yaml',
   'backoffice-app-ci.yaml',
 ]
-const MAX_DIFF_BYTES = 180_000
 const BOT_LOGIN = 'github-actions[bot]'
 // The `crew-code-review` marker is kept so reviews published before the move to Hermes
 // still count for incremental reviews.
@@ -207,6 +206,7 @@ export function buildReviewInput(pr, runGit = git, { reviewedShas = [] } = {}) {
     )
     changedLines = changedLines.filter(({ path, line }) => prLines.has(`${path}:${line}`))
   }
+  // The whole diff is sent, with no size limit: a truncated diff forces a partial review.
   let diff = runGit(
     ...diffArgs,
     '--unified=40',
@@ -214,15 +214,6 @@ export function buildReviewInput(pr, runGit = git, { reviewedShas = [] } = {}) {
     ...(reviewedSha && changedFiles.length ? ['--', ...changedFiles] : []),
   )
   if (reviewedSha) diff = filterDiffHunks(diff, changedLines)
-  if (Buffer.byteLength(diff) > MAX_DIFF_BYTES) {
-    const suffix = '\n[DIFF TRUNCATED BY CI AT 180000 BYTES]\n'
-    // Decode with streaming semantics to discard an incomplete final UTF-8 character.
-    diff =
-      new TextDecoder().decode(
-        Buffer.from(diff).subarray(0, MAX_DIFF_BYTES - Buffer.byteLength(suffix)),
-        { stream: true },
-      ) + suffix
-  }
   return {
     repository: 'JohnPetros/stardust',
     pull_number: pr.number,
