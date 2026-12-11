@@ -45,7 +45,7 @@ jobs:
           test -n "$EXPECTED_SHA"
           test -n "$HEALTH_URL"
           api_base="${COOLIFY_WEBHOOK_WEB_PROD%%/api/v1/*}/api/v1"
-          request="$(curl --fail --silent --show-error \
+          request="$(curl --request POST --fail --silent --show-error \
             -H "Authorization: Bearer ${COOLIFY_API_TOKEN}" \
             "$COOLIFY_WEBHOOK_WEB_PROD")"
           deployment_uuid="$(jq -er '.deployments[0].deployment_uuid // .deployment_uuid' <<<"$request")"

@@ -24,7 +24,10 @@ jobs:
 
     steps:
       - name: Trigger Coolify deploy
+        env:
+          COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
+          COOLIFY_DEPLOY_WEBHOOK: ${{ secrets.COOLIFY_WEBHOOK_STUDIO }}
         run: |
-          curl -X GET "${{ secrets.COOLIFY_WEBHOOK_STUDIO }}" \
-            -H "Authorization: Bearer ${{ secrets.COOLIFY_API_TOKEN }}" \
+          curl --request POST "$COOLIFY_DEPLOY_WEBHOOK" \
+            -H "Authorization: Bearer $COOLIFY_API_TOKEN" \
             --fail --silent --show-error
