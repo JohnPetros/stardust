@@ -21,7 +21,6 @@ O Stardust é hospedado em uma VPS Hostinger (KVM 2 — 2 vCPU, 8 GB RAM, 100 GB
 | `stardust-server`      | `apps/server` | Hono API (Node.js)          | 3333  | `api.stardust-app.com.br`                        |
 | `stardust-server-staging` | `apps/server` | Hono API (Node.js)       | 3333  | `server-staging.stardust-app.com.br` |
 | `stardust-studio`      | `apps/backoffice` | React Router v7 SPA (Nginx) | 80    | `studio.stardust-app.com.br`                     |
-| Crew                  | `apps/crew`   | Mastra / API de revisão    | 4111  | `crew.stardust-app.com.br`                      |
 | Hermes (`Herrmes`, projeto `StarDust Hermes`) | — (imagem `nousresearch/hermes-agent:latest`) | Hermes Agent: gateway, dashboard e API de runs | 9119 / 8642 | `hermes.stardust-app.com.br` (dashboard), `hermes-api.stardust-app.com.br` (API) |
 
 ---
@@ -55,7 +54,6 @@ Cada serviço usa **Build Pack: Dockerfile** com os seguintes Dockerfiles na rai
 | web / web-staging | `Dockerfile.web`    | `/`            |
 | server            | `Dockerfile.server` | `/`            |
 | backoffice            | `Dockerfile.backoffice` | `/`            |
-| crew              | `Dockerfile.crew`   | `/`            |
 
 ### Variáveis de ambiente
 
@@ -80,57 +78,67 @@ por clientes que alcancem o Server diretamente. Nenhuma chave Redis ou identidad
 
 **Backoffice:** variáveis `VITE_*`, incluindo `VITE_CDN_URL`, como Build Variables (se aplicável).
 
-**Crew (só Runtime):** `CREW_ENV=prod`, `CREW_HOST=0.0.0.0`, `CREW_PORT=4111`,
-`CREW_DATABASE_URL`, `ANTHROPIC_API_KEY`, `COMPOSIO_API_KEY`, `COMPOSIO_USER_ID`,
-`COMPOSIO_GITHUB_CONNECTED_ACCOUNT_ID`, `PR_REVIEWER_API_KEY`, `E2E_TESTER_API_KEY`
-(obrigatória, o boot falha sem ela) e `USER_EXPLORER_PASSWORD` (opcional no boot,
-com o mesmo nome e valor do secret do GitHub lido pelo CD de staging do Server; sem
-ela, todo run do `e2e-tester` falha com `explorer_credentials_missing`). Use PostgreSQL
-persistente próprio com suporte a pgvector; não use o banco dos apps de produto.
-O proxy e o health check do Coolify devem apontar para a porta interna `4111`,
-com `GET /health`. Credenciais não são passadas ao build nem ao job de CD.
-
 **Hermes (só Runtime):** serviço Docker Compose do Coolify, sem código no repositório,
 com a imagem `nousresearch/hermes-agent:latest` (atualizada a cada restart ou redeploy) e
 os dados no volume `kepler_data` (`/opt/data`). Variáveis: `API_SERVER_ENABLED=true`,
 `API_SERVER_HOST=0.0.0.0`, `API_SERVER_PORT=8642`, `API_SERVER_KEY` e as credenciais do
 dashboard (`HERMES_DASHBOARD_BASIC_AUTH_USERNAME`, `_PASSWORD` e `_SECRET`). O dashboard
-é servido pelo próprio gateway na porta 9119 (`webapp.*` no `config.yaml` do volume). A
-revisão de PRs usa o agente `pr-reviewer`, sem ferramentas, pela API de runs
-(`/p/pr-reviewer/v1/runs`); sua configuração (`SOUL.md`, toolsets e modelo) fica no volume,
-fora do repositório. A API é pública e protegida somente pelo `API_SERVER_KEY`, porque os
-runners do GitHub Actions não têm IPs fixos.
+é servido pelo próprio gateway na porta 9119 (`webapp.*` no `config.yaml` do volume).
 
-Risco aceito: o `API_SERVER_KEY` é uma chave estática única e vale para todos os agentes
-do gateway (`/p/<agente>/`), não só para o `pr-reviewer`. Agentes com terminal (como
-`kepler` e `default`) executam comandos no container, como root e sem sandbox; uma chave
-vazada permite disparar runs com custo de modelo e executar comandos por esses agentes.
-Mitigações: usar uma chave longa e aleatória (por exemplo `openssl rand -hex 32`),
-guardá-la somente no Coolify e no secret `HERMES_API_KEY`, nunca registrá-la em logs, e
-manter o `pr-reviewer` sem ferramentas. Endurecer os demais agentes (backend de terminal
-em sandbox Docker ou remoção do terminal de quem não precisa) é pré-requisito pendente
-para reduzir esse risco.
+Dois agentes atendem ao CI pela API de runs; a configuração de cada um (`SOUL.md`,
+toolsets, modelo e credenciais) fica no volume, em `/opt/data/profiles/<agente>/`, fora
+do repositório:
 
-Rotação do `API_SERVER_KEY` (após suspeita de vazamento ou periodicamente):
+- `pr-reviewer` (`/p/pr-reviewer/v1/runs`): revisão de PRs, sem nenhuma ferramenta.
+- `e2e-tester` (`/p/e2e-tester/v1/runs`): E2E de release na Web App de staging com o
+  navegador Chromium do Hermes. Usa os toolsets `browser` e `terminal` (o `browser_exec`
+  só é oferecido junto com o terminal) e entra com a conta Explorer pelo cofre de
+  credenciais (`hermes -p e2e-tester vault add`), com o login ligado à origem
+  `https://web-staging.stardust-app.com.br`: o cofre só preenche a senha nessa origem e
+  ela nunca entra na conversa do modelo. Os demais toolsets ficam desabilitados, e o
+  `security.website_blocklist` bloqueia o domínio de produção.
 
-1. Gerar uma nova chave e atualizá-la em `API_SERVER_KEY`, nas variáveis de ambiente do
-   serviço `Herrmes` no Coolify.
-2. Reiniciar o serviço no Coolify e confirmar `GET /health` com HTTP 200 em
+A API é pública, porque os runners do GitHub Actions não têm IPs fixos, e cada agente
+tem a própria chave: as rotas `/p/<agente>/` aceitam somente o `API_SERVER_KEY` do `.env`
+do agente (`/opt/data/profiles/<agente>/.env`), e a chave do Coolify vale só para as rotas
+sem prefixo, do agente `default`. Um agente sem chave própria fica inacessível pela API.
+
+Riscos aceitos:
+
+- A chave do `pr-reviewer` é estática e, se vazar, permite disparar runs desse agente,
+  com custo de modelo e possível injeção de prompt; como ele não tem ferramentas, o
+  impacto se limita a isso.
+- O `e2e-tester` lê conteúdo não confiável (o PRD do head e as páginas do staging) e tem
+  terminal no container, como root e sem sandbox. Uma injeção de prompt bem-sucedida, ou
+  o vazamento da sua chave, permite executar comandos no container, que guarda as
+  credenciais de todos os agentes. O navegador não fica preso à origem do staging: o
+  Hermes só oferece lista de bloqueio, e a restrição à origem é uma instrução do
+  `SOUL.md`. É uma regressão em relação ao Crew, que travava a navegação no staging,
+  expunha só uma lista fechada de ferramentas do navegador e não tinha terminal.
+- A chave do Coolify abre o agente `default`, que também tem terminal, e não é usada
+  pelo CI.
+
+Mitigações: chaves longas e aleatórias (por exemplo `openssl rand -hex 32`), cada chave
+de agente guardada somente no `.env` do agente e no secret correspondente do GitHub,
+nenhuma chave em logs, o `pr-reviewer` sem ferramentas e o `e2e-tester` só com `browser`
+e `terminal`. Pré-requisito pendente para reduzir esses riscos: rodar o terminal dos
+agentes em sandbox (`terminal.backend: docker`) ou num container separado do gateway.
+
+Rotação da chave de um agente (`pr-reviewer` ou `e2e-tester`; após suspeita de
+vazamento ou periodicamente):
+
+1. No terminal do container `hermes` (Coolify), gerar uma nova chave e substituir a linha
+   `API_SERVER_KEY` em `/opt/data/profiles/<agente>/.env`.
+2. Reiniciar o serviço `Herrmes` no Coolify e confirmar `GET /health` com HTTP 200 em
    `https://hermes-api.stardust-app.com.br/health`.
-3. Atualizar o secret `HERMES_API_KEY` do repositório com o mesmo valor.
-4. Confirmar que uma chamada com a chave antiga recebe HTTP 401 e reexecutar o
-   `Crew PR review` de um PR aberto para validar a nova chave.
+3. Atualizar o secret do repositório com o mesmo valor: `HERMES_API_KEY` para o
+   `pr-reviewer` e `HERMES_E2E_TESTER_API_KEY` para o `e2e-tester`.
+4. Confirmar que uma chamada com a chave antiga recebe HTTP 401 e reexecutar o workflow
+   do agente (`Hermes PR review` de um PR aberto, ou `Hermes release E2E testing` do PR
+   de release) para validar a nova chave.
 
-Entre os passos 2 e 3 as revisões falham com HTTP 401; reexecute o workflow dos PRs
+Entre os passos 2 e 3 as execuções do agente falham com HTTP 401; reexecute os workflows
 afetados depois da troca.
-
-A imagem do Crew executa o Chromium do `e2e-tester` com o sandbox ligado, o que exige um
-perfil seccomp customizado: `apps/crew/seccomp-chromium.json` (o perfil padrão do Docker
-com `clone`, `unshare` e user namespaces permitidos). Copie o arquivo para o host do
-Coolify e aplique-o ao container do Crew nas opções customizadas do Docker, com
-`--security-opt seccomp=<caminho no host>`. Sem o perfil, o sandbox não inicia e o run
-do `e2e-tester` falha com `browser_unavailable`; não use `--no-sandbox` nem
-`seccomp=unconfined` sem uma nova decisão registrada.
 
 > As variáveis `NEXT_PUBLIC_*` e `VITE_*` precisam estar marcadas como **Available at Buildtime** no Coolify, pois são embutidas no bundle durante o build.
 
@@ -143,7 +151,6 @@ do `e2e-tester` falha com `browser_unavailable`; não use `--no-sandbox` nem
 | server      | Depende da preferência | Push em `main` (paths: `apps/server/**`, `packages/core/**`, `packages/validation/**`) via workflow    |
 | server staging | Desabilitado no Coolify | Push relevante em `main` ou execução manual `initial_cutover` do workflow `Server app staging CD`, que migra, envia as imagens e os vídeos, roda o seed e aciona o webhook |
 | backoffice      | Habilitado             | Push em `main` (paths: `apps/backoffice/**`)                                                               |
-| crew        | Desabilitado no Coolify | Push relevante em `main` ou execução manual do workflow `Crew app CD`, que aciona o webhook e verifica revisão e saúde |
 
 ---
 
@@ -182,37 +189,34 @@ do `e2e-tester` falha com `browser_unavailable`; não use `--no-sandbox` nem
 | `web-app-ci.yaml`                 | PR → `main` (paths web)      | Codecheck, typecheck, testes, build                                                          |
 | `web-app-cd-coolify.yaml`         | Release published            | Aciona webhook Coolify → notifica Discord                                                    |
 | `web-app-staging-cd-coolify.yaml` | Push → `main` (paths web)    | Aciona webhook Coolify → notifica Discord                                                    |
-| `crew-pr-review.yaml`             | PR → `main` (`pull_request_target`) | Aguarda os CIs aplicáveis, chama o Crew implantado e publica resumo e apontamentos inline; executa somente código do base confiável |
-| `crew-app-production-cd.yaml`     | Push relevante em `main` ou execução manual em `main` | Solicita deploy no Coolify, aguarda a implantação do SHA esperado e exige `/health` com HTTP 200 e `status: ok` |
-| `crew-e2e-testing.yaml`           | PR de `release/vX.Y.Z` → `production` | Verifica staging e Crew e testa os `RP-*` afetados de cada milestone com o agente `e2e-tester` do Crew |
-| `release.yaml`             | Merge do PR de release       | Confirma o `Crew release E2E testing`, cria a tag e publica a GitHub Release                 |
+| `hermes-pr-review.yaml`           | PR → `main` (`pull_request_target`) | Aguarda os CIs aplicáveis, chama o agente `pr-reviewer` do Hermes e publica resumo e apontamentos inline; executa somente código do base confiável |
+| `release-e2e-testing.yaml`        | PR de `release/vX.Y.Z` → `production` | Verifica staging e Hermes e testa os `RP-*` afetados de cada milestone com o agente `e2e-tester` do Hermes |
+| `release.yaml`             | Merge do PR de release       | Confirma o `Hermes release E2E testing`, cria a tag e publica a GitHub Release               |
 
 ### Workflows E2E do GitHub Actions
 
-O `crew-e2e-testing.yaml` (workflow `Crew release E2E testing`) é executado para
+O `release-e2e-testing.yaml` (workflow `Hermes release E2E testing`) é executado para
 PRs de release de uma branch `release/vX.Y.Z` para `production`. O fluxo:
 
 1. prova que o head da release pertence ao `main` e identifica os PRDs, milestones
    e `RP-*` afetados pelo PR;
-2. verifica a disponibilidade da Web App de staging existente e do Crew;
-3. chama o agente `e2e-tester` do Crew para cada milestone, com no máximo duas
+2. verifica a disponibilidade da Web App de staging existente e do Hermes;
+3. chama o agente `e2e-tester` do Hermes para cada milestone, com no máximo duas
    execuções simultâneas;
-4. o agente planeja os casos de teste a partir do PRD e os executa no staging com
-   Playwright MCP e Chromium dentro da imagem do Crew;
-5. publica uma conclusão consolidada no PR e os resultados e evidências como
-   artifacts do Actions.
+4. o agente planeja os casos de teste a partir do PRD e os executa no staging com o
+   navegador Chromium do Hermes;
+5. publica uma conclusão consolidada no PR e os resultados como artifacts do Actions.
 
 O workflow `release.yaml` verifica a execução E2E correspondente antes de
 criar a tag e publicar a GitHub Release. A publicação da release dispara o
 deploy da Web App de produção via workflow de CD.
 
-Os resultados textuais da validação são publicados no PR. Screenshots de todos os
-casos e traces sanitizados dos casos `falhou` ficam em `crew.agent_run_artifacts`
-por 7 dias (exceção delimitada em `crew-app-rules.md`) e são baixados pelo caller
-e publicados como artifacts do Actions por 14 dias.
+Os resultados textuais da validação são publicados no PR e guardados como artifacts do
+Actions por 14 dias. As evidências são fatos observados, em texto: o Hermes não entrega
+screenshots nem traces ao workflow.
 
-Os scripts do caller (`scripts/prepare-crew-e2e-manifest.mjs`,
-`scripts/run-crew-e2e-tester.mjs` e `scripts/publish-crew-e2e-conclusion.mjs`) usam
+Os scripts do caller (`scripts/prepare-release-e2e-manifest.mjs`,
+`scripts/run-hermes-e2e-tester.mjs` e `scripts/publish-release-e2e-conclusion.mjs`) usam
 só Node.js, sem instalar dependências. Eles rodam do checkout do head da release,
 exceção registrada a "nunca executar código do PR", e somente depois do primeiro
 passo do job `prepare`, que exige que o head pertença ao `main` (comparação
@@ -229,7 +233,7 @@ de versão semântica.
 
 #### 1. Preparação do E2E
 
-O `crew-e2e-testing.yaml` é acionado quando o PR é aberto, atualizado,
+O `release-e2e-testing.yaml` é acionado quando o PR é aberto, atualizado,
 reaberto, marcado como pronto para revisão ou editado. O job `prepare`:
 
 - prova, no primeiro passo e antes de qualquer checkout ou script do head, que o
@@ -249,12 +253,12 @@ reaberto, marcado como pronto para revisão ou editado. O job `prepare`:
   ou "e", intervalos como `RP-01 a RP-03`, lidos antes do primeiro `—`; `JN-*` e
   `RF-*` são ignorados) e mantém só os IDs que existem como cabeçalhos `RP-*` do
   PRD; um PR do milestone sem nenhum `RP-*` restante falha o `prepare`;
-- verifica a saúde do staging e do Crew (`GET /health`);
+- verifica a saúde do staging e do Hermes (`GET /health`);
 - publica o manifesto como artefato por 14 dias.
 
 Se todos os PRs incluídos estiverem explicitamente classificados como
 `Não aplicável`, a disponibilidade do staging ainda é validada, mas nenhuma
-chamada ao Crew é feita.
+chamada ao Hermes é feita.
 
 #### 2. Validação no staging existente
 
@@ -278,18 +282,19 @@ agente `e2e-tester`:
    `<repo>:release:<pr>:<head_sha>:milestone:<n>:attempt:<run_attempt>`;
 2. planeja até 15 casos de teste que cobrem cada `RP-*` afetado ou o declaram
    `não_aplicável` (requisitos exclusivos do Backoffice ou da conta Admin);
-3. executa os casos em sequência, cada um com um processo Playwright MCP e um
-   navegador isolado, até 5 minutos e 30 passos por caso, com uma allowlist de 19
-   ferramentas e navegação restrita à origem do staging; casos `explorer` recebem
-   uma sessão autenticada por login determinístico, sem que o modelo veja a senha;
-4. devolve veredito por caso e por requisito (`passou`, `não_aplicável`, `falhou`,
-   `bloqueado`), evidências, categoria de causa e sugestão de correção, em pt-BR;
-5. recebe uma solicitação de cancelamento (`POST /e2e-tester/v1/runs/:runId/stop`)
+3. executa os casos em sequência no navegador Chromium do Hermes, mantendo a navegação
+   na origem do staging (instrução do `SOUL.md`; o Hermes não trava a origem); casos
+   `explorer` entram pelo cofre de credenciais, que só preenche a senha na origem do
+   staging e não a expõe ao modelo;
+4. devolve, como JSON em texto, veredito por caso e por requisito (`passou`,
+   `não_aplicável`, `falhou`, `bloqueado`), evidências, categoria de causa e sugestão
+   de correção, em pt-BR;
+5. recebe uma solicitação de cancelamento (`POST /p/e2e-tester/v1/runs/:runId/stop`)
    se o job terminar antes de a execução chegar a um estado terminal.
 
-O caller consulta o run a cada 10 segundos por até 80 minutos (o Crew encerra o
-run em 75), valida a saída contra o manifesto (schema, cobertura exata dos
-requisitos, `head_sha` e milestone) e baixa os artifacts. Qualquer falha gera um
+O caller consulta o run a cada 10 segundos por até 80 minutos e então o cancela, e
+valida a saída contra o manifesto (JSON, schema, cobertura exata dos requisitos,
+`head_sha` e milestone). Qualquer falha gera um
 `result.json` `bloqueado` com o motivo. O job termina com sucesso quando o milestone
 passa o gate da release: `passou`, `não_aplicável` ou `bloqueado` com ao menos um
 requisito `passou`. Um requisito `bloqueado` (o executor não conseguiu exercitá-lo)
@@ -300,7 +305,8 @@ requisito verificado, como o `result.json` de erro do sistema, continua reprovan
 
 O job `conclusion` (`if: always()` condicionado à prova de ancestralidade)
 consolida os resultados da matriz em um comentário no PR com o marcador
-`<!-- crew-release-e2e-conclusion -->`, incluindo o SHA-alvo, o ambiente, a
+`<!-- crew-release-e2e-conclusion -->` (nome mantido para atualizar comentários
+anteriores à troca pelo Hermes), incluindo o SHA-alvo, o ambiente, a
 quantidade de requisitos e o resumo por milestone. O comentário é criado ou
 atualizado com o token do Actions (`pull-requests: write`), sem duplicação. Todo
 milestone do manifesto aparece; um resultado ausente ou inválido aparece como
@@ -320,7 +326,7 @@ e tem `production` como destino. Ele então:
 2. valida novamente o título `Release vX.Y.Z`;
 3. compara as árvores Git do SHA alvo da validação E2E e do commit incorporado
    em `production`, bloqueando a release se forem diferentes;
-4. procura a execução mais recente de `Crew release E2E testing` para o SHA e
+4. procura a execução mais recente de `Hermes release E2E testing` para o SHA e
    PR exatos e exige status `completed` com conclusão `success`;
 5. cria ou valida uma tag anotada `vX.Y.Z` apontando para o commit de merge;
 6. cria ou valida a GitHub Release correspondente, usando o corpo do PR como
@@ -340,7 +346,6 @@ workflows do GitHub Actions e pelo painel do Coolify.
 | `COOLIFY_WEBHOOK_WEB_PROD`      | Webhook do serviço stardust-web                                    |
 | `COOLIFY_WEBHOOK_WEB_STG`       | Webhook do CD normal de `stardust-web-staging` (não usado pelo release E2E) |
 | `COOLIFY_WEBHOOK_SERVER_STG`    | Webhook do CD do `stardust-server-staging` (environment `staging`) |
-| `COOLIFY_WEBHOOK_CREW_PROD`     | Webhook HTTPS do Coolify para uma única aplicação Crew (`/api/v1/deploy?uuid=...`) |
 | `SERVER_TEST_ENV`               | Conteúdo do `.env.testing` do server (para CI)                     |
 | `WEB_DEV_ENV`                   | Conteúdo do `.env` de dev do web (para CI)                         |
 | `WEB_TEST_ENV`                  | Conteúdo do `.env.test` do web (para CI)                           |
@@ -353,19 +358,19 @@ workflows do GitHub Actions e pelo painel do Coolify.
 | `ASSETS_BUCKET_STAGING` (environment `staging`) | Nome do bucket R2 de staging; `S3_BUCKET_NAME` precisa ser igual a ele |
 | `ASSETS_BUCKET_PRODUCTION` (environment `staging`) | Nome do bucket R2 de produção; o script de imagens recusa rodar se `S3_BUCKET_NAME` for igual a ele |
 | `USER_EXPLORER_PASSWORD`, `SEED_ADMIN_USER_PASSWORD` (environment `staging`) | Senhas das duas contas de demonstração do seed de staging |
-| `CREW_API_URL`                | URL base HTTPS do serviço Crew implantado, sem o path do reviewer |
-| `PR_REVIEWER_API_KEY`          | Autenticação do `pr-reviewer` no serviço Crew; não é mais lida pelo workflow `Crew PR review` |
 | `HERMES_API_URL`               | URL base HTTPS da API do Hermes (`https://hermes-api.stardust-app.com.br`), sem o path do agente |
-| `HERMES_API_KEY`               | Autenticação na API do Hermes (o `API_SERVER_KEY` configurado no Coolify) |
-| `E2E_TESTER_API_KEY`           | Autenticação do `e2e-tester` no serviço Crew (mesmo valor configurado no Coolify) |
+| `HERMES_API_KEY`               | Chave do agente `pr-reviewer` na API do Hermes (o `API_SERVER_KEY` de `/opt/data/profiles/pr-reviewer/.env`, não a chave do Coolify) |
+| `HERMES_E2E_TESTER_API_KEY`    | Chave do agente `e2e-tester` na API do Hermes (o `API_SERVER_KEY` de `/opt/data/profiles/e2e-tester/.env`) |
 
-No Coolify, o runtime do Crew também recebe `E2E_TESTER_API_KEY` e
-`USER_EXPLORER_PASSWORD` (mesmo nome e valor do secret do GitHub lido pelo CD de
-staging do Server).
+A senha da conta Explorer de staging fica no cofre do agente `e2e-tester` do Hermes,
+com o mesmo valor do secret `USER_EXPLORER_PASSWORD` do environment `staging` lido
+pelo seed; ao trocar um, troque o outro.
 
-Remoção pendente, a fazer depois do merge: os secrets do E2E anterior (URL da API,
-chave do perfil e as duas credenciais da GitHub App de publicação) ainda precisam
-ser removidos do GitHub.
+Remoção pendente, a fazer depois do merge: os secrets do Crew (`CREW_API_URL`,
+`PR_REVIEWER_API_KEY`, `E2E_TESTER_API_KEY` e `COOLIFY_WEBHOOK_CREW_PROD`) e os do E2E
+anterior ao Crew (URL da API, chave do perfil e as duas credenciais da GitHub App de
+publicação) ainda precisam ser removidos do GitHub, e a aplicação Crew e seu
+PostgreSQL, do Coolify.
 
 ### Server de staging
 
@@ -397,30 +402,6 @@ Multi-stage: `builder` (turbo prune) → `installer` (pnpm install + Next.js bui
 ### Dockerfile.backoffice
 
 Multi-stage: `builder` (turbo prune) → `installer` (pnpm install + Vite build) → `runner` (Nginx Alpine servindo arquivos estáticos). Config do Nginx com `try_files` para fallback SPA.
-
-### Dockerfile.crew
-
-Multi-stage em Node 24 Debian bookworm-slim (a mesma libc nos estágios `build` e
-`runner`, necessária para `.mastra/output/node_modules`): instala as dependências
-pelos manifests dos workspaces, compila somente Crew e copia o output do Mastra e
-as migrations geradas para o runtime não-root (usuário `node`). O `runner` define
-`PLAYWRIGHT_BROWSERS_PATH=/ms-playwright` e instala o Chromium da revisão fixada
-do `playwright-core` (`node ./node_modules/playwright-core/cli.js install
---with-deps chromium`) antes de `USER node`; o Chromium roda com sandbox ligado.
-O `@playwright/mcp/cli.js` é resolvido pelo diretório do `package.json` do pacote,
-porque o campo `exports` do pacote não expõe esse subpath. A imagem usa
-`CREW_ENV=prod`, `CREW_HOST=0.0.0.0`, porta `4111` e health check local em `/health`.
-As migrations do Crew são aplicadas no startup, conforme a exceção documentada
-em `crew-app-rules.md`; o CD não executa migrations ou resets do Server.
-O workflow de deploy é serializado, respeita o ambiente `production` e falha
-se o commit implantado divergir do SHA solicitado ou se o banco não estiver
-saudável. Configuração e recuperação: `apps/crew/README.md`.
-
-Dependências do Crew para o `e2e-tester`, registradas como adições à stack aprovada
-(todas com versão exata): `@mastra/mcp` (cliente MCP stdio), `@playwright/mcp`
-(servidor Playwright MCP), `playwright-core` (login determinístico e Chromium
-fixado, na versão exata de que `@playwright/mcp` depende) e `fflate` (zip do
-trace sanitizado).
 
 ---
 

@@ -303,7 +303,7 @@ Include this section only when there is a PRD (`Requisitos afetados` = Affected 
 
 (“`RP-01` — summarized product requirement. `JN-01` — affected journey, when applicable.”)
 
-The release E2E (`Crew release E2E testing`) reads this section to decide which
+The release E2E (`Hermes release E2E testing`) reads this section to decide which
 `RP-*` requirements to test, so keep one bullet per requirement group and put the
 identifiers at the start of the bullet, before the first `—`. Accepted formats: a
 single ID (`RP-01`), comma-separated lists (`RP-01`, `RP-03`), lists with "e" (and)
@@ -401,7 +401,7 @@ For fixes, include in the body the proven cause and the solution applied.
 
 ## Publishing and return
 
-`push` the prepared branch and create or update the PR with `gh`. The Crew PR review
+`push` the prepared branch and create or update the PR with `gh`. The Hermes PR review
 workflow starts automatically after the applicable checks pass for the
 current head SHA.
 

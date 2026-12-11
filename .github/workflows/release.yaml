@@ -75,7 +75,7 @@ jobs:
           echo "merge-tree=$merge_tree" >> "$GITHUB_OUTPUT"
           echo "Validated release $version for PR #$PR_NUMBER."
 
-      - name: Verify Crew release E2E workflow
+      - name: Verify Hermes release E2E workflow
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -94,26 +94,26 @@ jobs:
               --argjson pr_number "$PR_NUMBER" \
               '[
                 .workflow_runs[] |
-                select(.name == "Crew release E2E testing") |
+                select(.name == "Hermes release E2E testing") |
                 select(any(.pull_requests[]?; .number == $pr_number))
               ] | sort_by([.created_at, .run_attempt]) | last // empty' \
               <<< "$runs"
           )"
 
           if [ -z "$e2e_run" ]; then
-            echo "No Crew release E2E workflow run was found for PR #$PR_NUMBER at $HEAD_SHA."
+            echo "No Hermes release E2E workflow run was found for PR #$PR_NUMBER at $HEAD_SHA."
             exit 1
           fi
 
           status="$(jq --raw-output '.status' <<< "$e2e_run")"
           conclusion="$(jq --raw-output '.conclusion // empty' <<< "$e2e_run")"
           if [ "$status" != 'completed' ] || [ "$conclusion" != 'success' ]; then
-            echo "Crew release E2E is not successful: status=$status conclusion=$conclusion"
+            echo "Hermes release E2E is not successful: status=$status conclusion=$conclusion"
             jq '{html_url, status, conclusion, run_attempt}' <<< "$e2e_run"
             exit 1
           fi
 
-          echo "Crew release E2E passed: $(jq --raw-output '.html_url' <<< "$e2e_run")"
+          echo "Hermes release E2E passed: $(jq --raw-output '.html_url' <<< "$e2e_run")"
 
       - name: Create or validate annotated tag
         id: tag
