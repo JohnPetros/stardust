@@ -95,23 +95,6 @@ const WORKSPACES = {
     hasComplexity: true,
     hasRootArchitecture: true,
   },
-  'apps/crew': {
-    name: '@stardust/crew',
-    paths: [
-      'src/',
-      'drizzle.config.ts',
-      'vitest.config.mts',
-      'vitest.evals.config.mts',
-      '.dependency-cruiser.mjs',
-      'package.json',
-      'tsconfig.json',
-    ],
-    runner: 'vitest',
-    // These tests start their own disposable containers.
-    containerTests: /^src\/(?:mastra\/agents\/[^/]+\/)?controllers\/tests\//,
-    // Evals call paid services.
-    evals: /^src\/mastra\/agents\/[^/]+\/tests\//,
-  },
 }
 const CODE_FILE = /\.[cm]?[jt]sx?$/
 const LINTABLE_FILE = /\.(?:[cm]?[jt]sx?|jsonc?|css)$/
@@ -195,14 +178,11 @@ function planTypes(workspaces) {
     )
 }
 
-// The root script is what the CI runs, and it already includes Crew.
+// The root script is what the CI runs.
 function planArchitecture(changed) {
-  if (changed.some(({ directory }) => WORKSPACES[directory].hasRootArchitecture)) {
-    return [step('Architecture', ['pnpm', 'run', 'check:architecture'])]
-  }
-  if (!changed.some(({ directory }) => directory === 'apps/crew')) return []
-  const command = ['pnpm', '--filter', '@stardust/crew', 'run', 'check:architecture']
-  return [step('Architecture: apps/crew', command)]
+  if (!changed.some(({ directory }) => WORKSPACES[directory].hasRootArchitecture))
+    return []
+  return [step('Architecture', ['pnpm', 'run', 'check:architecture'])]
 }
 
 function planStaticChecks(changes, workspaces, base) {
@@ -516,9 +496,6 @@ function planNotes(changes, workspaces, steps) {
     notes.push(
       'Frontend changed: pass the affected Playwright files with --tests and do the manual browser check of AGENTS.md.',
     )
-  }
-  if (paths.some((path) => /^apps\/crew\/src\/mastra\/agents\//.test(path))) {
-    notes.push('Crew agents changed: evals call paid services, so run them yourself.')
   }
   return notes
 }

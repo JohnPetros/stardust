@@ -401,46 +401,53 @@ for (const testPath of [
   })
 }
 
-const CREW_AGENT_ROOT = 'apps/crew/src/mastra/agents/e2e-tester'
-const ALLOWED_CREW_TEST_PATHS = [
+// Crew was removed: its former test directories are ordinary paths again.
+const FORMER_CREW_AGENT_ROOT = 'apps/crew/src/mastra/agents/e2e-tester'
+const FORMER_CREW_TEST_PATHS = [
   'apps/crew/src/middlewares/tests/error-middleware.test.ts',
   'apps/crew/src/mastra/workflows/tests/e2e-test-workflow.test.ts',
-  `${CREW_AGENT_ROOT}/controllers/tests/e2e-tester-create-run-controller.test.ts`,
-  `${CREW_AGENT_ROOT}/browser/tests/browser-session.test.ts`,
-  `${CREW_AGENT_ROOT}/evals/fakers/tests/e2e-test-faker.test.ts`,
-  `${CREW_AGENT_ROOT}/evals/helpers/tests/e2e-eval-helper.test.ts`,
-  `${CREW_AGENT_ROOT}/tests/e2e-tester.test.ts`,
+  `${FORMER_CREW_AGENT_ROOT}/controllers/tests/e2e-tester-create-run-controller.test.ts`,
+  `${FORMER_CREW_AGENT_ROOT}/browser/tests/browser-session.test.ts`,
+  `${FORMER_CREW_AGENT_ROOT}/evals/fakers/tests/e2e-test-faker.test.ts`,
+  `${FORMER_CREW_AGENT_ROOT}/evals/helpers/tests/e2e-eval-helper.test.ts`,
+  `${FORMER_CREW_AGENT_ROOT}/tests/e2e-tester.test.ts`,
 ]
 
-test('accepts the Crew test directories required by the Crew rules', async () => {
+test('rejects every test directory that only the removed Crew app allowed', async () => {
   const repositoryRoot = await createRepositoryFixture()
   try {
-    for (const testPath of ALLOWED_CREW_TEST_PATHS) {
+    for (const testPath of FORMER_CREW_TEST_PATHS) {
       await mkdir(path.dirname(path.join(repositoryRoot, testPath)), { recursive: true })
       await writeFile(
         path.join(repositoryRoot, testPath),
         "test('contract', () => expect(true).toBe(true))\n",
       )
     }
-    const { stdout } = await execFileAsync(process.execPath, [SCRIPT_PATH, '--json'], {
-      cwd: repositoryRoot,
-    })
-    const result = JSON.parse(stdout)
-    assert.equal(result.status, 'passed')
-    assert.deepEqual(result.errors, [])
-    assert.deepEqual(result.forbiddenTestPaths, [])
+    await assert.rejects(
+      execFileAsync(process.execPath, [SCRIPT_PATH, '--json'], { cwd: repositoryRoot }),
+      (error) => {
+        const result = JSON.parse(error.stdout)
+        assert.equal(result.status, 'failed')
+        assert.deepEqual(
+          [...result.forbiddenTestPaths].sort(),
+          [...FORMER_CREW_TEST_PATHS].sort(),
+        )
+        assert.equal(
+          result.errors.filter((message) =>
+            /outside allowed test locations/.test(message),
+          ).length,
+          FORMER_CREW_TEST_PATHS.length,
+        )
+        return true
+      },
+    )
   } finally {
     await rm(repositoryRoot, { force: true, recursive: true })
   }
 })
 
-for (const testPath of [
-  `${CREW_AGENT_ROOT}/schemas/tests/e2e-test-input-schema.test.ts`,
-  `${CREW_AGENT_ROOT}/constants/tests/limits.test.ts`,
-  'apps/crew/src/database/tests/schema.test.ts',
-  'apps/crew/src/mastra/tests/index.test.ts',
-]) {
-  test(`rejects Crew tests outside the allowed directories: ${testPath}`, async () => {
+for (const testPath of FORMER_CREW_TEST_PATHS) {
+  test(`rejects a test in a former Crew directory: ${testPath}`, async () => {
     const repositoryRoot = await createRepositoryFixture()
     try {
       await mkdir(path.dirname(path.join(repositoryRoot, testPath)), { recursive: true })

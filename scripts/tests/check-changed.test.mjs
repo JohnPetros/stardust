@@ -236,24 +236,22 @@ test('builds the LSP package before the app tests when its output is missing', (
   assert.ok(!labels(built).includes('Build: packages/lsp'))
 })
 
-test('runs the Crew and LSP tests with their own runners', () => {
-  const crew = plan(
-    [
-      'apps/crew/src/utils/number-diff-lines.ts',
-      'apps/crew/src/controllers/tests/app.test.ts',
-    ],
-    related('src/utils/tests/number-diff-lines.test.ts'),
+test('plans nothing for paths of the removed Crew app', () => {
+  const removed = plan([
+    'apps/crew/src/utils/number-diff-lines.ts',
+    'apps/crew/src/controllers/tests/app.test.ts',
+  ])
+  // Only the integrity check runs, and it rejects the test outside allowed locations.
+  assert.deepEqual(labels(removed), ['Test integrity'])
+  assert.deepEqual(removed.notes, [])
+  assert.deepEqual(labels(plan(['apps/crew/src/utils/number-diff-lines.ts'])), [])
+  assert.throws(
+    () => plan([], { tests: ['apps/crew/src/mastra/agents/a/tests/a.test.ts'] }),
+    /Not a test file/,
   )
-  assert.match(
-    command(crew, 'Tests: apps/crew'),
-    /vitest run --project unit src\/utils\/tests\/number-diff-lines\.test\.ts$/,
-  )
-  assert.match(
-    command(crew, 'Integration tests: apps/crew'),
-    /--project integration src\/controllers\/tests\/app\.test\.ts$/,
-  )
-  assert.ok(labels(crew).includes('Architecture: apps/crew'))
+})
 
+test('runs the LSP tests with node:test', () => {
   const lsp = plan(['packages/lsp/src/DeleguaLsp.ts'], {
     exists: (path) => path === 'packages/lsp/src/tests/DeleguaLsp.test.ts',
     listRelated: () => assert.fail('node:test has no dependency graph'),
@@ -360,10 +358,6 @@ test('reads its options and rejects anything else', () => {
   assert.throws(() => parseArguments(['--tests']), /Usage/)
   assert.throws(() => parseArguments(['--all']), /Usage/)
   assert.throws(() => plan([], { tests: [CONTROLLER] }), /Not a test file/)
-  assert.throws(
-    () => plan([], { tests: ['apps/crew/src/mastra/agents/a/tests/a.test.ts'] }),
-    /Not a test file/,
-  )
 })
 
 test('reads the related tests that Jest and Vitest print', () => {
