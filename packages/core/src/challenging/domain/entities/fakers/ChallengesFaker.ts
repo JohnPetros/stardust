@@ -13,7 +13,7 @@ export class ChallengesFaker {
   static fakeDto(baseDto?: Partial<ChallengeDto>): ChallengeDto {
     return {
       id: faker.string.uuid(),
-      title: faker.person.firstName(),
+      title: faker.lorem.words(2),
       difficultyLevel: faker.helpers.arrayElement(['easy', 'medium', 'hard']),
       slug: faker.lorem.slug(),
       initialCode: '',

@@ -7,7 +7,7 @@ export class RocketsFaker {
   static fake(baseDto?: Partial<RocketDto>): Rocket {
     return Rocket.create({
       id: faker.string.uuid(),
-      name: faker.person.firstName(),
+      name: faker.lorem.words(2),
       image: `${faker.image.avatar()}.jpg`,
       price: faker.number.int({ max: 100 }),
       isAcquiredByDefault: false,
