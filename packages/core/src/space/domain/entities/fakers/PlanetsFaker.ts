@@ -12,7 +12,7 @@ export class PlanetsFaker {
   static fakeDto(baseDto?: Partial<PlanetDto>): PlanetDto {
     return {
       id: faker.string.uuid(),
-      name: faker.person.firstName(),
+      name: faker.lorem.words(2),
       galaxyId: faker.string.uuid(),
       position: faker.number.int({ min: 1, max: 20 }),
       image: `${faker.image.avatar()}.jpg`,
