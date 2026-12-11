@@ -504,9 +504,7 @@ hooks, views/widgets, Web routes (`app/page|layout|route`) e Server routes
 tipos/código gerado, fixtures, mocks e infraestrutura de testes são excluídos e
 listados no resultado JSON. Testes devem ficar em `scripts/tests/**` ou em
 `tests/` co-localizado com o alvo permitido (domínio, use-case, controller,
-job, hook, widget/view, rota Web/Server, RPC action ou AI tool) ou nos diretórios
-`tests/` do Crew exigidos por `crew-app-rules.md` (middlewares, controllers, utils e
-workflows da raiz; controllers, browser, evals e `tests/` dos agentes); os demais
+job, hook, widget/view, rota Web/Server, RPC action ou AI tool); os demais
 falham com `forbiddenTestPaths`. `@stardust/lsp`, `@stardust/validation`,
 `@stardust/email` está fora desse quality ratchet.
 

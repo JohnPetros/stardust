@@ -245,7 +245,7 @@ For an explicitly authorized publication:
 3. Invoke `open-pr` to publish or update a single delivery PR, reusing the prepared
    commits and the valid verification evidence, and track the CI of the newly
    created HEAD. Do not post PR comments that request an automated review, such
-   as a Codex review: the Crew PR review workflow runs automatically.
+   as a Codex review: the Hermes PR review workflow runs automatically.
 4. Verify base, head SHA, title/body traceability and the publication state;
    record the branch, commit hashes and the PR URL.
 

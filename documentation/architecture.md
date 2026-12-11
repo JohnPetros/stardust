@@ -9,7 +9,6 @@ O StarDust usa uma arquitetura **Hexagonal (Ports and Adapters)** onde o pacote 
 - **Web (`apps/web/`)**: Frontend principal em Next.js 15 com React Server Components. UI organizada por domínio seguindo o padrão Widget (View + Hook + Index).
 - **Server (`apps/server/`)**: API REST em Hono/Node.js. Processa requisições HTTP, expõe um endpoint MCP autenticado em `/mcp` e executa jobs assíncronos via Inngest.
 - **Backoffice (`apps/backoffice/`)**: Aplicação administrativa interna em React Router v7.
-- **Crew (`apps/crew/`)**: Ferramenta independente de engenharia em Mastra, que hospeda dois agentes via API Anthropic direta: `pr-reviewer` (cinco revisores de PR em paralelo) e `e2e-tester` (E2E de release no staging com Playwright MCP e Chromium dentro da imagem). Usa PostgreSQL próprio (`CREW_DATABASE_URL`), schemas `crew`/`mastra`, acesso GitHub read-only via Composio e API autenticada de runs, com uma API key por agente. Não importa apps de produto. Convenções próprias do port estão em `documentation/rules/crew-app-rules.md`.
 - **Core (`packages/core/`)**: Regras de negócio puras com DDD tático. Sem dependência de frameworks. Contém Entities, Structures, Aggregates, Use Cases e Interfaces.
 - **Validation (`packages/validation/`)**: Schemas de validação com Zod, compartilhados entre as apps.
 - **Email (`packages/email/`)**: Templates de e-mail construidos com React Email para envio de e-mails.
@@ -19,11 +18,9 @@ O StarDust usa uma arquitetura **Hexagonal (Ports and Adapters)** onde o pacote 
 
 ## Fluxo de Dados (resumo)
 
-**Revisão de PR**: GitHub Actions `Crew PR review` → CI aplicável ao diff → API autenticada `/pr-reviewer/v1/runs` do Crew → revisão `COMMENT` com resumo e apontamentos inline no GitHub. O caller usa somente código e políticas do base confiável e nunca executa código do PR. O diff é tratado como dado; resultados de outro SHA ou fora das linhas adicionadas são rejeitados. Revisões parciais ou bloqueadas são identificadas e falham o check.
+**Revisão de PR**: GitHub Actions `Hermes PR review` → CI aplicável ao diff → API autenticada `/p/pr-reviewer/v1/runs` do Hermes (serviço externo no Coolify, sem código no repositório) → validação do JSON devolvido → revisão `COMMENT` com resumo e apontamentos inline no GitHub. O caller usa somente código e políticas do base confiável e nunca executa código do PR. O agente `pr-reviewer` não tem ferramentas e recebe o diff como dado; resultados de outro SHA ou fora das linhas adicionadas são rejeitados. Revisões parciais ou bloqueadas são identificadas e falham o check.
 
-**E2E de release**: GitHub Actions `Crew release E2E testing` (PR `release/vX.Y.Z` → `production`) → prova de que o head pertence ao `main` → manifesto com os `RP-*` afetados por milestone → API autenticada `/e2e-tester/v1/runs` do Crew (um run por milestone, com o `AGENTS.md` do base e o PRD do head) → o agente planeja e executa os casos na Web App de staging por navegador (Playwright MCP, login determinístico da conta Explorer, navegação restrita à origem do staging) → veredito por caso e por requisito → screenshots e traces sanitizados gravados em `crew.agent_run_artifacts` (7 dias) e baixados pelo Actions (14 dias) → comentário consolidado no PR e gate em `release.yaml`. Fronteira de saída: o Crew acessa a Web App de staging por HTTP/navegador, sem importar código dela. Os scripts do caller rodam do head da release somente depois da prova de ancestralidade (exceção registrada em `crew-app-rules.md`).
-
-**Deploy do Crew**: push relevante em `main` ou execução manual nessa branch → workflow `Crew app CD` → webhook autenticado do Coolify → acompanhamento da implantação e verificação do SHA → `GET /health` com HTTP 200 e `status: ok`. Os deploys são serializados e não cancelam uma implantação em andamento. O container usa `Dockerfile.crew`, porta 4111 e PostgreSQL próprio; as migrations do Crew são aplicadas no startup, sem executar migrations dos apps de produto. Secrets de runtime e banco são configurados no Coolify, sem serem fornecidos ao build ou ao job de CD.
+**E2E de release**: GitHub Actions `Hermes release E2E testing` (PR `release/vX.Y.Z` → `production`) → prova de que o head pertence ao `main` → manifesto com os `RP-*` afetados por milestone → API autenticada `/p/e2e-tester/v1/runs` do Hermes (um run por milestone, com o `AGENTS.md` do base e o PRD do head) → o agente planeja e executa os casos na Web App de staging com o navegador Chromium do Hermes, entrando com a conta Explorer pelo cofre de credenciais ligado à origem do staging → veredito por caso e por requisito, com evidências em texto → validação do JSON pelo caller → resultados guardados pelo Actions (14 dias) → comentário consolidado no PR e gate em `release.yaml`. Fronteira de saída: o Hermes acessa a Web App de staging por navegador, sem importar código dela. Os scripts do caller rodam do head da release somente depois da prova de ancestralidade.
 
 **RPC**: Route/Controller → Action.execute(call) → Use Case → call.redirect() ou call.json()
 
@@ -92,7 +89,7 @@ O StarDust usa uma arquitetura **Hexagonal (Ports and Adapters)** onde o pacote 
 | **Validação** | Zod | Schemas compartilhados entre apps |
 | **Monorepo** | TurboRepo, pnpm | Orquestração e gerenciamento de dependências |
 | **Linter/Formatter** | Biome | Qualidade e padronização de código |
-| **Testes** | Jest, Vitest (Crew), Playwright | Testes unitários, de composição e fluxos reais de navegador |
+| **Testes** | Jest, Playwright | Testes unitários, de composição e fluxos reais de navegador |
 | **Testes de mutação** | Stryker (runner do Jest) | Score de detecção de defeitos nos casos de uso do Core |
 
 ## Estrutura de Diretórios Geral
@@ -102,8 +99,7 @@ stardust/
 ├── apps/
 │   ├── web/
 │   ├── server/
-│   ├── backoffice/
-│   └── crew/
+│   └── backoffice/
 └── packages/
     ├── core/
     ├── validation/

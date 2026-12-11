@@ -22,7 +22,7 @@ version reaches `production` only through a release Pull Request from
 
 | Branch       | Responsibility                            | Deployment                                             |
 | ------------ | ----------------------------------------- | ------------------------------------------------------ |
-| `main`       | Integration of approved changes           | Web and Server staging; Server, Backoffice and Crew CD |
+| `main`       | Integration of approved changes           | Web and Server staging; Server and Backoffice CD       |
 | `production` | Published production state of the Web App | Web production, through the published GitHub Release   |
 
 Rules:
@@ -191,8 +191,7 @@ Pull Requests targeting `main` run the CI of every area their paths touch:
 | `server-app-ci.yaml`       | Architecture, code, complexity, types, unit and integration tests, and build for `apps/server` |
 | `web-app-ci.yaml`          | Architecture, code, complexity, types, unit and integration tests, and build for `apps/web`    |
 | `backoffice-app-ci.yaml`   | Architecture, code, complexity, types, unit tests and build for `apps/backoffice`              |
-| `crew-app-ci.yaml`         | Checks for `apps/crew`                                                                         |
-| `crew-pr-review.yaml`      | Sends the PR to the Crew reviewers and posts the findings as a PR review                       |
+| `hermes-pr-review.yaml`    | Sends the PR to the Hermes `pr-reviewer` agent and posts the findings as a PR review           |
 | `dependabot-lockfile.yaml` | Regenerates the lockfile on dependency changes                                                 |
 | `dependabot-pr-title.yaml` | Translates Dependabot PR titles                                                                |
 
@@ -232,7 +231,6 @@ exercised in the browser.
 | `apps/web`        | `web-app-production-cd.yaml`, when a GitHub Release is published                                                                           |
 | `apps/server`     | `server-app-production-cd.yml`, on push to `main` that touches the Server or its packages; applies migrations before requesting the deploy |
 | `apps/backoffice` | `backoffice-app-production-cd.yaml`, on push to `main` that touches it or its packages                                                     |
-| `apps/crew`       | `crew-app-production-cd.yaml`, on push to `main` that touches it, or manually                                                              |
 
 The production jobs use the `production` GitHub Environment. The repository
 variable `PRODUCTION_RELEASES_PAUSED` must be `false` for the normal Web and
@@ -280,14 +278,14 @@ validation.
 
 ### Release E2E
 
-`crew-e2e-testing.yaml` (workflow `Crew release E2E testing`) runs on release PRs.
-It first proves that the release head belongs to `main`, verifies that the staging
-Web App and Crew are available (it does not deploy), runs the Crew `e2e-tester`
-agent on staging for the affected `RP-*` requirements of each PRD listed in the PR
-(read from `## Requisitos afetados` of the source PRs) and publishes the
-per-requirement results on the PR, with the evidence as Actions artifacts. Release
+`release-e2e-testing.yaml` (workflow `Hermes release E2E testing`) runs on release
+PRs. It first proves that the release head belongs to `main`, verifies that the
+staging Web App and Hermes are available (it does not deploy), runs the Hermes
+`e2e-tester` agent on staging for the affected `RP-*` requirements of each PRD listed
+in the PR (read from `## Requisitos afetados` of the source PRs) and publishes the
+per-requirement results on the PR, with the results as Actions artifacts. Release
 branches must keep the exact SHA that was validated. `release.yaml` requires a
-successful `Crew release E2E testing` run for the same PR and head SHA.
+successful `Hermes release E2E testing` run for the same PR and head SHA.
 
 ### Merge
 

@@ -131,9 +131,9 @@ pnpm run check:changed
 | Lint                           | Arquivos alterados dentro dos caminhos do `check:code` de cada workspace.                                                 |
 | Complexidade                   | Gate sobre a mudança, quando há código alterado em um workspace com o gate.                                               |
 | Tipos                          | Workspaces alterados e, quando muda algo além de testes, os consumidores.                                                 |
-| Arquitetura                    | `check:architecture` da raiz para Core, Server, Web e Backoffice; o do Crew quando só ele muda.                           |
+| Arquitetura                    | `check:architecture` da raiz para Core, Server, Web e Backoffice.                                                         |
 | Integridade e scripts          | `check:test-integrity` quando um teste muda, e o teste de mesmo nome de cada script alterado.                             |
-| Testes                         | Testes alterados, os de mesmo nome e os que importam os arquivos alterados (Jest e Vitest). No LSP, só os dois primeiros. |
+| Testes                         | Testes alterados, os de mesmo nome e os que importam os arquivos alterados (Jest). No LSP, só os dois primeiros.          |
 | Cobertura das linhas alteradas | Core, Server e Web, medida sobre os testes selecionados.                                                                  |
 | Playwright                     | Apenas os cenários alterados ou informados.                                                                               |
 | Mutação                        | Casos de uso do Core alterados, e todos os do módulo quando um teste deles muda.                                          |
@@ -157,9 +157,7 @@ Limites da seleção:
   `--integration` e Docker ativo, depois de `db:test`, em série e junto dos
   unitários. A cobertura local do Server conta apenas os testes selecionados,
   enquanto o CI soma toda a integração;
-- os testes de integração alterados do Crew usam containers descartáveis e rodam
-  quando o Docker está ativo;
-- evals do Crew e testes de scripts que exigem banco não rodam;
+- testes de scripts que exigem banco não rodam;
 - quando o pacote LSP muda ou não tem build, ele é compilado antes dos testes dos
   apps.
 
@@ -404,10 +402,7 @@ ficam fora desse pareamento; o resultado JSON lista esses caminhos em
 ou no diretório `tests/` da própria camada: objetos de domínio
 (`domain/entities|structures|aggregates`), use-cases, controllers REST,
 jobs, hooks, widgets/views, páginas/rotas Web, rotas Server, RPC actions e AI
-tools. No Crew, os locais permitidos são `src/{middlewares,controllers,utils,mastra/workflows}/tests/`
-e, por agente, `controllers|browser|evals/fakers|evals/helpers|tests` (por exemplo
-`src/mastra/agents/<agente>/browser/tests/`); testes em outros diretórios do Crew, como
-`schemas/tests/`, são rejeitados. Testes colocalizados de views e hooks de `contexts`
+tools. Testes colocalizados de views e hooks de `contexts`
 (`ui/**/contexts/**/tests`) também são locais permitidos; testes dedicados de
 constantes, providers, fixtures e clients (objetos `*Client`) continuam rejeitados. Um teste fora desses
 locais aparece em `forbiddenTestPaths` e falha o CI.
@@ -664,10 +659,9 @@ disponível); as demais estrelas e planetas ficam bloqueados. O progresso é der
 catálogo (`buildStagingExplorerProgress` em `seeders/seed-data.ts`) e o
 `--environment staging --check` informa as contagens, sem alterar o banco. Como o CD de
 staging recarrega o seed, o progresso volta a esse estado a cada deploy. O agente
-`e2e-tester` do Crew recebe esse progresso, e o escopo do encerramento da trilha (só na
-primeira galáxia), descritos em
-`apps/crew/src/mastra/agents/e2e-tester/instructions.md`; ao mudar o seed, atualize esse
-texto. Não rode localmente contra staging: o comando existe para o workflow
+`e2e-tester` do Hermes recebe esse progresso, e o escopo do encerramento da trilha (só na
+primeira galáxia), descritos em `documentation/hermes/e2e-tester-soul.md`; ao mudar o
+seed, atualize esse texto e o `SOUL.md` do agente no VPS. Não rode localmente contra staging: o comando existe para o workflow
 `Server app staging CD`.
 
 `node scripts/seed-staging-assets.mjs` envia ao R2 de staging as dez imagens
@@ -919,11 +913,11 @@ primeiro. O job `Tests` baixa os oito relatórios, consolida com
 fica na action `.github/actions/prepare-server-stack`.
 O CI do Server executa Node 24 para a coleta V8; a execução em Node 22 revelou
 um abort nativo no inspector durante a instrumentação de cobertura. O caller de
-revisão do Crew aguarda até 45 minutos pelos checks aplicáveis antes de iniciar
+revisão do Hermes aguarda até 45 minutos pelos checks aplicáveis antes de iniciar
 a revisão.
 
 `check:dead-code` não faz parte dos sensores oficiais. Playwright MCP pode
-inspecionar fluxos reais e o agente `e2e-tester` do Crew executa as validações E2E de
+inspecionar fluxos reais e o agente `e2e-tester` do Hermes executa as validações E2E de
 release, mas nenhum dos dois substitui `test:integration` automatizado quando ele for
 aplicável. Os workflows E2E do GitHub Actions estão descritos em
 `documentation/infrastructure.md`.
@@ -944,28 +938,20 @@ Scripts Supabase CLI de diff/push/pull/repair e geração de Database.ts são re
 
 A lista de scripts passa a descrever o runtime vigente apenas após a implementação verificada; atualizar também a seção de migrations da infraestrutura nessa entrega.
 
-## Crew
+## Agentes do Hermes
 
-`apps/crew` é um workspace pnpm independente para revisão de PR com Mastra e
-Anthropic direta. `pnpm run crew` carrega o `.env.local` raiz e inicia Crew;
-`pnpm run dev` exclui esse workspace. Configure as variáveis listadas em
-`apps/crew/.env.example`, incluindo `CREW_DATABASE_URL`, `CREW_PORT` e `CREW_HOST`,
-para manter banco/porta/host separados dos apps de produto. Inicie o banco com
-`docker compose --env-file .env.local --profile crew up -d --wait crew-db`.
+A revisão de PRs e o E2E de release são feitos por dois agentes do Hermes Agent, que
+roda no VPS como serviço do Coolify, sem código no repositório (veja
+`documentation/infrastructure.md`). As instruções de cada agente ficam versionadas em
+`documentation/hermes/<agente>-soul.md` e são copiadas para
+`/opt/data/profiles/<agente>/SOUL.md` no container; ao mudar uma, atualize a outra.
 
-Use `pnpm --filter @stardust/crew run <script>` para `check:code`, `check:types`,
-`check:architecture`, `test:unit`, `test:integration`, `test:browser` e `eval`; use
-`pnpm run build:crew` para compilar. Os testes unitários usam modelos simulados;
-integrações precisam de Docker; `test:browser` usa um Chromium real contra servidores
-locais; evals fazem chamadas pagas à Anthropic e ao Composio. Node 24.11+ é recomendado para o toolchain de build. O CI próprio
-valida o workspace e a imagem sem segredos de inferência.
-
-`Crew PR review` usa
-`pull_request_target`, executa `scripts/run-crew-pr-review.mjs` do base confiável
+`Hermes PR review` usa
+`pull_request_target`, executa `scripts/run-hermes-pr-review.mjs` do base confiável
 sem instalar dependências nem executar código do PR, aguarda somente os CIs
-aplicáveis (incluindo Crew quando disparado) e publica resumo e comentários
+aplicáveis e publica resumo e comentários
 inline via token do Actions. O formato fica em
-`scripts/format-crew-pr-review.mjs`: o resumo traz veredito, contagem por
+`scripts/format-hermes-pr-review.mjs`: o resumo traz veredito, contagem por
 severidade e uma tabela de apontamentos com link para cada comentário inline. Os
 links dos comentários novos são gravados em uma atualização da revisão logo após
 a publicação; se ela falhar, o resumo permanece sem esses links e o check
@@ -984,42 +970,20 @@ o check. O log registra o ID da run criada no Hermes, e uma run com falha ou sta
 inesperado informa só o status e o código do erro (identificadores em minúsculas com `_`),
 nunca a mensagem. Uma falha inesperada registra só um resumo seguro (classe do erro, código, comando,
 status de saída e HTTP, endpoint do repositório), nunca mensagens, saídas de subprocesso nem
-segredos. Como o script roda do `main`, uma correção nele só vale para os PRs seguintes. Testes determinísticos: `node --test scripts/tests/run-crew-pr-review.test.mjs scripts/tests/format-crew-pr-review.test.mjs`.
+segredos. Como o script roda do `main`, uma correção nele só vale para os PRs seguintes. Testes determinísticos: `node --test scripts/tests/run-hermes-pr-review.test.mjs scripts/tests/format-hermes-pr-review.test.mjs`.
 
-O agente `e2e-tester` do Crew executa o E2E de release no staging. Localmente, o
-Chromium fixado pelo `playwright-core` é instalado com
-`pnpm --filter @stardust/crew exec playwright-core install chromium`; o
-`@playwright/mcp/cli.js` é resolvido pelo diretório do `package.json` do pacote
-(o `exports` do pacote não expõe esse subpath). Além das variáveis do revisor, o
-`.env.local` raiz precisa de `E2E_TESTER_API_KEY` (obrigatória no boot) e
-`USER_EXPLORER_PASSWORD` (opcional no boot; mesmo nome e valor do secret do GitHub
-lido pelo CD de staging do Server; sem ela os runs falham com
-`explorer_credentials_missing`). A eval ao vivo roda os quatro casos contra o
-staging com chamadas pagas à Anthropic, nunca no CI:
-`pnpm --filter @stardust/crew run eval -- src/mastra/agents/e2e-tester/tests/e2e-tester.test.ts`.
-O workflow `Crew release E2E testing` usa os secrets `CREW_API_URL` e
-`E2E_TESTER_API_KEY`; os scripts do caller têm testes determinísticos com GitHub e
-Crew falsos: `node --test scripts/tests/prepare-crew-e2e-manifest.test.mjs
-scripts/tests/run-crew-e2e-tester.test.mjs scripts/tests/publish-crew-e2e-conclusion.test.mjs`.
-No navegador do executor, documentos de nível superior só vêm da origem do staging: o
-wrapper das ferramentas recusa outra `url` (`browser_navigate` e `browser_tabs`) e a
-guarda de origem (`browser/origin-guard.ts`, carregada por `--init-page`) bloqueia
-cliques, scripts, formulários, abas novas e redirecionamentos. Sub-recursos, iframes,
-`fetch` e WebSocket não são restritos. O login determinístico usa outro navegador, fora
-da guarda, e confere a origem antes de preencher cada campo. A guarda desativa o cache
-HTTP desse navegador. Execute `pnpm --filter @stardust/crew run test:browser` (Chromium
-instalado, sem credenciais nem rede externa; fora da CI) antes de adotar qualquer troca
-de versão de `@playwright/mcp` ou `playwright-core` e depois de mudar a guarda ou a
-sessão de navegador. O fluxo está descrito em `documentation/infrastructure.md`.
-
-`Crew app CD` usa `.github/workflows/crew-app-production-cd.yaml` e
-`scripts/deploy-crew.mjs` para deploys no Coolify após pushes relevantes em
-`main` ou execução manual nessa branch. Configure `COOLIFY_WEBHOOK_CREW_PROD`,
-`COOLIFY_API_TOKEN` e `CREW_API_URL` no GitHub; as credenciais de runtime ficam
-no Coolify. O job verifica o SHA da implantação e exige `/health` com HTTP 200 e
-`status: ok`, sem tratar o aceite do webhook como conclusão do deploy. Os
-deploys são serializados e respeitam o ambiente `production`. O CI de Crew
-também valida o script de CD: `node --test scripts/tests/deploy-crew.test.mjs`.
+O agente `e2e-tester` do Hermes executa o E2E de release no staging com o navegador
+Chromium do Hermes. O workflow `Hermes release E2E testing` envia o contexto de cada
+milestone em `POST /p/e2e-tester/v1/runs`, consulta a run até um estado terminal e valida
+o JSON devolvido contra o manifesto antes de publicar. Configure os secrets
+`HERMES_API_URL` e `HERMES_E2E_TESTER_API_KEY` (a chave própria do agente `e2e-tester`).
+No Hermes, o agente usa só os toolsets `browser` e `terminal`, guarda o login da conta
+Explorer no cofre de credenciais ligado à origem do staging e tem o domínio de produção
+na `security.website_blocklist`; os riscos aceitos estão em
+`documentation/infrastructure.md`. Os scripts do caller têm testes determinísticos com
+GitHub e Hermes falsos: `node --test scripts/tests/prepare-release-e2e-manifest.test.mjs
+scripts/tests/run-hermes-e2e-tester.test.mjs scripts/tests/publish-release-e2e-conclusion.test.mjs`.
+O fluxo está descrito em `documentation/infrastructure.md`.
 
 O exportador `scripts/export-backoffice-app-e2e-env.mjs` usa
 `BACKOFFICE_APP_E2E_EMAIL` e `BACKOFFICE_APP_E2E_PASSWORD`. Durante a migração,
