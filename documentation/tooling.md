@@ -559,7 +559,8 @@ novos, alterados e removidos; com `--apply`, o destino vira espelho da origem. C
 renders e artefatos do HyperFrames nunca são sincronizados, e o pull não traz
 `assets/shared/`, cuja origem é `shared/`.
 
-Requer Node.js `>=22.19.0`; o `.node-version` da raiz fixa o Node 24, o mesmo do CI.
+Requer Node.js `>=22.19.0`. O `.node-version` da raiz fixa o Node 26 só para o ambiente
+local; o CI usa Node 24 e as imagens de Server, Web e Backoffice usam Node 22.
 A renderização local também requer FFmpeg, FFprobe e
 Chrome; `doctor` verifica todos. Não exige Server, Supabase, credenciais ou variáveis de
 ambiente.
