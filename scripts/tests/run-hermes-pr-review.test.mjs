@@ -270,7 +270,7 @@ test('uses current CI path filters, including shared packages, workflow changes 
   ])
   assert.equal(selectApplicableWorkflows(readWorkflow, ['packages/core/a.ts']).length, 4)
   assert.equal(
-    selectApplicableWorkflows(readWorkflow, ['.github/workflows/hermes-pr-review.yaml'])
+    selectApplicableWorkflows(readWorkflow, ['.github/workflows/pr-review.yaml'])
       .length,
     4,
   )
