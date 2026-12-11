@@ -189,7 +189,7 @@ afetados depois da troca.
 | `web-app-ci.yaml`                 | PR → `main` (paths web)      | Codecheck, typecheck, testes, build                                                          |
 | `web-app-cd-coolify.yaml`         | Release published            | Aciona webhook Coolify → notifica Discord                                                    |
 | `web-app-staging-cd-coolify.yaml` | Push → `main` (paths web)    | Aciona webhook Coolify → notifica Discord                                                    |
-| `hermes-pr-review.yaml`           | PR → `main` (`pull_request_target`) | Aguarda os CIs aplicáveis, chama o agente `pr-reviewer` do Hermes e publica resumo e apontamentos inline; executa somente código do base confiável |
+| `pr-review.yaml`                  | PR → `main` (`pull_request_target`) | Aguarda os CIs aplicáveis, chama o agente `pr-reviewer` do Hermes e publica resumo e apontamentos inline; executa somente código do base confiável |
 | `release-e2e-testing.yaml`        | PR de `release/vX.Y.Z` → `production` | Verifica staging e Hermes e testa os `RP-*` afetados de cada milestone com o agente `e2e-tester` do Hermes |
 | `release.yaml`             | Merge do PR de release       | Confirma o `Hermes release E2E testing`, cria a tag e publica a GitHub Release               |
 
