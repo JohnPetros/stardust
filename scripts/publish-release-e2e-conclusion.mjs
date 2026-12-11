@@ -3,8 +3,10 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { clearsReleaseGate, validateResult } from './run-crew-e2e-tester.mjs'
+import { clearsReleaseGate, validateResult } from './run-hermes-e2e-tester.mjs'
 
+// The `crew-` marker is kept so the conclusion of a release PR opened before the move to
+// Hermes is updated in place instead of duplicated.
 export const CONCLUSION_MARKER = '<!-- crew-release-e2e-conclusion -->'
 const BOT_LOGIN = 'github-actions[bot]'
 const STAGING_URL = 'https://web-staging.stardust-app.com.br'
@@ -15,7 +17,7 @@ const MAX_REQUIREMENT_LINES = 20
 const MAX_COMMENT_CHARS = 60_000
 const MAX_RESULT_DEPTH = 3
 
-// Text that comes from the Crew or from GitHub is data: it cannot mention users, break
+// Text that comes from Hermes or from GitHub is data: it cannot mention users, break
 // the table, open links or inject HTML.
 export function sanitizeText(text, maxLength = SUMMARY_LIMIT) {
   return String(text ?? '')
@@ -148,14 +150,14 @@ function header({ headSha, runUrl }) {
   return [
     CONCLUSION_MARKER,
     '',
-    '## Validação E2E da release pelo Crew',
+    '## Validação E2E da release pelo Hermes',
     '',
     `- Head SHA: \`${headSha}\``,
     `- Ambiente: \`${STAGING_URL}\``,
-    '- Executor: agente `e2e-tester` do Crew com Playwright MCP',
+    '- Executor: agente `e2e-tester` do Hermes com navegador Chromium',
     ...(runUrl
-      ? [`- Execução e evidências (artifacts por 14 dias): ${runUrl}`]
-      : ['- Evidências: artifacts do GitHub Actions por 14 dias']),
+      ? [`- Execução e resultados (artifacts por 14 dias): ${runUrl}`]
+      : ['- Resultados: artifacts do GitHub Actions por 14 dias']),
     '',
   ]
 }

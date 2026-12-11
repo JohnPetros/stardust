@@ -1,4 +1,4 @@
-name: Crew release E2E testing
+name: Hermes release E2E testing
 
 on:
   pull_request:
@@ -80,13 +80,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           SERVER_URL: ${{ github.server_url }}
-        run: node scripts/prepare-crew-e2e-manifest.mjs --output manifest.json
+        run: node scripts/prepare-release-e2e-manifest.mjs --output manifest.json
 
       - name: Store release E2E manifest
         if: always() && steps.manifest.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: crew-release-e2e-manifest
+          name: release-e2e-manifest
           path: manifest.json
           if-no-files-found: error
           retention-days: 14
@@ -114,15 +114,15 @@ jobs:
           echo 'Web staging did not become healthy in time.'
           exit 1
 
-      - name: Wait for Crew health
+      - name: Wait for Hermes health
         shell: bash
         env:
-          CREW_API_URL: ${{ secrets.CREW_API_URL }}
+          HERMES_API_URL: ${{ secrets.HERMES_API_URL }}
         run: |
           set -euo pipefail
 
-          test -n "$CREW_API_URL" || {
-            echo 'CREW_API_URL is not configured.'
+          test -n "$HERMES_API_URL" || {
+            echo 'HERMES_API_URL is not configured.'
             exit 1
           }
 
@@ -132,16 +132,16 @@ jobs:
               --show-error \
               --output /dev/null \
               --max-time 20 \
-              "${CREW_API_URL%/}/health"; then
-              echo 'Crew is healthy.'
+              "${HERMES_API_URL%/}/health"; then
+              echo 'Hermes is healthy.'
               exit 0
             fi
 
-            echo "Crew health check pending (attempt $attempt/60)."
+            echo "Hermes health check pending (attempt $attempt/60)."
             sleep 10
           done
 
-          echo 'Crew did not become healthy in time.'
+          echo 'Hermes did not become healthy in time.'
           exit 1
 
   e2e:
@@ -174,7 +174,7 @@ jobs:
       - name: Download release E2E manifest
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: crew-release-e2e-manifest
+          name: release-e2e-manifest
           path: .
 
       - name: Read trusted instructions and PRD
@@ -189,28 +189,28 @@ jobs:
           git show "$BASE_SHA:AGENTS.md" > "$RUNNER_TEMP/agents.md"
           git show "$HEAD_SHA:$PRD_PATH" > "$RUNNER_TEMP/prd.md"
 
-      - name: Run the e2e-tester agent on the milestone
+      - name: Run the Hermes e2e-tester agent on the milestone
         shell: bash
         env:
-          CREW_API_URL: ${{ secrets.CREW_API_URL }}
-          E2E_TESTER_API_KEY: ${{ secrets.E2E_TESTER_API_KEY }}
+          HERMES_API_URL: ${{ secrets.HERMES_API_URL }}
+          HERMES_E2E_TESTER_API_KEY: ${{ secrets.HERMES_E2E_TESTER_API_KEY }}
           MILESTONE_NUMBER: ${{ matrix.milestone.number }}
         run: |
           set -euo pipefail
 
           # `exec` makes Node the entry process, which receives the cancellation signals.
-          exec node scripts/run-crew-e2e-tester.mjs \
+          exec node scripts/run-hermes-e2e-tester.mjs \
             --manifest manifest.json \
             --milestone "$MILESTONE_NUMBER" \
             --agents "$RUNNER_TEMP/agents.md" \
             --prd "$RUNNER_TEMP/prd.md" \
             --output "e2e-results/$MILESTONE_NUMBER"
 
-      - name: Store milestone E2E result and evidence
+      - name: Store milestone E2E result
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: crew-release-e2e-milestone-${{ matrix.milestone.number }}
+          name: release-e2e-milestone-${{ matrix.milestone.number }}
           path: e2e-results/${{ matrix.milestone.number }}/
           if-no-files-found: ignore
           retention-days: 14
@@ -241,14 +241,14 @@ jobs:
         continue-on-error: true
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: crew-release-e2e-manifest
+          name: release-e2e-manifest
           path: .
 
       - name: Download milestone E2E results
         continue-on-error: true
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          pattern: crew-release-e2e-milestone-*
+          pattern: release-e2e-milestone-*
           path: e2e-results
           merge-multiple: false
 
@@ -260,4 +260,4 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PREPARE_RESULT: ${{ needs.prepare.result }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: node scripts/publish-crew-e2e-conclusion.mjs --manifest manifest.json --results e2e-results
+        run: node scripts/publish-release-e2e-conclusion.mjs --manifest manifest.json --results e2e-results

@@ -9,7 +9,7 @@ import {
   parseAffectedRequirements,
   prepareManifest,
   resolvePrdPath,
-} from '../prepare-crew-e2e-manifest.mjs'
+} from '../prepare-release-e2e-manifest.mjs'
 
 const REPOSITORY = 'JohnPetros/stardust'
 const SERVER_URL = 'https://github.com'

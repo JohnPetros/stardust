@@ -13,12 +13,12 @@ import {
   publishConclusion,
   readResults,
   sanitizeText,
-} from '../publish-crew-e2e-conclusion.mjs'
+} from '../publish-release-e2e-conclusion.mjs'
 import {
   buildBlockedResult,
   clearsReleaseGate,
   resolveManifestEntry,
-} from '../run-crew-e2e-tester.mjs'
+} from '../run-hermes-e2e-tester.mjs'
 
 const HEAD = 'b'.repeat(40)
 const REPOSITORY = 'JohnPetros/stardust'
@@ -145,7 +145,7 @@ test('a milestone with nothing verified, a failed requirement or a system error 
   assert.equal(clearsReleaseGate(blockedWithFailure), false)
   const systemError = buildBlockedResult(
     resolveManifestEntry(manifest, 11),
-    'Crew indisponível',
+    'Hermes indisponível',
   )
   assert.equal(clearsReleaseGate(systemError), false)
   assert.equal(evaluateConclusion(manifest, [systemError]).failed, true)
@@ -165,7 +165,7 @@ test('a passing release is approved and every milestone appears in the Portugues
     { runUrl: RUN_URL },
   )
   assert.ok(comment.startsWith(`${CONCLUSION_MARKER}\n`))
-  assert.match(comment, /## Validação E2E da release pelo Crew/)
+  assert.match(comment, /## Validação E2E da release pelo Hermes/)
   assert.match(comment, new RegExp(`Head SHA: \`${HEAD}\``))
   assert.match(comment, /\| Milestone \| Resultado \| Requisitos \| Resumo \|/)
   assert.match(
@@ -224,7 +224,7 @@ test('failing, blocked and invalid milestones fail while not applicable passes',
   assert.equal(evaluateConclusion(manifest, [failedResult(manifest, 11)]).failed, true)
   const blocked = buildBlockedResult(
     resolveManifestEntry(manifest, 12),
-    'Crew indisponível',
+    'Hermes indisponível',
   )
   const evaluation = evaluateConclusion(manifest, [blocked])
   assert.equal(evaluation.milestones[1].status, 'bloqueado')
@@ -387,23 +387,20 @@ test('updates the existing comment, even on a later page of comments', async () 
 })
 
 test('reads result.json files from nested artifact directories and ignores broken ones', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'crew-e2e-conclusion-'))
+  const directory = await mkdtemp(join(tmpdir(), 'release-e2e-conclusion-'))
   try {
     const manifest = manifestOf(11, 12)
-    await mkdir(join(directory, 'crew-release-e2e-milestone-11'), { recursive: true })
-    await mkdir(join(directory, 'crew-release-e2e-milestone-12', 'artifacts'), {
+    await mkdir(join(directory, 'release-e2e-milestone-11'), { recursive: true })
+    await mkdir(join(directory, 'release-e2e-milestone-12', 'artifacts'), {
       recursive: true,
     })
     await writeFile(
-      join(directory, 'crew-release-e2e-milestone-11', 'result.json'),
+      join(directory, 'release-e2e-milestone-11', 'result.json'),
       JSON.stringify(passed(manifest, 11)),
     )
+    await writeFile(join(directory, 'release-e2e-milestone-12', 'result.json'), '{broken')
     await writeFile(
-      join(directory, 'crew-release-e2e-milestone-12', 'result.json'),
-      '{broken',
-    )
-    await writeFile(
-      join(directory, 'crew-release-e2e-milestone-12', 'artifacts', 'a.png'),
+      join(directory, 'release-e2e-milestone-12', 'artifacts', 'a.png'),
       'x',
     )
     const results = readResults(directory)

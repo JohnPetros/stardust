@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -8,16 +8,17 @@ import {
   buildBlockedResult,
   buildIdempotencyKey,
   buildRunInput,
+  parseRunOutput,
   resolveManifestEntry,
-  runCrewE2eTester,
+  runHermesE2eTester,
   validateResult,
-} from '../run-crew-e2e-tester.mjs'
+} from '../run-hermes-e2e-tester.mjs'
 
 const HEAD = 'b'.repeat(40)
 const BASE = 'a'.repeat(40)
-const RUN_ID = '00000000-0000-4000-8000-000000000001'
-const ARTIFACT_ID = '00000000-0000-4000-8000-0000000000aa'
-const TRACE_ID = '00000000-0000-4000-8000-0000000000bb'
+const RUN_ID = 'run_0123456789abcdef'
+const OTHER_RUN_ID = 'run_fedcba9876543210'
+const RUNS_URL = 'https://hermes.example.com/p/e2e-tester/v1/runs'
 const API_KEY = 'k'.repeat(40)
 const SECRET_BODY = 'SECRET-RESPONSE-BODY-DO-NOT-LOG'
 const MANIFEST = {
@@ -39,12 +40,10 @@ const MANIFEST = {
 }
 const ENTRY = resolveManifestEntry(MANIFEST, 11)
 const ENV = {
-  CREW_API_URL: 'https://crew.example.com/',
-  E2E_TESTER_API_KEY: API_KEY,
+  HERMES_API_URL: 'https://hermes.example.com/',
+  HERMES_E2E_TESTER_API_KEY: API_KEY,
   GITHUB_RUN_ATTEMPT: '2',
 }
-const PNG = Buffer.from('89504e470d0a1a0a', 'hex')
-const ZIP = Buffer.from('504b0304', 'hex')
 
 function makeOutput(overrides = {}) {
   return {
@@ -81,14 +80,6 @@ function makeOutput(overrides = {}) {
         auth: 'explorer',
         status: 'passou',
         summary: 'Passou.',
-        artifacts: [
-          {
-            id: ARTIFACT_ID,
-            kind: 'screenshot',
-            content_type: 'image/png',
-            bytes: PNG.length,
-          },
-        ],
       },
       {
         id: 'CT-02',
@@ -98,14 +89,6 @@ function makeOutput(overrides = {}) {
         status: 'falhou',
         summary: 'Falhou.',
         failure: { cause: 'defeito_da_aplicacao', fix_suggestion: 'Renderizar o botão.' },
-        artifacts: [
-          {
-            id: TRACE_ID,
-            kind: 'trace',
-            content_type: 'application/zip',
-            bytes: ZIP.length,
-          },
-        ],
       },
     ],
     ...overrides,
@@ -126,24 +109,20 @@ function passingOutput() {
   })
 }
 
-function response(status, body = {}, { bytes, contentType } = {}) {
+function response(status, body = {}) {
   return {
     ok: status >= 200 && status < 300,
     status,
-    headers: {
-      get: (name) => (name.toLowerCase() === 'content-type' ? contentType : null),
-    },
     json: async () => body,
-    arrayBuffer: async () => bytes,
   }
 }
 
-// Fake Crew: `script.status` is a list of run statuses answered by successive GETs.
-function createCrew({
+// Fake Hermes: `statuses` are the run statuses answered by successive GETs. Hermes
+// returns the agent's answer as text, so an object output is sent as JSON text.
+function createHermes({
   statuses = ['running', 'completed'],
   output = passingOutput(),
   create,
-  artifacts,
   run,
 } = {}) {
   const calls = []
@@ -156,37 +135,32 @@ function createCrew({
     }
     if (init.method === 'POST')
       return create ? create() : response(202, { run_id: RUN_ID, status: 'started' })
-    const artifact = path.match(/artifacts\/([0-9a-f-]+)$/)
-    if (artifact) {
-      if (artifacts) return artifacts(artifact[1])
-      return artifact[1] === ARTIFACT_ID
-        ? response(200, {}, { bytes: PNG, contentType: 'image/png' })
-        : response(200, {}, { bytes: ZIP, contentType: 'application/zip' })
-    }
     const status = statuses[Math.min(polls++, statuses.length - 1)]
     if (run) return run(status, polls)
     return response(200, {
       run_id: RUN_ID,
       status,
-      ...(status === 'completed' && { output }),
+      ...(status === 'completed' && {
+        output: typeof output === 'string' ? output : JSON.stringify(output),
+      }),
     })
   }
   return { calls, request }
 }
 
 async function execute(options = {}) {
-  const directory = await mkdtemp(join(tmpdir(), 'crew-e2e-caller-'))
+  const directory = await mkdtemp(join(tmpdir(), 'hermes-e2e-caller-'))
   const logs = []
   const pauses = []
   try {
-    const crew = options.crew ?? createCrew()
-    const result = await runCrewE2eTester({
+    const hermes = options.hermes ?? createHermes()
+    const result = await runHermesE2eTester({
       entry: ENTRY,
       agentsMarkdown: 'AGENTS do base',
       prdMarkdown: '# PRD do head',
       outputDirectory: join(directory, 'out'),
       env: ENV,
-      request: crew.request,
+      request: hermes.request,
       pause: async (milliseconds) => {
         pauses.push(milliseconds)
       },
@@ -196,16 +170,13 @@ async function execute(options = {}) {
     const written = JSON.parse(
       await readFile(join(directory, 'out', 'result.json'), 'utf8'),
     )
-    const artifactFiles = await readdir(join(directory, 'out', 'artifacts')).catch(
-      () => [],
-    )
-    return { crew, result, written, logs, pauses, artifactFiles, directory }
+    return { hermes, result, written, logs, pauses, directory }
   } finally {
     await rm(directory, { recursive: true, force: true })
   }
 }
 
-const stopCalls = (crew) => crew.calls.filter(({ url }) => url.endsWith('/stop'))
+const stopCalls = (hermes) => hermes.calls.filter(({ url }) => url.endsWith('/stop'))
 
 test('builds the run input and the contracted idempotency key', () => {
   const input = buildRunInput(ENTRY, { agentsMarkdown: 'AGENTS', prdMarkdown: 'PRD' })
@@ -252,15 +223,15 @@ test('resolves the manifest entry or fails for an unknown milestone', () => {
   assert.throws(() => resolveManifestEntry(MANIFEST, 99), /milestone 99/)
 })
 
-test('creates the run, polls every 10 seconds, downloads artifacts and writes result.json', async () => {
-  const { crew, result, written, pauses, artifactFiles, logs } = await execute({
-    crew: createCrew({
-      statuses: ['started', 'running', 'completed'],
+test('creates the run, polls every 10 seconds and writes result.json', async () => {
+  const { hermes, result, written, pauses, logs } = await execute({
+    hermes: createHermes({
+      statuses: ['queued', 'started', 'unknown', 'running', 'completed'],
       output: makeOutput(),
     }),
   })
-  const [create, ...rest] = crew.calls
-  assert.equal(create.url, 'https://crew.example.com/e2e-tester/v1/runs')
+  const [create, ...rest] = hermes.calls
+  assert.equal(create.url, RUNS_URL)
   assert.equal(create.init.method, 'POST')
   assert.equal(create.init.redirect, 'error')
   assert.equal(create.init.headers.Authorization, `Bearer ${API_KEY}`)
@@ -268,52 +239,41 @@ test('creates the run, polls every 10 seconds, downloads artifacts and writes re
     create.init.headers['Idempotency-Key'],
     `JohnPetros/stardust:release:500:${HEAD}:milestone:11:attempt:2`,
   )
-  assert.equal(JSON.parse(create.init.body).trusted_instructions, 'AGENTS do base')
-  assert.equal(JSON.parse(create.init.body).prd_markdown, '# PRD do head')
+  const input = JSON.parse(JSON.parse(create.init.body).input)
+  assert.equal(input.trusted_instructions, 'AGENTS do base')
+  assert.equal(input.prd_markdown, '# PRD do head')
   assert.deepEqual(
-    rest.map(({ url }) =>
-      url.replace('https://crew.example.com/e2e-tester/v1/runs/', ''),
-    ),
-    [
-      RUN_ID,
-      RUN_ID,
-      RUN_ID,
-      `${RUN_ID}/artifacts/${ARTIFACT_ID}`,
-      `${RUN_ID}/artifacts/${TRACE_ID}`,
-    ],
+    rest.map(({ url }) => url),
+    Array(5).fill(`${RUNS_URL}/${RUN_ID}`),
   )
-  assert.deepEqual(pauses, [10_000, 10_000])
-  assert.deepEqual(artifactFiles.sort(), [`${ARTIFACT_ID}.png`, `${TRACE_ID}.zip`])
+  assert.deepEqual(pauses, Array(4).fill(10_000))
   assert.equal(result.status, 'falhou')
   assert.deepEqual(written, result)
-  assert.equal(stopCalls(crew).length, 0)
-  assert.match(logs.join('\n'), /Crew E2E run started/)
+  assert.equal(stopCalls(hermes).length, 0)
+  assert.match(logs.join('\n'), /Hermes E2E run started/)
 })
 
 test('a passing run is written as is and stops nothing', async () => {
-  const { result, written, crew } = await execute()
+  const { result, written, hermes } = await execute()
   assert.equal(result.status, 'passou')
   assert.deepEqual(
     written.requirements.map((item) => item.id),
     ['RP-01', 'RP-02'],
   )
-  assert.equal(stopCalls(crew).length, 0)
+  assert.equal(stopCalls(hermes).length, 0)
 })
 
 test('polling stops at the deadline, the run is cancelled and the result is bloqueado', async () => {
-  const { result, crew, pauses } = await execute({
-    crew: createCrew({ statuses: ['running'] }),
+  const { result, hermes, pauses } = await execute({
+    hermes: createHermes({ statuses: ['running'] }),
     run: { pollAttempts: 4 },
   })
   assert.equal(result.status, 'bloqueado')
   assert.match(result.limitations[0], /excedeu o limite de espera de 80 minutos/)
   assert.equal(pauses.length, 4)
-  assert.equal(stopCalls(crew).length, 1)
-  assert.equal(stopCalls(crew)[0].init.method, 'POST')
-  assert.equal(
-    stopCalls(crew)[0].url,
-    `https://crew.example.com/e2e-tester/v1/runs/${RUN_ID}/stop`,
-  )
+  assert.equal(stopCalls(hermes).length, 1)
+  assert.equal(stopCalls(hermes)[0].init.method, 'POST')
+  assert.equal(stopCalls(hermes)[0].url, `${RUNS_URL}/${RUN_ID}/stop`)
   assert.deepEqual(
     result.requirements.map(({ id, status }) => [id, status]),
     [
@@ -326,9 +286,9 @@ test('polling stops at the deadline, the run is cancelled and the result is bloq
 
 test('an aborted caller (exit trap) cancels the unfinished run', async () => {
   const controller = new AbortController()
-  const crew = createCrew({ statuses: ['running'] })
-  const { result, crew: used } = await execute({
-    crew,
+  const hermes = createHermes({ statuses: ['running'] })
+  const { result, hermes: used } = await execute({
+    hermes,
     run: {
       signal: controller.signal,
       pause: async () => controller.abort(),
@@ -338,7 +298,7 @@ test('an aborted caller (exit trap) cancels the unfinished run', async () => {
           error.name = 'AbortError'
           return Promise.reject(error)
         }
-        return crew.request(url, init)
+        return hermes.request(url, init)
       },
     },
   })
@@ -349,15 +309,15 @@ test('an aborted caller (exit trap) cancels the unfinished run', async () => {
 
 test('the exit-trap stop is a single short attempt, the normal stop keeps retrying', async () => {
   const stops = []
-  const failingStop = (crew) => (url, init) => {
-    if (!url.endsWith('/stop')) return crew.request(url, init)
+  const failingStop = (hermes) => (url, init) => {
+    if (!url.endsWith('/stop')) return hermes.request(url, init)
     stops.push(init)
     return Promise.resolve(response(503, {}))
   }
   const controller = new AbortController()
-  const aborted = createCrew({ statuses: ['running'] })
+  const aborted = createHermes({ statuses: ['running'] })
   const abortedRun = await execute({
-    crew: aborted,
+    hermes: aborted,
     run: {
       signal: controller.signal,
       pause: async () => controller.abort(),
@@ -376,9 +336,9 @@ test('the exit-trap stop is a single short attempt, the normal stop keeps retryi
   assert.equal(abortedRun.pauses.filter((ms) => ms === 5_000).length, 0)
   stops.length = 0
 
-  const normal = createCrew({ statuses: ['running'] })
+  const normal = createHermes({ statuses: ['running'] })
   const normalRun = await execute({
-    crew: normal,
+    hermes: normal,
     run: { pollAttempts: 1, request: failingStop(normal) },
   })
   assert.equal(normalRun.result.status, 'bloqueado')
@@ -388,10 +348,10 @@ test('the exit-trap stop is a single short attempt, the normal stop keeps retryi
 
 test('the exit trap interrupts the polling pause', async () => {
   const controller = new AbortController()
-  const crew = createCrew({ statuses: ['running'] })
+  const hermes = createHermes({ statuses: ['running'] })
   const startedAt = Date.now()
   const { result } = await execute({
-    crew,
+    hermes,
     run: {
       signal: controller.signal,
       pause: undefined,
@@ -400,19 +360,19 @@ test('the exit trap interrupts the polling pause', async () => {
           return Promise.reject(new DOMException('aborted', 'AbortError'))
         }
         if (init.method === 'GET') setTimeout(() => controller.abort(), 20)
-        return crew.request(url, init)
+        return hermes.request(url, init)
       },
     },
   })
   assert.equal(result.status, 'bloqueado')
   assert.match(result.limitations[0], /interrompida/)
-  assert.equal(stopCalls(crew).length, 1)
+  assert.equal(stopCalls(hermes).length, 1)
   // The default pause is 10 s: finishing sooner proves the signal cut it short.
   assert.ok(Date.now() - startedAt < 5_000)
 })
 
-test('a Crew run that fails is blocked without a stop and reports only the code', async () => {
-  const crew = createCrew({
+test('a Hermes run that fails is blocked without a stop and reports only the code', async () => {
+  const hermes = createHermes({
     run: () =>
       response(200, {
         run_id: RUN_ID,
@@ -420,7 +380,7 @@ test('a Crew run that fails is blocked without a stop and reports only the code'
         error: { code: 'invalid_plan', message: SECRET_BODY },
       }),
   })
-  const { result, logs, crew: used } = await execute({ crew })
+  const { result, logs, hermes: used } = await execute({ hermes })
   assert.equal(result.status, 'bloqueado')
   assert.match(result.limitations[0], /código invalid_plan/)
   assert.equal(stopCalls(used).length, 0)
@@ -430,26 +390,28 @@ test('a Crew run that fails is blocked without a stop and reports only the code'
 
 test('unexpected statuses, mismatched run ids and invalid run ids are blocked', async () => {
   const unexpected = await execute({
-    crew: createCrew({ run: () => response(200, { run_id: RUN_ID, status: 'weird' }) }),
+    hermes: createHermes({
+      run: () => response(200, { run_id: RUN_ID, status: 'weird' }),
+    }),
   })
   assert.match(unexpected.result.limitations[0], /status de run inesperado/)
   const mismatched = await execute({
-    crew: createCrew({
-      run: () => response(200, { run_id: ARTIFACT_ID, status: 'running' }),
+    hermes: createHermes({
+      run: () => response(200, { run_id: OTHER_RUN_ID, status: 'running' }),
     }),
   })
   assert.match(mismatched.result.limitations[0], /run_id divergente/)
-  assert.equal(stopCalls(mismatched.crew).length, 1)
+  assert.equal(stopCalls(mismatched.hermes).length, 1)
   const invalid = await execute({
-    crew: createCrew({ create: () => response(202, { run_id: 'nope' }) }),
+    hermes: createHermes({ create: () => response(202, { run_id: 'not a run id' }) }),
   })
   assert.match(invalid.result.limitations[0], /run_id inválido/)
-  assert.equal(stopCalls(invalid.crew).length, 0)
+  assert.equal(stopCalls(invalid.hermes).length, 0)
 })
 
 test('an HTTP error is blocked with its status but never with the response body', async () => {
   const { result, logs, written } = await execute({
-    crew: createCrew({ create: () => response(401, { error: SECRET_BODY }) }),
+    hermes: createHermes({ create: () => response(401, { error: SECRET_BODY }) }),
   })
   assert.equal(result.status, 'bloqueado')
   assert.match(result.limitations[0], /HTTP 401/)
@@ -459,7 +421,7 @@ test('an HTTP error is blocked with its status but never with the response body'
 
 test('retries 5xx and network failures of an idempotent request', async () => {
   let attempts = 0
-  const crew = createCrew({
+  const hermes = createHermes({
     create: () => {
       attempts += 1
       if (attempts === 1) return response(503, {})
@@ -467,20 +429,20 @@ test('retries 5xx and network failures of an idempotent request', async () => {
       return response(202, { run_id: RUN_ID, status: 'started' })
     },
   })
-  const { result, pauses, logs } = await execute({ crew })
+  const { result, pauses, logs } = await execute({ hermes })
   assert.equal(attempts, 3)
   assert.equal(result.status, 'passou')
   assert.deepEqual(pauses.slice(0, 2), [5_000, 5_000])
   assert.equal(logs.join('\n').includes(SECRET_BODY), false)
   const exhausted = await execute({
-    crew: createCrew({ create: () => response(500, {}) }),
+    hermes: createHermes({ create: () => response(500, {}) }),
   })
   assert.match(exhausted.result.limitations[0], /HTTP 500/)
 })
 
 test('a request that throws never leaks its message into the result', async () => {
   const { result, written } = await execute({
-    crew: createCrew({
+    hermes: createHermes({
       create: () => {
         throw new Error(SECRET_BODY)
       },
@@ -492,59 +454,71 @@ test('a request that throws never leaks its message into the result', async () =
 
 test('misconfiguration is blocked before any request', async () => {
   for (const [env, pattern] of [
-    [{ ...ENV, E2E_TESTER_API_KEY: '' }, /Configure os secrets/],
-    [{ ...ENV, CREW_API_URL: '' }, /Configure os secrets/],
-    [{ ...ENV, CREW_API_URL: 'not a url' }, /não é uma URL válida/],
-    [{ ...ENV, CREW_API_URL: 'http://crew.example.com' }, /HTTPS/],
-    [{ ...ENV, CREW_API_URL: 'https://user:pass@crew.example.com' }, /HTTPS/],
-    [{ ...ENV, CREW_API_URL: 'https://crew.example.com/?x=1' }, /HTTPS/],
+    [{ ...ENV, HERMES_E2E_TESTER_API_KEY: '' }, /Configure os secrets/],
+    [{ ...ENV, HERMES_API_URL: '' }, /Configure os secrets/],
+    [{ ...ENV, HERMES_API_URL: 'not a url' }, /não é uma URL válida/],
+    [{ ...ENV, HERMES_API_URL: 'http://hermes.example.com' }, /HTTPS/],
+    [{ ...ENV, HERMES_API_URL: 'https://user:pass@hermes.example.com' }, /HTTPS/],
+    [{ ...ENV, HERMES_API_URL: 'https://hermes.example.com/?x=1' }, /HTTPS/],
   ]) {
-    const { result, crew } = await execute({ run: { env } })
+    const { result, hermes } = await execute({ run: { env } })
     assert.equal(result.status, 'bloqueado')
     assert.match(result.limitations[0], pattern)
-    assert.equal(crew.calls.length, 0)
+    assert.equal(hermes.calls.length, 0)
   }
   const local = await execute({
-    run: { env: { ...ENV, CREW_API_URL: 'http://localhost:4111' } },
+    run: { env: { ...ENV, HERMES_API_URL: 'http://localhost:8642' } },
   })
   assert.equal(local.result.status, 'passou')
 })
 
 test('an oversized PRD or instructions are blocked before creating the run', async () => {
-  const { result, crew } = await execute({ run: { prdMarkdown: 'p'.repeat(200_001) } })
+  const { result, hermes } = await execute({ run: { prdMarkdown: 'p'.repeat(200_001) } })
   assert.equal(result.status, 'bloqueado')
-  assert.equal(crew.calls.length, 0)
+  assert.equal(hermes.calls.length, 0)
 })
 
 test('an invalid output is blocked and the failure message never echoes the output', async () => {
   const invalid = makeOutput({ summary: SECRET_BODY, status: 'passou' })
-  const { result, written } = await execute({ crew: createCrew({ output: invalid }) })
+  const { result, written } = await execute({ hermes: createHermes({ output: invalid }) })
   assert.equal(result.status, 'bloqueado')
-  assert.match(result.limitations[0], /Saída do Crew inválida/)
+  assert.match(result.limitations[0], /Saída do Hermes inválida/)
   assert.equal(JSON.stringify(written).includes(SECRET_BODY), false)
 })
 
-test('a failed or divergent artifact download is blocked', async () => {
-  const failed = await execute({
-    crew: createCrew({ output: makeOutput(), artifacts: () => response(404, {}) }),
+test('cancelled and interrupted runs are terminal and blocked without a stop', async () => {
+  for (const status of ['cancelled', 'interrupted']) {
+    const { result, hermes } = await execute({
+      hermes: createHermes({ statuses: [status] }),
+    })
+    assert.equal(result.status, 'bloqueado')
+    assert.match(result.limitations[0], new RegExp(`terminou como ${status}`))
+    assert.equal(stopCalls(hermes).length, 0)
+  }
+})
+
+test('a text answer that is not JSON is blocked without echoing it', async () => {
+  const { result, written } = await execute({
+    hermes: createHermes({ output: `Resultado: ${SECRET_BODY}` }),
   })
-  assert.equal(failed.result.status, 'bloqueado')
-  assert.match(failed.result.limitations[0], /HTTP 404/)
-  const wrongSize = await execute({
-    crew: createCrew({
-      output: makeOutput(),
-      artifacts: () =>
-        response(200, {}, { bytes: Buffer.from('xx'), contentType: 'image/png' }),
-    }),
-  })
-  assert.match(wrongSize.result.limitations[0], /artifact baixado diverge/)
-  const wrongType = await execute({
-    crew: createCrew({
-      output: makeOutput(),
-      artifacts: () => response(200, {}, { bytes: PNG, contentType: 'text/html' }),
-    }),
-  })
-  assert.match(wrongType.result.limitations[0], /artifact baixado diverge/)
+  assert.equal(result.status, 'bloqueado')
+  assert.match(result.limitations[0], /não é JSON/)
+  assert.equal(JSON.stringify(written).includes(SECRET_BODY), false)
+})
+
+test('parseRunOutput accepts plain JSON or one surrounding fence only', () => {
+  const output = passingOutput()
+  assert.deepEqual(parseRunOutput(JSON.stringify(output)), output)
+  assert.deepEqual(
+    parseRunOutput(`\`\`\`json\n${JSON.stringify(output)}\n\`\`\``),
+    output,
+  )
+  assert.throws(
+    () => parseRunOutput(`Aqui está:\n${JSON.stringify(output)}`),
+    /não é JSON/,
+  )
+  assert.throws(() => parseRunOutput(''), /não devolveu saída/)
+  assert.throws(() => parseRunOutput(undefined), /não devolveu saída/)
 })
 
 test('validateResult accepts the contracted shapes and rejects every inconsistency', () => {
@@ -595,40 +569,8 @@ test('validateResult accepts the contracted shapes and rejects every inconsisten
         },
       ],
     }),
-    'bad artifact id': makeOutput({
-      cases: [
-        {
-          ...makeOutput().cases[0],
-          artifacts: [
-            { id: 'x', kind: 'screenshot', content_type: 'image/png', bytes: 1 },
-          ],
-        },
-      ],
-    }),
-    'artifact kind and type mismatch': makeOutput({
-      cases: [
-        {
-          ...makeOutput().cases[0],
-          artifacts: [
-            { id: ARTIFACT_ID, kind: 'trace', content_type: 'image/png', bytes: 1 },
-          ],
-        },
-      ],
-    }),
-    'artifact too large': makeOutput({
-      cases: [
-        {
-          ...makeOutput().cases[0],
-          artifacts: [
-            {
-              id: ARTIFACT_ID,
-              kind: 'trace',
-              content_type: 'application/zip',
-              bytes: 20_971_521,
-            },
-          ],
-        },
-      ],
+    'case with artifacts': makeOutput({
+      cases: [{ ...makeOutput().cases[0], artifacts: [] }],
     }),
     'passed requirement without evidence': makeOutput({
       status: 'passou',
@@ -670,7 +612,7 @@ test('validateResult accepts the contracted shapes and rejects every inconsisten
     }),
   }
   for (const [name, output] of Object.entries(cases)) {
-    assert.throws(() => validateResult(output, ENTRY), /Saída do Crew inválida/, name)
+    assert.throws(() => validateResult(output, ENTRY), /Saída do Hermes inválida/, name)
   }
 })
 
@@ -717,7 +659,9 @@ test('the blocked result is a valid output with every affected requirement block
 })
 
 test('no secret reaches the logs or the written result', async () => {
-  const { logs, written } = await execute({ crew: createCrew({ output: makeOutput() }) })
+  const { logs, written } = await execute({
+    hermes: createHermes({ output: makeOutput() }),
+  })
   assert.equal(logs.join('\n').includes(API_KEY), false)
   assert.equal(JSON.stringify(written).includes(API_KEY), false)
   assert.equal(logs.join('\n').includes('PRD do head'), false)
