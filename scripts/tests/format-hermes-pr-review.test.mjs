@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { formatFinding, formatReviewSummary } from '../format-crew-pr-review.mjs'
+import { formatFinding, formatReviewSummary } from '../format-hermes-pr-review.mjs'
 
 const INPUT = {
   base_sha: 'a'.repeat(40),
@@ -10,7 +10,7 @@ const INPUT = {
   review_mode: 'full',
 }
 const FINDING = {
-  path: 'apps/crew/src/example.ts',
+  path: 'apps/web/src/example.ts',
   line: 526,
   area: 'architecture',
   severity: 'P2',

@@ -1,4 +1,4 @@
-name: Crew PR review
+name: Hermes PR review
 
 on:
   pull_request_target:
@@ -11,12 +11,12 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: crew-code-review-${{ github.event.pull_request.number }}
+  group: hermes-pr-review-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
   review:
-    name: Review pull request with Crew
+    name: Review pull request with Hermes
     if: >-
       github.event.pull_request.draft == false &&
       github.event.pull_request.head.repo.full_name == github.repository
@@ -37,9 +37,9 @@ jobs:
         with:
           node-version: "24"
 
-      - name: Run Crew review and publish findings
+      - name: Run Hermes review and publish findings
         env:
           GH_TOKEN: ${{ github.token }}
           HERMES_API_URL: ${{ secrets.HERMES_API_URL }}
           HERMES_API_KEY: ${{ secrets.HERMES_API_KEY }}
-        run: node scripts/run-crew-pr-review.mjs
+        run: node scripts/run-hermes-pr-review.mjs

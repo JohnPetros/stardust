@@ -12,19 +12,33 @@ import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { test } from 'node:test'
 
-import { reviewInputSchema } from '../../apps/crew/src/mastra/agents/pr-reviewer/schemas/review-input-schema.ts'
-
 import {
   buildReviewInput,
   describeUnexpectedError,
   filterDiffHunks,
   listReviewedShas,
   parseReviewOutput,
-  runCrewReview,
+  runHermesReview,
   selectApplicableWorkflows,
   validateReview,
-} from '../run-crew-pr-review.mjs'
+} from '../run-hermes-pr-review.mjs'
 
+const REVIEW_INPUT_KEYS = [
+  'agents_md',
+  'base_sha',
+  'changed_files',
+  'changed_lines',
+  'diff',
+  'head_sha',
+  'pull_number',
+  'range_base_sha',
+  'regression_facts',
+  'repository',
+  'review_md',
+  'review_mode',
+]
+const assertReviewInputShape = (input) =>
+  assert.deepEqual(Object.keys(input).sort(), REVIEW_INPUT_KEYS)
 const BASE = 'a'.repeat(40)
 const HEAD = 'b'.repeat(40)
 const RUN_ID = '00000000-0000-4000-8000-000000000001'
@@ -38,7 +52,7 @@ const PR = {
   head: { sha: HEAD, repo: { full_name: REPOSITORY } },
 }
 const FINDING = {
-  path: 'apps/crew/example.ts',
+  path: 'apps/web/example.ts',
   line: 2,
   area: 'security',
   severity: 'P2',
@@ -113,13 +127,7 @@ function createFixture(options = {}) {
     }
     if (path.includes('/actions/runs?')) {
       ciCalls.push(path)
-      const names = [
-        'core-package',
-        'server-app',
-        'web-app',
-        'backoffice-app',
-        'crew-app',
-      ]
+      const names = ['core-package', 'server-app', 'web-app', 'backoffice-app']
       const runs = names.map((name, index) => ({
         id: index + 1,
         run_attempt: 1,
@@ -182,16 +190,16 @@ function createFixture(options = {}) {
   }
 }
 
-test('calls Crew with the strict input and publishes RIGHT-side findings on the reviewed SHA', async () => {
+test('calls Hermes with the strict input and publishes RIGHT-side findings on the reviewed SHA', async () => {
   const fixture = createFixture()
-  await runCrewReview(fixture.args)
+  await runHermesReview(fixture.args)
   const { url, config } = fixture.requests[0]
   assert.equal(url, 'https://hermes.example.test/p/pr-reviewer/v1/runs')
   assert.equal(config.redirect, 'error')
   assert.equal(config.headers.Authorization, 'Bearer fixture-only-key')
   assert.equal(config.headers['Idempotency-Key'], `hermes:pr:1:${BASE}:${HEAD}:100:2`)
   const input = readRunInput(config)
-  assert.equal(reviewInputSchema.safeParse(input).success, true)
+  assertReviewInputShape(input)
   assert.equal(input.repository, REPOSITORY)
   assert.equal(input.review_mode, 'full')
   assert.equal(input.agents_md, 'Trusted base instructions')
@@ -215,24 +223,24 @@ test('calls Crew with the strict input and publishes RIGHT-side findings on the 
   assert.ok(fixture.gitCalls.every((args) => args[0] !== 'checkout'))
 })
 
-test('waits for Crew CI and refuses a failing Crew check before requesting a paid review', async () => {
+test('waits for the applicable CI and refuses a failing check before requesting a paid review', async () => {
   const pending = createFixture({
     runs: (runs, attempt) =>
       runs.map((run) =>
-        run.path.endsWith('crew-app-ci.yaml') && attempt === 1
+        run.path.endsWith('web-app-ci.yaml') && attempt === 1
           ? { ...run, status: 'in_progress' }
           : run,
       ),
   })
-  await runCrewReview(pending.args)
+  await runHermesReview(pending.args)
   assert.equal(pending.ciCalls.length, 2)
   const failed = createFixture({
     runs: (runs) =>
       runs.map((run) =>
-        run.path.endsWith('crew-app-ci.yaml') ? { ...run, conclusion: 'failure' } : run,
+        run.path.endsWith('web-app-ci.yaml') ? { ...run, conclusion: 'failure' } : run,
       ),
   })
-  await assert.rejects(runCrewReview(failed.args), /CI failed: crew-app-ci/)
+  await assert.rejects(runHermesReview(failed.args), /CI failed: web-app-ci/)
   assert.equal(failed.requests.length, 0)
 })
 
@@ -244,7 +252,7 @@ test('does not wait for path-filtered CI on documentation-only PRs', async () =>
       throw new Error('CI should not be queried')
     },
   })
-  await runCrewReview(fixture.args)
+  await runHermesReview(fixture.args)
   assert.equal(fixture.publications[0].comments, undefined)
 })
 
@@ -252,17 +260,17 @@ test('times out when an applicable CI has not started; ignores runs from other P
   const fixture = createFixture({
     runs: (runs) => runs.map((run) => ({ ...run, pull_requests: [{ number: 2 }] })),
   })
-  await assert.rejects(runCrewReview(fixture.args), /Timed out waiting/)
+  await assert.rejects(runHermesReview(fixture.args), /Timed out waiting/)
   assert.equal(fixture.requests.length, 0)
 })
 
 test('uses current CI path filters, including shared packages, workflow changes and renames', () => {
-  assert.deepEqual(selectApplicableWorkflows(readWorkflow, ['apps/crew/a.ts']), [
-    'crew-app-ci.yaml',
+  assert.deepEqual(selectApplicableWorkflows(readWorkflow, ['apps/web/a.ts']), [
+    'web-app-ci.yaml',
   ])
-  assert.equal(selectApplicableWorkflows(readWorkflow, ['packages/core/a.ts']).length, 5)
+  assert.equal(selectApplicableWorkflows(readWorkflow, ['packages/core/a.ts']).length, 4)
   assert.equal(
-    selectApplicableWorkflows(readWorkflow, ['.github/workflows/crew-pr-review.yaml'])
+    selectApplicableWorkflows(readWorkflow, ['.github/workflows/hermes-pr-review.yaml'])
       .length,
     4,
   )
@@ -310,7 +318,7 @@ test('skips forks, drafts and PRs outside main without touching credentials or A
       throw new Error('Must not access GitHub')
     }
     fixture.args.env = {}
-    await runCrewReview(fixture.args)
+    await runHermesReview(fixture.args)
     assert.equal(fixture.requests.length, 0)
   }
 })
@@ -323,7 +331,7 @@ test('guards completed reviews only when authored by the Actions bot for this co
     body: `<!-- crew-code-review:${HEAD}:complete -->\nComplete`,
   }
   const completed = createFixture({ reviews: [review] })
-  await runCrewReview(completed.args)
+  await runHermesReview(completed.args)
   assert.equal(completed.requests.length, 0)
   for (const change of [
     { user: { login: 'somebody' } },
@@ -331,7 +339,7 @@ test('guards completed reviews only when authored by the Actions bot for this co
     { commit_id: BASE },
   ]) {
     const fixture = createFixture({ reviews: [{ ...review, ...change }] })
-    await runCrewReview(fixture.args)
+    await runHermesReview(fixture.args)
     assert.equal(fixture.publications.length, 1)
   }
 })
@@ -343,7 +351,7 @@ test('validates credentials and forbids insecure URLs before sending any request
   ]) {
     const fixture = createFixture()
     fixture.args.env = env
-    await assert.rejects(runCrewReview(fixture.args), /GitHub secrets|HTTPS/)
+    await assert.rejects(runHermesReview(fixture.args), /GitHub secrets|HTTPS/)
     assert.equal(fixture.requests.length, 0)
   }
 })
@@ -355,13 +363,13 @@ test('rejects stale, closed or newly drafted PRs before spending or posting', as
     { ...PR, head: { ...PR.head, sha: BASE } },
   ]) {
     const fixture = createFixture({ currentPr: () => current })
-    await assert.rejects(runCrewReview(fixture.args), /refusing stale/)
+    await assert.rejects(runHermesReview(fixture.args), /refusing stale/)
     assert.equal(fixture.requests.length, 0)
   }
   const fixture = createFixture({
     currentPr: () => (fixture.requests.length ? { ...PR, state: 'closed' } : PR),
   })
-  await assert.rejects(runCrewReview(fixture.args), /refusing stale/)
+  await assert.rejects(runHermesReview(fixture.args), /refusing stale/)
   assert.equal(fixture.publications.length, 0)
 })
 
@@ -380,9 +388,9 @@ test('rejects malformed, stale and out-of-scope model findings without publishin
     makeOutput({ findings: [{ ...FINDING, severity: 'P0' }] }),
     makeOutput({ findings: [{ ...FINDING, body: '' }] }),
   ]) {
-    assert.throws(() => validateReview(output, input), /Invalid Crew/)
+    assert.throws(() => validateReview(output, input), /Invalid Hermes/)
     const fixture = createFixture({ output })
-    await assert.rejects(runCrewReview(fixture.args), /Invalid Crew/)
+    await assert.rejects(runHermesReview(fixture.args), /Invalid Hermes/)
     assert.equal(fixture.publications.length, 0)
   }
 })
@@ -392,7 +400,7 @@ test('publishes explicit partial/blocked outcomes and fails instead of claiming 
     const fixture = createFixture({
       output: makeOutput({ review_status: status, findings: [] }),
     })
-    await assert.rejects(runCrewReview(fixture.args), /incomplete/)
+    await assert.rejects(runHermesReview(fixture.args), /incomplete/)
     assert.match(fixture.publications[0].body, /não foi concluída integralmente/)
     assert.ok(!fixture.publications[0].body.includes(`:${HEAD}:complete -->`))
   }
@@ -407,7 +415,7 @@ test('fails safely on HTTP failures, invalid run IDs, failed runs and polling ti
   ]) {
     const fixture = createFixture(options)
     await assert.rejects(
-      runCrewReview(fixture.args),
+      runHermesReview(fixture.args),
       /HTTP 401|invalid run ID|review failed|timed out/,
     )
     assert.equal(fixture.publications.length, 0)
@@ -419,7 +427,7 @@ test('logs the run ID once it is created, so a later failure can be traced', asy
     const fixture = createFixture(options)
     const logs = []
     fixture.args.log = (message) => logs.push(message)
-    await runCrewReview(fixture.args).catch(() => {})
+    await runHermesReview(fixture.args).catch(() => {})
     assert.equal(logs[0], `Hermes review run created: ${RUN_ID}`)
     assert.equal(logs.filter((message) => message.includes(RUN_ID)).length, 1)
   }
@@ -427,7 +435,7 @@ test('logs the run ID once it is created, so a later failure can be traced', asy
     const fixture = createFixture(options)
     const logs = []
     fixture.args.log = (message) => logs.push(message)
-    await assert.rejects(runCrewReview(fixture.args))
+    await assert.rejects(runHermesReview(fixture.args))
     assert.deepEqual(logs, [])
   }
 })
@@ -460,7 +468,7 @@ test('reports the status and error code of a failed run, never its error message
     [{ status: ['private'] }, 'status=invalid'],
   ]) {
     const fixture = createFixture(options)
-    await assert.rejects(runCrewReview(fixture.args), {
+    await assert.rejects(runHermesReview(fixture.args), {
       message: `${prefix} (${details})`,
     })
     assert.equal(fixture.publications.length, 0)
@@ -469,26 +477,26 @@ test('reports the status and error code of a failed run, never its error message
 
 test('deduplicates inline comments across a partial retry and within one result', async () => {
   const first = createFixture()
-  await runCrewReview(first.args)
+  await runHermesReview(first.args)
   const body = first.publications[0].comments[0].body
   const fixture = createFixture({
     output: makeOutput({ findings: [FINDING, FINDING] }),
     comments: [{ path: FINDING.path, line: 2, body }],
   })
-  await runCrewReview(fixture.args)
+  await runHermesReview(fixture.args)
   assert.equal(fixture.publications[0].comments, undefined)
   assert.match(fixture.publications[0].body, /com 1 P2/)
   assert.equal(fixture.updates.length, 0)
   const duplicate = createFixture({
     output: makeOutput({ findings: [FINDING, FINDING] }),
   })
-  await runCrewReview(duplicate.args)
+  await runHermesReview(duplicate.args)
   assert.equal(duplicate.publications[0].comments.length, 1)
 })
 
 test('links each summary row to its inline comment after publishing', async () => {
   const fixture = createFixture()
-  await runCrewReview(fixture.args)
+  await runHermesReview(fixture.args)
   const link = `[Valide a entrada](${COMMENT_URL})`
   assert.ok(!fixture.publications[0].body.includes(COMMENT_URL))
   assert.equal(fixture.updates.length, 1)
@@ -501,10 +509,10 @@ test('links each summary row to its inline comment after publishing', async () =
 
 test('links comments that already exist without updating the review', async () => {
   const first = createFixture()
-  await runCrewReview(first.args)
+  await runHermesReview(first.args)
   const [comment] = first.publications[0].comments
   const fixture = createFixture({ comments: [{ ...comment, html_url: COMMENT_URL }] })
-  await runCrewReview(fixture.args)
+  await runHermesReview(fixture.args)
   assert.ok(fixture.publications[0].body.includes(`](${COMMENT_URL})`))
   assert.equal(fixture.updates.length, 0)
 })
@@ -512,7 +520,7 @@ test('links comments that already exist without updating the review', async () =
 test('keeps the published review when linking the summary fails', async () => {
   const messages = []
   const fixture = createFixture({ updateError: new Error('private response') })
-  await runCrewReview({ ...fixture.args, log: (message) => messages.push(message) })
+  await runHermesReview({ ...fixture.args, log: (message) => messages.push(message) })
   assert.equal(fixture.publications.length, 1)
   assert.ok(messages.some((message) => message.includes('no finding links (Error)')))
   assert.ok(messages.every((message) => !message.includes('private response')))
@@ -533,12 +541,12 @@ test('paginates GitHub reviews before deciding to spend on another run', async (
       },
     ]
   }
-  await runCrewReview(fixture.args)
+  await runHermesReview(fixture.args)
   assert.equal(fixture.requests.length, 0)
 })
 
 test('builds real git context for Unicode filenames, deletions, migrations and oversized diffs', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'crew-review-context-'))
+  const directory = mkdtempSync(join(tmpdir(), 'hermes-review-context-'))
   const runGit = (...args) =>
     execFileSync(
       'git',
@@ -546,9 +554,9 @@ test('builds real git context for Unicode filenames, deletions, migrations and o
         '-c',
         'core.quotePath=false',
         '-c',
-        'user.name=Crew Test',
+        'user.name=Hermes Test',
         '-c',
-        'user.email=crew-test@example.test',
+        'user.email=hermes-test@example.test',
         ...args,
       ],
       { cwd: directory, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
@@ -569,7 +577,7 @@ test('builds real git context for Unicode filenames, deletions, migrations and o
     rmSync(join(directory, 'deleted.txt'))
     write('AGENTS.md', 'UNTRUSTED PR INSTRUCTIONS')
     write('espaço-ação.txt', 'after\n')
-    write('apps/crew/migrations/0001.sql', 'SELECT 1;\n')
+    write('apps/server/migrations/0001.sql', 'SELECT 1;\n')
     write('large.txt', `${'á'.repeat(100_000)}\n`)
     runGit('add', '.')
     runGit('commit', '--quiet', '-m', 'head')
@@ -586,7 +594,7 @@ test('builds real git context for Unicode filenames, deletions, migrations and o
     assert.equal(input.review_md, 'Trusted rules')
     assert.deepEqual(input.regression_facts.deleted_files, ['deleted.txt'])
     assert.deepEqual(input.regression_facts.changed_migrations, [
-      'apps/crew/migrations/0001.sql',
+      'apps/server/migrations/0001.sql',
     ])
     assert.ok(
       input.changed_lines.some(
@@ -693,7 +701,7 @@ test('builds an incremental input from the last reviewed commit, scoped to the P
   assert.equal(input.base_sha, BASE)
   assert.deepEqual(input.changed_files, ['a.ts'])
   assert.deepEqual(input.changed_lines, [{ path: 'a.ts', line: 7 }])
-  assert.equal(reviewInputSchema.safeParse(input).success, true)
+  assertReviewInputShape(input)
   const diffCall = calls.find((args) => args.includes('--unified=40'))
   assert.ok(diffCall.includes(`${REVIEWED}..${HEAD}`))
   assert.deepEqual(diffCall.slice(diffCall.indexOf('--')), ['--', 'a.ts'])
@@ -718,11 +726,11 @@ test('falls back to the next reviewed commit, then to a full review, when histor
 
 test('publishes an incremental review while selecting CI by the whole PR', async () => {
   const fixture = createFixture({ reviews: [botReview(OLDER), botReview(REVIEWED)] })
-  await runCrewReview(fixture.args)
+  await runHermesReview(fixture.args)
   const input = readRunInput(fixture.requests[0].config)
   assert.equal(input.review_mode, 'incremental')
   assert.equal(input.range_base_sha, REVIEWED)
-  assert.equal(reviewInputSchema.safeParse(input).success, true)
+  assertReviewInputShape(input)
   const ciRangeCall = fixture.gitCalls.find((args) => args.includes('--no-renames'))
   assert.equal(ciRangeCall.at(-1), `${BASE}..${HEAD}`)
   const review = fixture.publications[0]
@@ -767,11 +775,14 @@ test('keeps only the hunks that add commentable lines and files deleted by the P
   assert.equal(filterDiffHunks('plain text', []), 'plain text')
 })
 
-test('sends only PR hunks of an incremental review to Crew', () => {
+test('sends only PR hunks of an incremental review to Hermes', () => {
   const { runGit } = createRangeGit({
     prFiles: ['a.ts'],
     incrementalFiles: ['a.ts', 'from-main.ts'],
-    lines: { pr: { 'a.ts': [2, 42] }, incremental: { 'a.ts': [2, 42], 'from-main.ts': [2] } },
+    lines: {
+      pr: { 'a.ts': [2, 42] },
+      incremental: { 'a.ts': [2, 42], 'from-main.ts': [2] },
+    },
     diff: MIXED_DIFF,
   })
   const input = buildReviewInput(PR, runGit, { reviewedShas: [REVIEWED] })
@@ -825,7 +836,7 @@ test('skips an incremental review whose only changes since the last review are d
   const logs = []
   const isDiffContent = (args) => args[0] === 'diff' && !args.includes('--name-only')
   const deletionOnlyDiff = `diff --git a/${FINDING.path} b/${FINDING.path}\n--- a/${FINDING.path}\n+++ b/${FINDING.path}\n@@ -1,2 +1 @@\n first\n-second\n`
-  await runCrewReview({
+  await runHermesReview({
     ...fixture.args,
     runGit: (...args) =>
       isDiffContent(args) ? deletionOnlyDiff : fixture.args.runGit(...args),
@@ -849,7 +860,13 @@ test('describes unexpected failures without leaking private details', () => {
   const github = Object.assign(new Error('Command failed: gh api secret-token'), {
     path: 'gh',
     status: 1,
-    spawnargs: ['gh', 'api', 'repos/JohnPetros/stardust/pulls/647/reviews', '--input', '-'],
+    spawnargs: [
+      'gh',
+      'api',
+      'repos/JohnPetros/stardust/pulls/647/reviews',
+      '--input',
+      '-',
+    ],
     stderr: 'gh: Unprocessable Entity secret-token (HTTP 422)',
   })
   assert.equal(
@@ -887,14 +904,14 @@ test('parses the Hermes answer as JSON, tolerating only one surrounding fence', 
     assert.throws(() => parseReviewOutput(text), /Hermes/)
   }
   const fixture = createFixture({ output: 'not json' })
-  await assert.rejects(runCrewReview(fixture.args), /did not return JSON/)
+  await assert.rejects(runHermesReview(fixture.args), /not JSON/)
   assert.equal(fixture.publications.length, 0)
 })
 
 test('keeps polling through the non-terminal Hermes states until the run completes', async () => {
   for (const status of ['started', 'queued', 'running', 'unknown']) {
     const fixture = createFixture({ statuses: [status, status, 'completed'] })
-    await runCrewReview(fixture.args)
+    await runHermesReview(fixture.args)
     assert.equal(fixture.requests.length, 4)
     assert.equal(fixture.publications.length, 1)
   }

@@ -8,23 +8,24 @@ import {
   formatReviewSummary,
   REVIEW_AREAS,
   SEVERITIES,
-} from './format-crew-pr-review.mjs'
+} from './format-hermes-pr-review.mjs'
 
 const CI_WORKFLOWS = [
   'core-package-ci.yaml',
   'server-app-ci.yaml',
   'web-app-ci.yaml',
   'backoffice-app-ci.yaml',
-  'crew-app-ci.yaml',
 ]
 const MAX_DIFF_BYTES = 180_000
 const BOT_LOGIN = 'github-actions[bot]'
+// The `crew-code-review` marker is kept so reviews published before the move to Hermes
+// still count for incremental reviews.
 const REVIEW_MARKER = /^<!-- crew-code-review:([0-9a-f]{40}):complete -->/
 const HERMES_AGENT = 'pr-reviewer'
 const RUN_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/
 const sleep = (milliseconds) => new Promise((done) => setTimeout(done, milliseconds))
 
-class CrewReviewError extends Error {}
+class HermesReviewError extends Error {}
 
 function git(...args) {
   return execFileSync('git', ['-c', 'core.quotePath=false', ...args], {
@@ -66,22 +67,22 @@ export function selectApplicableWorkflows(readWorkflow, changedFiles) {
     const source = readWorkflow(`.github/workflows/${file}`)
     if (!source) return false // Workflow deleted by this PR.
     if (!/^ {2}pull_request:\s*$/m.test(source) || /^ {4}paths-ignore:/m.test(source)) {
-      throw new CrewReviewError(`Unsupported CI trigger in ${file}`)
+      throw new HermesReviewError(`Unsupported CI trigger in ${file}`)
     }
     const lines = source.split('\n')
     const start = lines.findIndex((line) => /^ {4}paths:/.test(line))
     if (start === -1) return true
     if (lines[start].trim() !== 'paths:')
-      throw new CrewReviewError(`Unsupported CI paths in ${file}`)
+      throw new HermesReviewError(`Unsupported CI paths in ${file}`)
     const patterns = []
     for (const line of lines.slice(start + 1)) {
       if (!line.trim() || line.trim().startsWith('#')) continue
       if (!/^ {6}/.test(line)) break
       const match = /^ {6}- ['"]([^'"\\]+)['"]\s*$/.exec(line)
-      if (!match) throw new CrewReviewError(`Unsupported CI path in ${file}`)
+      if (!match) throw new HermesReviewError(`Unsupported CI path in ${file}`)
       patterns.push(match[1])
     }
-    if (!patterns.length) throw new CrewReviewError(`Empty CI paths in ${file}`)
+    if (!patterns.length) throw new HermesReviewError(`Empty CI paths in ${file}`)
     return changedFiles.some((path) => {
       let isIncluded = false
       for (const pattern of patterns) {
@@ -135,7 +136,7 @@ function listChangedLines(runGit, diffArgs, range, paths) {
 }
 
 // Keeps only the hunks that add at least one line the review may comment on, so the
-// text sent to Crew does not carry what a merge from main brought into the same file.
+// text sent to Hermes does not carry what a merge from main brought into the same file.
 export function filterDiffHunks(diff, changedLines) {
   const allowed = new Set(changedLines.map(({ path, line }) => `${path}:${line}`))
   return diff
@@ -171,17 +172,19 @@ export function buildReviewInput(pr, runGit = git, { reviewedShas = [] } = {}) {
   const base = pr.base.sha
   const head = pr.head.sha
   if (![base, head].every((sha) => /^[0-9a-f]{40}$/.test(sha))) {
-    throw new CrewReviewError('Invalid PR commit SHA')
+    throw new HermesReviewError('Invalid PR commit SHA')
   }
   runGit('fetch', '--no-tags', 'origin', `refs/pull/${pr.number}/head`)
   if (runGit('rev-parse', 'FETCH_HEAD').trim() !== head) {
-    throw new CrewReviewError('PR head changed while fetching')
+    throw new HermesReviewError('PR head changed while fetching')
   }
   const rangeBase = runGit('merge-base', base, head).trim()
   const prRange = `${rangeBase}..${head}`
   const diffArgs = ['diff', '--no-ext-diff', '--no-textconv', '--find-renames']
   const listPaths = (range, ...extra) =>
-    runGit(...diffArgs, '--name-only', ...extra, '-z', range).split('\0').filter(Boolean)
+    runGit(...diffArgs, '--name-only', ...extra, '-z', range)
+      .split('\0')
+      .filter(Boolean)
   const prFiles = listPaths(prRange)
 
   // Incremental reviews cover only what changed since the last complete review, and
@@ -190,9 +193,10 @@ export function buildReviewInput(pr, runGit = git, { reviewedShas = [] } = {}) {
   const range = reviewedSha ? `${reviewedSha}..${head}` : prRange
   const inPr = new Set(prFiles)
   const changedFiles = reviewedSha ? listPaths(range).filter((p) => inPr.has(p)) : prFiles
-  const deletedFiles = (reviewedSha
-    ? listPaths(range, '--diff-filter=D')
-    : listPaths(prRange, '--diff-filter=D')
+  const deletedFiles = (
+    reviewedSha
+      ? listPaths(range, '--diff-filter=D')
+      : listPaths(prRange, '--diff-filter=D')
   ).filter((path) => !reviewedSha || inPr.has(path))
   let changedLines = listChangedLines(runGit, diffArgs, range, changedFiles)
   if (reviewedSha) {
@@ -279,12 +283,12 @@ function describeRunFailure(run) {
 // rejected without echoing the text.
 export function parseReviewOutput(text) {
   if (typeof text !== 'string')
-    throw new CrewReviewError('Hermes returned no review output')
+    throw new HermesReviewError('Hermes returned no review output')
   const fenced = text.trim().match(/^```(?:json)?\s*\n([\s\S]*)\n```$/)
   try {
     return JSON.parse(fenced ? fenced[1] : text)
   } catch {
-    throw new CrewReviewError('Invalid Crew review output: Hermes did not return JSON')
+    throw new HermesReviewError('Invalid Hermes review output: not JSON')
   }
 }
 
@@ -298,7 +302,7 @@ export function validateReview(output, input) {
     !Array.isArray(output.findings) ||
     output.findings.length > 20
   ) {
-    throw new CrewReviewError('Invalid Crew review output or mismatched head SHA')
+    throw new HermesReviewError('Invalid Hermes review output or mismatched head SHA')
   }
   const allowed = new Set(
     input.changed_lines.map(({ path, line }) => JSON.stringify([path, line])),
@@ -315,7 +319,9 @@ export function validateReview(output, input) {
       !input.changed_files.includes(finding.path) ||
       !allowed.has(JSON.stringify([finding.path, finding.line]))
     ) {
-      throw new CrewReviewError('Invalid Crew finding or location outside added PR lines')
+      throw new HermesReviewError(
+        'Invalid Hermes finding or location outside added PR lines',
+      )
     }
   }
   return output
@@ -376,14 +382,14 @@ async function publishReview({ api, root, output, input, log }) {
       await api(`${root}/reviews/${review.id}`, { body }, 'PUT')
     } catch (error) {
       log(
-        `::warning title=Crew PR review::The summary has no finding links (${describeUnexpectedError(error)}).`,
+        `::warning title=Hermes PR review::The summary has no finding links (${describeUnexpectedError(error)}).`,
       )
     }
   }
   return comments.length
 }
 
-export async function runCrewReview({
+export async function runHermesReview({
   event,
   env = process.env,
   api = github,
@@ -402,7 +408,7 @@ export async function runCrewReview({
     pr.head.repo?.full_name !== 'JohnPetros/stardust' ||
     pr.base.ref !== 'main'
   ) {
-    log('Crew review skipped: PR is draft, external, or outside main.')
+    log('Hermes review skipped: PR is draft, external, or outside main.')
     return
   }
   const root = `repos/JohnPetros/stardust/pulls/${pr.number}`
@@ -417,11 +423,11 @@ export async function runCrewReview({
         review.body?.startsWith(marker),
     )
   ) {
-    log('This commit already has a complete Crew review.')
+    log('This commit already has a complete Hermes review.')
     return
   }
   if (!env.HERMES_API_URL || !env.HERMES_API_KEY) {
-    throw new CrewReviewError(
+    throw new HermesReviewError(
       'Configure GitHub secrets HERMES_API_URL and HERMES_API_KEY',
     )
   }
@@ -433,14 +439,14 @@ export async function runCrewReview({
     hermesUrl.search ||
     hermesUrl.hash
   ) {
-    throw new CrewReviewError(
+    throw new HermesReviewError(
       'HERMES_API_URL must be an HTTPS base URL without credentials, query or fragment',
     )
   }
   const input = buildReviewInput(pr, runGit, {
     reviewedShas: listReviewedShas(reviews, pr.head.sha),
   })
-  // An incremental range that only deletes lines leaves no hunk to comment on, and Crew
+  // An incremental range that only deletes lines leaves no hunk to comment on, and Hermes
   // rejects an empty diff.
   if (!input.changed_files.length || !input.diff.trim()) {
     log('No changes to review.')
@@ -475,7 +481,7 @@ export async function runCrewReview({
       current.head.sha !== pr.head.sha ||
       current.base.sha !== pr.base.sha
     )
-      throw new CrewReviewError('PR changed or closed; refusing stale review')
+      throw new HermesReviewError('PR changed or closed; refusing stale review')
   }
   let isReady = expected.length === 0
   for (let attempt = 0; !isReady && attempt < ciAttempts; attempt += 1) {
@@ -496,16 +502,16 @@ export async function runCrewReview({
       )[0]
       if (latest?.status !== 'completed') return false
       if (latest.conclusion !== 'success')
-        throw new CrewReviewError(`CI failed: ${file} (${latest.conclusion})`)
+        throw new HermesReviewError(`CI failed: ${file} (${latest.conclusion})`)
       return true
     })
     if (!isReady) {
       await assertCurrentHead()
-      log('Waiting for applicable Stardust CI, including Crew when triggered.')
+      log('Waiting for applicable Stardust CI, before the review.')
       await pause(10_000)
     }
   }
-  if (!isReady) throw new CrewReviewError('Timed out waiting for Stardust CI')
+  if (!isReady) throw new HermesReviewError('Timed out waiting for Stardust CI')
   await assertCurrentHead()
 
   // The `pr-reviewer` Hermes agent has no tools: everything it reviews travels in the
@@ -526,52 +532,52 @@ export async function runCrewReview({
       ...(body && { body: JSON.stringify(body) }),
     })
     if (!response.ok)
-      throw new CrewReviewError(`Hermes API failed with HTTP ${response.status}`)
+      throw new HermesReviewError(`Hermes API failed with HTTP ${response.status}`)
     return response.json()
   }
   const created = await hermesApi(runsUrl, { input: JSON.stringify(input) })
   if (!RUN_ID_PATTERN.test(created.run_id)) {
-    throw new CrewReviewError('Hermes returned an invalid run ID')
+    throw new HermesReviewError('Hermes returned an invalid run ID')
   }
   log(`Hermes review run created: ${created.run_id}`)
   let output
   for (let attempt = 0; attempt < reviewAttempts; attempt += 1) {
     const run = await hermesApi(`${runsUrl}/${created.run_id}`)
     if (run.run_id !== created.run_id)
-      throw new CrewReviewError('Hermes returned a mismatched run ID')
+      throw new HermesReviewError('Hermes returned a mismatched run ID')
     if (run.status === 'completed') {
       output = validateReview(parseReviewOutput(run.output), input)
       break
     }
     // `unknown` is not terminal: Hermes reports it while a restarted gateway recovers.
     if (!['started', 'queued', 'running', 'unknown'].includes(run.status)) {
-      throw new CrewReviewError(
+      throw new HermesReviewError(
         `Hermes review failed or returned an unexpected status (${describeRunFailure(run)})`,
       )
     }
     await pause(10_000)
   }
-  if (!output) throw new CrewReviewError('Crew review timed out')
+  if (!output) throw new HermesReviewError('Hermes review timed out')
   await assertCurrentHead()
   const commentsCount = await publishReview({ api, root, output, input, log })
   log(
-    `Crew review published: ${output.review_status}, ${commentsCount} inline finding(s).`,
+    `Hermes review published: ${output.review_status}, ${commentsCount} inline finding(s).`,
   )
   if (output.review_status !== 'complete')
-    throw new CrewReviewError('Crew review is incomplete; see PR review')
+    throw new HermesReviewError('Hermes review is incomplete; see PR review')
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
-    await runCrewReview({
+    await runHermesReview({
       event: JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8')),
     })
   } catch (error) {
     // Do not dump subprocess errors, HTTP responses or input containing private data.
     console.error(
-      error instanceof CrewReviewError
+      error instanceof HermesReviewError
         ? error.message
-        : `Crew review failed (${describeUnexpectedError(error)}). Check GitHub access and Crew health; no private error details are logged.`,
+        : `Hermes review failed (${describeUnexpectedError(error)}). Check GitHub access and Hermes health; no private error details are logged.`,
     )
     process.exitCode = 1
   }
