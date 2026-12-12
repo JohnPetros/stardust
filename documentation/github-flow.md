@@ -23,7 +23,7 @@ version reaches `production` only through a release Pull Request from
 | Branch       | Responsibility                            | Deployment                                             |
 | ------------ | ----------------------------------------- | ------------------------------------------------------ |
 | `main`       | Integration of approved changes           | Web and Server staging; Backoffice CD                  |
-| `production` | Published production state of the Web App | Web and Server production, through the release merge   |
+| `production` | Published production state of the Web App | Server and then Web production, after `Create release`  |
 
 Rules:
 
@@ -228,14 +228,18 @@ exercised in the browser.
 
 | Component         | Production trigger                                                                                                                         |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `apps/web`        | `web-app-production-cd.yaml`, when a GitHub Release is published                                                                           |
-| `apps/server`     | `server-app-production-cd.yml`, on push to `production` (the release merge) that touches the Server or its packages; applies migrations before requesting the deploy |
+| `apps/web`        | `web-app-production-cd.yaml`, after `Server app CD` succeeds for a release; deploys the same release commit                                   |
+| `apps/server`     | `server-app-production-cd.yml`, after `Create release` succeeds for a `release/*` Pull Request; applies migrations before requesting the deploy |
 | `apps/backoffice` | `backoffice-app-production-cd.yaml`, on push to `main` that touches it or its packages                                                     |
 
 The production jobs use the `production` GitHub Environment. The Web and the
-Server reach production only through a release: merging the release Pull Request
-into `production` deploys the Server, and the GitHub Release it publishes deploys
-the Web. Merges into `main` never deploy them to production. The Coolify
+Server reach production only through a validated release, in a chain: once
+`Create release` succeeds for the merged release Pull Request, `Server app CD`
+checks out `production`, requires a `v*` tag on it, migrates and deploys the Server;
+only when it succeeds does `Web app CD to Coolify` deploy the Web at the same
+commit. A failed release validation or Server deployment stops the chain before
+the Web, so the new Web never goes live against an old Server or schema. Merges
+into `main` never deploy them to production. The Coolify
 production applications of the Web and the Server must build the `production`
 branch, because each deployment checks that Coolify built the released commit.
 
@@ -294,8 +298,8 @@ successful `Hermes release E2E testing` run for the same PR and head SHA.
 Merging into `production` triggers `release.yaml`, which validates the
 title and the branch, checks that the merged tree equals the validated head tree,
 checks that the release E2E run succeeded, creates the annotated tag and the
-GitHub Release, and publishes the links on the PR. Publishing the GitHub
-Release triggers the Web App production deployment.
+GitHub Release, and publishes the links on the PR. Its success starts the
+production deployment chain: the Server first, then the Web.
 
 ### Correcting an open release PR
 
