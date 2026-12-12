@@ -212,7 +212,8 @@ Merging a PR into `main` that touches `apps/server`, `packages/core` or
 GitHub Environment. It runs the preflight, applies the Server migrations,
 uploads the planet images to the staging bucket, reseeds the staging database
 (`db:seed:staging`), requests the Coolify deploy and checks the deployed SHA and
-the health endpoint. A single manual run with `initial_cutover` adopts the
+the health endpoint. A manual run without `initial_cutover` does the same
+redeploy on demand; a single manual run with `initial_cutover` adopts the
 legacy staging baseline before the first migration; an empty database (a fresh
 Supabase project) is detected and migrated from scratch without adoption. It never touches production
 and does not depend on `PRODUCTION_RELEASES_PAUSED`.
