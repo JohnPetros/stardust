@@ -950,7 +950,8 @@ roda no VPS como serviço do Coolify, sem código no repositório (veja
 `Hermes PR review` usa
 `pull_request_target`, executa `scripts/run-hermes-pr-review.mjs` do base confiável
 sem instalar dependências nem executar código do PR, aguarda somente os CIs
-aplicáveis e publica resumo e comentários
+aplicáveis, reage com 👀 no PR quando a run do Hermes começa (se a reação falhar,
+o check registra um aviso e a revisão segue) e publica resumo e comentários
 inline via token do Actions. O formato fica em
 `scripts/format-hermes-pr-review.mjs`: o resumo traz veredito, contagem por
 severidade e uma tabela de apontamentos com link para cada comentário inline. Os
