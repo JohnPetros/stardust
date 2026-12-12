@@ -150,10 +150,30 @@ describe('useStar', () => {
     )
   })
 
-  it('should tell to open the planet when a star of a not opened planet is locked', () => {
+  it('should tell to open the planet when a star of a liberated planet is locked', () => {
     const { result } = Hook({ space: { trail: makeTrail({ opened: false }) } })
 
     expect(result.current.view.unlockHint).toBe('Abra o planeta para liberar')
+  })
+
+  it('should tell to complete the previous planet when a star of a locked planet is locked', () => {
+    const nextPlanetStar = StarsFaker.fakeDto({ number: 1 })
+    const nextPlanet = Planet.create(
+      PlanetsFaker.fakeDto({ position: 2, stars: [nextPlanetStar] }),
+    )
+    const trail = GalaxyTrail.create({
+      planets: [planet, nextPlanet],
+      completedStarsIds: IdsList.create([]),
+      openedPlanetsIds: IdsList.create([planet.id.value]),
+    })
+
+    const { result } = Hook({
+      starId: Id.create(nextPlanetStar.id as string),
+      planetId: nextPlanet.id,
+      space: { trail },
+    })
+
+    expect(result.current.view.unlockHint).toBe('Conclua o planeta anterior para liberar')
   })
 
   it('should tell to complete the previous star when a star of an opened planet is locked', () => {

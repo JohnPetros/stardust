@@ -38,7 +38,9 @@ function getUnlockHint(
   previousStarNumber: number | null,
 ) {
   if (state !== 'locked') return null
-  if (planetState !== 'opened') return 'Abra o planeta para liberar'
+  // A locked planet still waits for the previous one; only a liberated one waits to be opened.
+  if (planetState === 'locked') return 'Conclua o planeta anterior para liberar'
+  if (planetState === 'liberated') return 'Abra o planeta para liberar'
   if (previousStarNumber === null) return 'Conclua a estrela anterior para liberar'
 
   return `Conclua a estrela ${previousStarNumber} para liberar`
