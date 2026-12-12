@@ -15,8 +15,8 @@ const localSeedConfigSchema = z.object({
 
 const stagingSeedConfigSchema = z.object({
   DATABASE_URL: z.string().url(),
-  USER_EXPLORER_PASSWORD: z.string().min(12),
-  SEED_ADMIN_USER_PASSWORD: z.string().min(12),
+  EXPLORER_USER_PASSWORD: z.string().min(12),
+  ADMIN_USER_PASSWORD: z.string().min(12),
 })
 
 export type SeedAccount = {
@@ -88,8 +88,8 @@ function readStagingSeedConfig(environment: NodeJS.ProcessEnv) {
   validateStagingDatabase(environment, env.DATABASE_URL)
   const [explorer, admin] = readAccounts()
   const accounts: SeedAccount[] = [
-    { ...explorer, password: env.USER_EXPLORER_PASSWORD },
-    { ...admin, password: env.SEED_ADMIN_USER_PASSWORD },
+    { ...explorer, password: env.EXPLORER_USER_PASSWORD },
+    { ...admin, password: env.ADMIN_USER_PASSWORD },
   ]
   return { databaseUrl: env.DATABASE_URL, accounts }
 }
