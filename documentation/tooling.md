@@ -618,8 +618,8 @@ staging durante a execução. O entry point é
 
 Prepare o stack e aplique as migrations com `pnpm --filter @stardust/server run db:test`.
 As contas locais são fixtures públicas fixas definidas em
-`apps/server/src/database/seeders/seed-accounts.json`: `explorer@stardust-app.com.br`
-e `studio@stardust.local`. Seus IDs terminam em `0001` e `0002`, respectivamente.
+`apps/server/src/database/seeders/seed-accounts.json`: `stardust.app.team+explorer@gmail.com`
+e `stardust.app.team+admin@gmail.com`. Seus IDs terminam em `0001` e `0002`, respectivamente.
 O seed não usa `WEB_APP_E2E_*` ou `BACKOFFICE_APP_E2E_*`. Inclua o UUID completo do
 Backoffice (`00000000-0000-4000-8000-000000000002`) em `GOD_ACCOUNT_IDS` da raiz e do
 Server local. Para o Playwright manual, carregue o exportador correspondente com
@@ -644,8 +644,8 @@ reverte também o reset de Auth; o pool fecha ao concluir ou falhar.
 
 `pnpm --filter @stardust/server run db:seed:staging` (`seed.ts --environment staging`)
 carrega o mesmo catálogo versionado e as contas de demonstração no projeto de staging
-(`rxffdkvohnabhaicsakw`), sem ler o `.env.local`: `DATABASE_URL`, `USER_EXPLORER_PASSWORD`
-e `SEED_ADMIN_USER_PASSWORD` vêm só de variáveis de ambiente (no CD, de secrets do
+(`rxffdkvohnabhaicsakw`), sem ler o `.env.local`: `DATABASE_URL`, `EXPLORER_USER_PASSWORD`
+e `ADMIN_USER_PASSWORD` vêm só de variáveis de ambiente (no CD, de secrets do
 environment `staging`). A guarda recusa, antes de qualquer escrita, a ausência das
 senhas, os projetos de produção (`oofacaphsxarurlefvbz` e o antigo `aukqejqsiqsqowafpppb`) ou qualquer outro projeto e `MODE=production`;
 `--environment local` (o padrão de `db:seed`) mantém a guarda de loopback e as senhas
