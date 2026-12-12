@@ -16,7 +16,8 @@ export function useErrorPage({ telemetryProvider, notificationService, error }: 
   }
 
   useEffect(() => {
-    if (CLIENT_ENV.mode === 'development') return
+    // Only deployed environments report errors; development and testing stay silent.
+    if (CLIENT_ENV.mode !== 'production' && CLIENT_ENV.mode !== 'staging') return
 
     async function sendErrorNotification() {
       await notificationService.sendErrorNotification('web', error.message)

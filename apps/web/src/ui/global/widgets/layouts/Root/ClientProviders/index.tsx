@@ -25,9 +25,8 @@ export const ClientProviders = ({ accountDto, accessToken, children }: ClientPro
   const isTestingMode = checkTestingMode()
 
   useEffect(() => {
-    if (process.env.NODE_ENV === 'development' || CLIENT_ENV.mode === 'development') {
-      return
-    }
+    // Analytics only runs in deployed environments, never in development or testing.
+    if (CLIENT_ENV.mode !== 'production' && CLIENT_ENV.mode !== 'staging') return
 
     const { posthogProjectToken, posthogHost } = CLIENT_ENV
     if (!posthogProjectToken || !posthogHost) return
