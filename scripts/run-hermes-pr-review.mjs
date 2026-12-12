@@ -343,6 +343,20 @@ function listInlineFindings(findings) {
   return inlineFindings
 }
 
+// Shows on the PR that Hermes picked it up. GitHub keeps one reaction per user, so later
+// runs do not add another one, and a failure here never stops the review.
+async function addStartReaction({ api, number, log }) {
+  try {
+    await api(`repos/JohnPetros/stardust/issues/${number}/reactions`, {
+      content: 'eyes',
+    })
+  } catch (error) {
+    log(
+      `::warning title=Hermes PR review::The PR has no start reaction (${describeUnexpectedError(error)}).`,
+    )
+  }
+}
+
 async function publishReview({ api, root, output, input, log }) {
   const inlineFindings = listInlineFindings(output.findings)
   const findings = inlineFindings.map(({ finding }) => finding)
@@ -531,6 +545,7 @@ export async function runHermesReview({
     throw new HermesReviewError('Hermes returned an invalid run ID')
   }
   log(`Hermes review run created: ${created.run_id}`)
+  await addStartReaction({ api, number: pr.number, log })
   let output
   for (let attempt = 0; attempt < reviewAttempts; attempt += 1) {
     const run = await hermesApi(`${runsUrl}/${created.run_id}`)

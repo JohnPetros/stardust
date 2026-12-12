@@ -93,6 +93,7 @@ function createFixture(options = {}) {
   const requests = []
   const publications = []
   const updates = []
+  const reactions = []
   const gitCalls = []
   const ciCalls = []
   let pollsCount = 0
@@ -120,6 +121,11 @@ function createFixture(options = {}) {
       if (options.updateError) throw options.updateError
       updates.push({ path, body: body.body })
       return { id: 123 }
+    }
+    if (path.endsWith('/reactions')) {
+      if (options.reactionError) throw options.reactionError
+      reactions.push({ path, body })
+      return { id: 456 }
     }
     if (body) {
       publications.push(body)
@@ -169,6 +175,7 @@ function createFixture(options = {}) {
     requests,
     publications,
     updates,
+    reactions,
     gitCalls,
     ciCalls,
     args: {
@@ -221,6 +228,29 @@ test('calls Hermes with the strict input and publishes RIGHT-side findings on th
     /^### 🟠 P2 · Segurança\n\n\*\*Valide a entrada\*\*\n\n/,
   )
   assert.ok(fixture.gitCalls.every((args) => args[0] !== 'checkout'))
+})
+
+test('reacts with eyes on the PR once the Hermes run starts', async () => {
+  const fixture = createFixture()
+  await runHermesReview(fixture.args)
+  assert.deepEqual(fixture.reactions, [
+    {
+      path: 'repos/JohnPetros/stardust/issues/1/reactions',
+      body: { content: 'eyes' },
+    },
+  ])
+  const refused = createFixture({ httpError: 503 })
+  await assert.rejects(runHermesReview(refused.args), /HTTP 503/)
+  assert.deepEqual(refused.reactions, [])
+})
+
+test('publishes the review even when the reaction fails', async () => {
+  const fixture = createFixture({ reactionError: new Error('private detail') })
+  const logs = []
+  await runHermesReview({ ...fixture.args, log: (line) => logs.push(line) })
+  assert.equal(fixture.publications.length, 1)
+  assert.ok(logs.some((line) => line.includes('no start reaction')))
+  assert.ok(logs.every((line) => !line.includes('private detail')))
 })
 
 test('waits for the applicable CI and refuses a failing check before requesting a paid review', async () => {
