@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       initial_cutover:
-        description: Adopt the legacy staging baseline once, then apply the server-owned migrations
+        description: Adopt the legacy staging baseline once, then apply the server-owned migrations (leave off for a normal redeploy)
         required: true
         type: boolean
         default: false
@@ -53,13 +53,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Validate the requested operation
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.initial_cutover }}" != "true" ]; then
-            echo "Manual runs are only for the initial cutover." >&2
-            exit 1
-          fi
-
       - name: Detect an empty database
         id: database
         run: |
@@ -79,8 +72,9 @@ jobs:
           pnpm --filter @stardust/server run db:preflight --environment dev --phase legacy
           pnpm --filter @stardust/server run db:adopt --environment dev --phase legacy
 
-      - name: Require completed cutover on normal pushes
-        if: ${{ github.event_name == 'push' && steps.database.outputs.empty != 'true' }}
+      - name: Require completed cutover on normal runs
+        # Pushes and manual runs without `initial_cutover` redeploy a database already in the server-owned phase.
+        if: ${{ inputs.initial_cutover != true && steps.database.outputs.empty != 'true' }}
         run: pnpm --filter @stardust/server run db:preflight --environment dev --phase server-owned
 
       - name: Apply server-owned migrations
