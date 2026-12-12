@@ -148,7 +148,7 @@ afetados depois da troca.
 | ----------- | ---------------------- | ------------------------------------------------------------------------------------------------------ |
 | web prod    | Desabilitado           | GitHub Actions workflow em `release: published` aciona webhook do Coolify                              |
 | web staging | Habilitado             | Push em `main` (paths: `apps/web/**`, `packages/core/**`, `packages/validation/**`, `packages/lsp/**`) |
-| server      | Depende da preferência | Push em `main` (paths: `apps/server/**`, `packages/core/**`, `packages/validation/**`) via workflow    |
+| server      | Desabilitado           | Merge do PR de release em `production` (paths: `apps/server/**`, `packages/core/**`, `packages/validation/**`) via workflow `Server app CD`, que migra e aciona o webhook |
 | server staging | Desabilitado no Coolify | Push relevante em `main` ou execução manual do workflow `Server app staging CD` (redeploy normal ou `initial_cutover`), que migra, envia as imagens e os vídeos, roda o seed e aciona o webhook |
 | backoffice      | Habilitado             | Push em `main` (paths: `apps/backoffice/**`)                                                               |
 
@@ -184,7 +184,7 @@ afetados depois da troca.
 | --------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------- |
 | `server-app-ci.yaml`              | PR → `main` (paths server)   | Codecheck, typecheck, testes, build                                                          |
 | `core-mutation-ci.yaml`           | PR → `main` (paths core)     | Testes de mutação (Stryker) dos casos de uso do Core e gate de score                         |
-| `server-app-cd-coolify.yml`       | Push → `main` (paths server) | Migra banco (Supabase CLI) → aciona webhook Coolify                                          |
+| `server-app-production-cd.yml`    | Push → `production` (paths server) ou `workflow_dispatch` (cutover inicial ou rollback de acesso) | Preflight → migrate → preflight → webhook Coolify → SHA e health; environment `production` |
 | `server-app-staging-cd.yml`       | Push → `main` (paths server) ou `workflow_dispatch` (redeploy normal ou `initial_cutover`) | Preflight → migrate → preflight → imagens e vídeos no R2 de staging → seed de staging → webhook Coolify → SHA e health; environment `staging`, grupo `stardust-web-staging` |
 | `web-app-ci.yaml`                 | PR → `main` (paths web)      | Codecheck, typecheck, testes, build                                                          |
 | `web-app-cd-coolify.yaml`         | Release published            | Aciona webhook Coolify → notifica Discord                                                    |
@@ -333,8 +333,12 @@ e tem `production` como destino. Ele então:
    release notes;
 7. publica no PR os links para a tag, a GitHub Release e os deploys.
 
-Uma GitHub Release publicada dispara o `web-app-production-cd.yaml`, que chama o
-webhook de produção do Coolify. O deploy da Web App pode ser acompanhado pelos
+O merge em `production` dispara o `server-app-production-cd.yml` quando a release
+toca o Server, e a GitHub Release publicada dispara o `web-app-production-cd.yaml`;
+os dois chamam o webhook de produção do Coolify. As aplicações de produção do
+Server e da Web no Coolify devem construir a branch `production`, porque cada
+deploy confere que o Coolify construiu o commit da release. Merges em `main` não
+chegam à produção. O deploy da Web App pode ser acompanhado pelos
 workflows do GitHub Actions e pelo painel do Coolify.
 
 ### GitHub Secrets necessários
@@ -385,7 +389,7 @@ O workflow `server-app-staging-cd.yml` (`Server app staging CD`) roda no environ
 5. `pnpm --filter @stardust/server run db:seed:staging`: recarrega o catálogo, as contas de demonstração e o progresso do Explorer de staging (trilha parcial em `logica-de-programacao` e `galaxia-de-teste` com todas as estrelas concluídas, para o E2E de release) só no projeto de staging, com as senhas de `EXPLORER_USER_PASSWORD` e `ADMIN_USER_PASSWORD`; recusa produção ou outro projeto antes de qualquer escrita;
 6. webhook do Coolify (`COOLIFY_WEBHOOK_SERVER_STG`), espera do deploy, conferência do SHA implantado e health `2xx` em `https://server-staging.stardust-app.com.br/health`. O `/health` do Server responde `503` quando qualquer dependência (Postgres, Redis, Inngest, Supabase Auth ou R2) está `DOWN`, então esse passo falha enquanto uma delas estiver fora; o `/live` só confirma que o processo está de pé.
 
-O grupo de concorrência `stardust-web-staging` é compartilhado com o CD da Web e com o E2E de release, sem cancelamento, para que o seed nunca recarregue o banco durante o E2E. O workflow não depende de `PRODUCTION_RELEASES_PAUSED`. Nenhum passo toca produção.
+O grupo de concorrência `stardust-web-staging` é compartilhado com o CD da Web e com o E2E de release, sem cancelamento, para que o seed nunca recarregue o banco durante o E2E. Nenhum passo toca produção.
 
 ---
 
@@ -430,7 +434,7 @@ O rollback de acesso continua restrito ao estado de transição exato (três lin
 
 #### Pré-condição de produção: trilha da galáxia
 
-As migrations `0006`–`0008` (fatos de progresso, catálogo de dez planetas e remoção das tabelas de desbloqueio) zeram o progresso da trilha e removem tabelas. O CD do Server de produção continua bloqueado pela variable `PRODUCTION_RELEASES_PAUSED` até o release conjunto com a Web, e liberar exige um backup verificado do banco de produção antes de despausar. O Server de staging valida o mesmo caminho antes, sem depender dessa variable.
+As migrations `0006`–`0008` (fatos de progresso, catálogo de dez planetas e remoção das tabelas de desbloqueio) zeram o progresso da trilha e removem tabelas. Elas chegam à produção no release conjunto com a Web, e o merge desse PR de release exige antes um backup verificado do banco de produção. O Server de staging valida o mesmo caminho antes.
 
 #### Passo de release: imagens dos planetas
 

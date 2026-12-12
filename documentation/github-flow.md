@@ -22,8 +22,8 @@ version reaches `production` only through a release Pull Request from
 
 | Branch       | Responsibility                            | Deployment                                             |
 | ------------ | ----------------------------------------- | ------------------------------------------------------ |
-| `main`       | Integration of approved changes           | Web and Server staging; Server and Backoffice CD       |
-| `production` | Published production state of the Web App | Web production, through the published GitHub Release   |
+| `main`       | Integration of approved changes           | Web and Server staging; Backoffice CD                  |
+| `production` | Published production state of the Web App | Web and Server production, through the release merge   |
 
 Rules:
 
@@ -215,8 +215,7 @@ uploads the planet images to the staging bucket, reseeds the staging database
 the health endpoint. A manual run without `initial_cutover` does the same
 redeploy on demand; a single manual run with `initial_cutover` adopts the
 legacy staging baseline before the first migration; an empty database (a fresh
-Supabase project) is detected and migrated from scratch without adoption. It never touches production
-and does not depend on `PRODUCTION_RELEASES_PAUSED`.
+Supabase project) is detected and migrated from scratch without adoption. It never touches production.
 
 The staging deployments of the Web App and of the Server share the
 `stardust-web-staging` concurrency group with the release E2E workflow, so
@@ -230,17 +229,19 @@ exercised in the browser.
 | Component         | Production trigger                                                                                                                         |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `apps/web`        | `web-app-production-cd.yaml`, when a GitHub Release is published                                                                           |
-| `apps/server`     | `server-app-production-cd.yml`, on push to `main` that touches the Server or its packages; applies migrations before requesting the deploy |
+| `apps/server`     | `server-app-production-cd.yml`, on push to `production` (the release merge) that touches the Server or its packages; applies migrations before requesting the deploy |
 | `apps/backoffice` | `backoffice-app-production-cd.yaml`, on push to `main` that touches it or its packages                                                     |
 
-The production jobs use the `production` GitHub Environment. The repository
-variable `PRODUCTION_RELEASES_PAUSED` must be `false` for the normal Web and
-Server deployments to proceed; set it to `true` to pause production releases.
+The production jobs use the `production` GitHub Environment. The Web and the
+Server reach production only through a release: merging the release Pull Request
+into `production` deploys the Server, and the GitHub Release it publishes deploys
+the Web. Merges into `main` never deploy them to production. The Coolify
+production applications of the Web and the Server must build the `production`
+branch, because each deployment checks that Coolify built the released commit.
 
-Precondition for the galaxy trail release: the Server production deployment stays
-paused (`PRODUCTION_RELEASES_PAUSED=true`) until a joint release with the Web App
-is ready, because the migrations reset the trail progress and drop the unlock
-tables. Unpausing requires a verified production database backup first. The
+Precondition for the galaxy trail release: the release that first ships the trail
+migrations resets the trail progress and drops the unlock tables, so take a
+verified production database backup before merging its release Pull Request. The
 planet images must be uploaded manually to the production bucket before the
 release (see `documentation/infrastructure.md`).
 
