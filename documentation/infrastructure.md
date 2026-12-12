@@ -357,13 +357,13 @@ workflows do GitHub Actions e pelo painel do Coolify.
 | `CDN_STAGING_URL` (environment `staging`) | URL pública (HTTPS) do bucket de staging, usada para confirmar a leitura pública de cada imagem enviada |
 | `ASSETS_BUCKET_STAGING` (environment `staging`) | Nome do bucket R2 de staging; `S3_BUCKET_NAME` precisa ser igual a ele |
 | `ASSETS_BUCKET_PRODUCTION` (environment `staging`) | Nome do bucket R2 de produção; o script de imagens recusa rodar se `S3_BUCKET_NAME` for igual a ele |
-| `USER_EXPLORER_PASSWORD`, `SEED_ADMIN_USER_PASSWORD` (environment `staging`) | Senhas das duas contas de demonstração do seed de staging |
+| `EXPLORER_USER_PASSWORD`, `ADMIN_USER_PASSWORD` (environment `staging`) | Senhas das duas contas de demonstração do seed de staging |
 | `HERMES_API_URL`               | URL base HTTPS da API do Hermes (`https://hermes-api.stardust-app.com.br`), sem o path do agente |
 | `HERMES_API_KEY`               | Chave do agente `pr-reviewer` na API do Hermes (o `API_SERVER_KEY` de `/opt/data/profiles/pr-reviewer/.env`, não a chave do Coolify) |
 | `HERMES_E2E_TESTER_API_KEY`    | Chave do agente `e2e-tester` na API do Hermes (o `API_SERVER_KEY` de `/opt/data/profiles/e2e-tester/.env`) |
 
 A senha da conta Explorer de staging fica no cofre do agente `e2e-tester` do Hermes,
-com o mesmo valor do secret `USER_EXPLORER_PASSWORD` do environment `staging` lido
+com o mesmo valor do secret `EXPLORER_USER_PASSWORD` do environment `staging` lido
 pelo seed; ao trocar um, troque o outro.
 
 Remoção pendente, a fazer depois do merge: os secrets do Crew (`CREW_API_URL`,
@@ -382,7 +382,7 @@ O workflow `server-app-staging-cd.yml` (`Server app staging CD`) roda no environ
 2. `db:migrate`;
 3. `db:preflight` (`server-owned`);
 4. `node scripts/seed-staging-assets.mjs`: envia as dez imagens `images/planets/planet-<id>-image.webp`, os três vídeos do catálogo (`videos/planets/` e `videos/galaxies/`) e as Lotties das galáxias (`lotties/galaxies/<animation>`) ao R2 de staging, com `Content-Type: image/webp`, `video/mp4` ou `application/json` e `CacheControl: no-cache`, confirma a leitura pública de cada uma em `CDN_STAGING_URL` e nunca lista, apaga nem altera policy de nenhum objeto; recusa antes de qualquer chamada ao R2 se faltarem credenciais, se `S3_BUCKET_NAME` diferir de `ASSETS_BUCKET_STAGING`, se for igual a `ASSETS_BUCKET_PRODUCTION` ou se `MODE=production`;
-5. `pnpm --filter @stardust/server run db:seed:staging`: recarrega o catálogo, as contas de demonstração e o progresso do Explorer de staging (trilha parcial em `logica-de-programacao` e `galaxia-de-teste` com todas as estrelas concluídas, para o E2E de release) só no projeto de staging, com as senhas de `USER_EXPLORER_PASSWORD` e `SEED_ADMIN_USER_PASSWORD`; recusa produção ou outro projeto antes de qualquer escrita;
+5. `pnpm --filter @stardust/server run db:seed:staging`: recarrega o catálogo, as contas de demonstração e o progresso do Explorer de staging (trilha parcial em `logica-de-programacao` e `galaxia-de-teste` com todas as estrelas concluídas, para o E2E de release) só no projeto de staging, com as senhas de `EXPLORER_USER_PASSWORD` e `ADMIN_USER_PASSWORD`; recusa produção ou outro projeto antes de qualquer escrita;
 6. webhook do Coolify (`COOLIFY_WEBHOOK_SERVER_STG`), espera do deploy, conferência do SHA implantado e health `2xx` em `https://server-staging.stardust-app.com.br/health`. O `/health` do Server responde `503` quando qualquer dependência (Postgres, Redis, Inngest, Supabase Auth ou R2) está `DOWN`, então esse passo falha enquanto uma delas estiver fora; o `/live` só confirma que o processo está de pé.
 
 O grupo de concorrência `stardust-web-staging` é compartilhado com o CD da Web e com o E2E de release, sem cancelamento, para que o seed nunca recarregue o banco durante o E2E. O workflow não depende de `PRODUCTION_RELEASES_PAUSED`. Nenhum passo toca produção.
