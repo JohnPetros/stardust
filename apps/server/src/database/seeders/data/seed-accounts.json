@@ -3,14 +3,14 @@
     "id": "00000000-0000-4000-8000-000000000001",
     "name": "Explorer Seed",
     "slug": "explorer-seed",
-    "email": "explorer@stardust-app.com.br",
+    "email": "stardust.app.team+explorer@gmail.com",
     "password": "StardustExplorer123!"
   },
   {
     "id": "00000000-0000-4000-8000-000000000002",
     "name": "Admin Seed",
     "slug": "admin-seed",
-    "email": "studio@stardust.local",
+    "email": "stardust.app.team+admin@gmail.com",
     "password": "StardustStudio123!"
   }
 ]
