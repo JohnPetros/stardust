@@ -31,15 +31,10 @@ jobs:
         env:
           COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
           COOLIFY_WEBHOOK_WEB_PROD: ${{ secrets.COOLIFY_WEBHOOK_WEB_PROD }}
-          PRODUCTION_RELEASES_PAUSED: ${{ vars.PRODUCTION_RELEASES_PAUSED }}
           EXPECTED_SHA: ${{ steps.release.outputs.sha }}
           HEALTH_URL: ${{ vars.WEB_PROD_HEALTH_URL }}
         run: |
           set -euo pipefail
-          if [ "$PRODUCTION_RELEASES_PAUSED" != "false" ]; then
-            echo "Normal Web releases require production releases to be explicitly unpaused." >&2
-            exit 1
-          fi
           test -n "$COOLIFY_API_TOKEN"
           test -n "$COOLIFY_WEBHOOK_WEB_PROD"
           test -n "$EXPECTED_SHA"

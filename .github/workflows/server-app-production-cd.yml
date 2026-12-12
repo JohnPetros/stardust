@@ -1,9 +1,10 @@
 name: Server app CD
 
 on:
+  # Production only receives released code: the release Pull Request merges into `production`.
   push:
     branches:
-      - main
+      - production
     paths:
       - ".github/workflows/server-app-production-cd.yml"
       - "apps/server/**"
@@ -36,7 +37,6 @@ jobs:
     environment: production
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      PRODUCTION_RELEASES_PAUSED: ${{ vars.PRODUCTION_RELEASES_PAUSED }}
 
     steps:
       - name: Checkout
@@ -62,14 +62,6 @@ jobs:
           fi
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.initial_cutover }}" != "true" ] && [ "${{ inputs.rollback_access }}" != "true" ]; then
             echo "Choose either the initial cutover or access rollback operation." >&2
-            exit 1
-          fi
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "$PRODUCTION_RELEASES_PAUSED" != "true" ]; then
-            echo "Set the production release pause before cutover or rollback." >&2
-            exit 1
-          fi
-          if [ "${{ github.event_name }}" = "push" ] && [ "$PRODUCTION_RELEASES_PAUSED" != "false" ]; then
-            echo "Normal Server releases require production releases to be explicitly unpaused." >&2
             exit 1
           fi
 
