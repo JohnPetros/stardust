@@ -69,7 +69,7 @@ type LocalClientEndpoints = Pick<z.infer<typeof schema>, 'mode' | 'cdnUrl'>
 const isLoopbackHostname = (hostname: string) =>
   hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]'
 
-const isLocalEndpoint = (value: string) => {
+export const isLocalEndpoint = (value: string) => {
   try {
     const url = new URL(value)
     return url.protocol === 'http:' && isLoopbackHostname(url.hostname)
@@ -85,8 +85,7 @@ const validateLocalEndpoint = (value: string, variableName: string) => {
 }
 
 export const validateLocalClientEndpoints = (input: LocalClientEndpoints): void => {
-  // MODE is not reliable in the browser bundle under `next dev`; keep this
-  // startup validation on the server, not in browser code or ServerMock tests.
+  // Keep this startup validation on the server, not in browser code or ServerMock tests.
   if (typeof window !== 'undefined' || input.mode !== 'development') return
 
   validateLocalEndpoint(input.cdnUrl, 'NEXT_PUBLIC_CDN_URL')

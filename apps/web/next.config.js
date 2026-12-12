@@ -51,6 +51,9 @@ const nextConfig = {
   },
   env: {
     NEXT_PUBLIC_CDN_URL: process.env.NEXT_PUBLIC_CDN_URL,
+    // Without this, the browser has no `MODE` and the client falls back to `development`.
+    // Next skips an unset value, so a build without `MODE` keeps reading it at runtime.
+    MODE: process.env.MODE,
   },
   output: 'standalone',
   headers: async () => {
