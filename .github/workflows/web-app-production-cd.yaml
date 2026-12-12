@@ -1,11 +1,15 @@
 name: Web app CD to Coolify
 
 on:
-  release:
-    types: [published]
+  # The Web reaches production only after the Server CD migrated and deployed the same release,
+  # so a release never puts the new Web live against an old Server or schema.
+  workflow_run:
+    workflows: [Server app CD]
+    types: [completed]
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: stardust-production-release
@@ -14,18 +18,31 @@ concurrency:
 jobs:
   deploy:
     name: Deploy to Coolify
+    # Only releases: the manual cutover and rollback runs of the Server CD handle the Web themselves.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'workflow_run'
     runs-on: ubuntu-latest
     environment: production
 
     steps:
-      - name: Checkout release tag
-        uses: actions/checkout@v7
+      - name: Download the release deployed by the Server CD
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          ref: ${{ github.event.release.tag_name }}
+          name: production-release
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
 
       - name: Resolve expected release SHA
         id: release
-        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        run: |
+          set -euo pipefail
+          sha="$(jq -er '.sha' production-release.json)"
+          tag="$(jq -er '.tag' production-release.json)"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Deploying $tag at $sha."
 
       - name: Trigger Coolify deploy
         env:

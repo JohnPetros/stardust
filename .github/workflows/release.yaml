@@ -251,7 +251,7 @@ jobs:
           - GitHub Release: [Release $VERSION]($RELEASE_URL)
           - Deploys de produção: [acompanhar workflows]($actions_url)
 
-          A publicação da GitHub Release aciona o workflow Web de produção configurado para o evento \`release.published\`.
+          O sucesso deste workflow inicia o deploy de produção: primeiro o \`Server app CD\`, depois a Web.
           EOF
 
           existing_comment_id="$(
