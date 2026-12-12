@@ -1,14 +1,11 @@
 name: Server app CD
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/server-app-production-cd.yml"
-      - "apps/server/**"
-      - "packages/core/**"
-      - "packages/validation/**"
+  # Production only receives validated releases: this runs after `Create release` tags the
+  # release merged into `production`. The Web production CD runs after this one succeeds.
+  workflow_run:
+    workflows: [Create release]
+    types: [completed]
   workflow_dispatch:
     inputs:
       initial_cutover:
@@ -32,15 +29,37 @@ concurrency:
 jobs:
   migrate-and-deploy:
     name: Verify, migrate, and request deploy
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      startsWith(github.event.workflow_run.head_branch, 'release/'))
     runs-on: ubuntu-latest
     environment: production
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      PRODUCTION_RELEASES_PAUSED: ${{ vars.PRODUCTION_RELEASES_PAUSED }}
 
     steps:
-      - name: Checkout
+      # A `workflow_run` job runs against `main`, so the released commit is checked out explicitly.
+      - name: Checkout production
         uses: actions/checkout@v7
+        with:
+          ref: production
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Resolve the release
+        id: release
+        run: |
+          set -euo pipefail
+          sha="$(git rev-parse HEAD)"
+          tag="$(git describe --exact-match --tags --match 'v*' HEAD 2>/dev/null || true)"
+          if [ "${{ github.event_name }}" = "workflow_run" ] && [ -z "$tag" ]; then
+            echo "The production head $sha has no release tag." >&2
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Deploying ${tag:-production} at $sha."
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
@@ -64,14 +83,6 @@ jobs:
             echo "Choose either the initial cutover or access rollback operation." >&2
             exit 1
           fi
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "$PRODUCTION_RELEASES_PAUSED" != "true" ]; then
-            echo "Set the production release pause before cutover or rollback." >&2
-            exit 1
-          fi
-          if [ "${{ github.event_name }}" = "push" ] && [ "$PRODUCTION_RELEASES_PAUSED" != "false" ]; then
-            echo "Normal Server releases require production releases to be explicitly unpaused." >&2
-            exit 1
-          fi
 
       - name: Verify and adopt legacy baseline for initial cutover
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.initial_cutover == true }}
@@ -79,8 +90,8 @@ jobs:
           pnpm --filter @stardust/server run db:preflight --environment prod --phase legacy
           pnpm --filter @stardust/server run db:adopt --environment prod --phase legacy
 
-      - name: Require completed cutover on normal pushes
-        if: ${{ github.event_name == 'push' }}
+      - name: Require completed cutover on releases
+        if: ${{ github.event_name == 'workflow_run' }}
         run: pnpm --filter @stardust/server run db:preflight --environment prod --phase server-owned
 
       - name: Apply server-owned migration
@@ -109,7 +120,7 @@ jobs:
         env:
           COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
           COOLIFY_WEBHOOK_SERVER_PROD: ${{ secrets.COOLIFY_WEBHOOK_SERVER_PROD }}
-          EXPECTED_SHA: ${{ github.sha }}
+          EXPECTED_SHA: ${{ steps.release.outputs.sha }}
           HEALTH_URL: ${{ vars.SERVER_PROD_HEALTH_URL }}
         run: |
           set -euo pipefail
@@ -155,7 +166,7 @@ jobs:
         env:
           COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
           COOLIFY_WEBHOOK_WEB_PROD: ${{ secrets.COOLIFY_WEBHOOK_WEB_PROD }}
-          EXPECTED_SHA: ${{ github.sha }}
+          EXPECTED_SHA: ${{ steps.release.outputs.sha }}
           HEALTH_URL: ${{ vars.WEB_PROD_HEALTH_URL }}
         run: |
           set -euo pipefail
@@ -195,6 +206,22 @@ jobs:
           done
           echo "Web health check did not return 2xx." >&2
           exit 1
+
+      - name: Record the deployed release for the Web production CD
+        if: ${{ github.event_name == 'workflow_run' }}
+        env:
+          RELEASE_SHA: ${{ steps.release.outputs.sha }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          jq -n --arg sha "$RELEASE_SHA" --arg tag "$RELEASE_TAG" '{sha: $sha, tag: $tag}' > production-release.json
+
+      - name: Upload the deployed release
+        if: ${{ github.event_name == 'workflow_run' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: production-release
+          path: production-release.json
+          retention-days: 7
 
   operator-signoff:
     name: Hold production exclusion for operator verification
