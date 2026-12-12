@@ -17,7 +17,7 @@ const signInFormSchema = z.object({
 
 const developmentDefaultValues: SignInFormFields | undefined =
   CLIENT_ENV.mode === 'development'
-    ? { email: 'explorer@stardust-app.com.br', password: 'StardustExplorer123!' }
+    ? { email: 'stardust.app.team+explorer@gmail.com', password: 'StardustExplorer123!' }
     : undefined
 
 export function useSignInForm(onFormSubmit: (fields: SignInFormFields) => Promise<void>) {
