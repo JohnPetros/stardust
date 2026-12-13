@@ -82,26 +82,31 @@ jobs:
           REPOSITORY: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
         run: |
           set -euo pipefail
 
+          # The runs API leaves `pull_requests` empty for these runs, so match the release
+          # branch of this repository instead; the query already pins the head SHA.
           runs="$(
             gh api \
               "repos/$REPOSITORY/actions/runs?head_sha=$HEAD_SHA&event=pull_request&per_page=100"
           )"
           e2e_run="$(
             jq --compact-output \
-              --argjson pr_number "$PR_NUMBER" \
+              --arg repository "$REPOSITORY" \
+              --arg head_branch "$HEAD_BRANCH" \
               '[
                 .workflow_runs[] |
                 select(.name == "Hermes release E2E testing") |
-                select(any(.pull_requests[]?; .number == $pr_number))
+                select(.head_branch == $head_branch) |
+                select(.head_repository.full_name == $repository)
               ] | sort_by([.created_at, .run_attempt]) | last // empty' \
               <<< "$runs"
           )"
 
           if [ -z "$e2e_run" ]; then
-            echo "No Hermes release E2E workflow run was found for PR #$PR_NUMBER at $HEAD_SHA."
+            echo "No Hermes release E2E workflow run was found for PR #$PR_NUMBER ($HEAD_BRANCH) at $HEAD_SHA."
             exit 1
           fi
 

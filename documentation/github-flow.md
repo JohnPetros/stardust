@@ -291,7 +291,7 @@ staging Web App and Hermes are available (it does not deploy), runs the Hermes
 in the PR (read from `## Requisitos afetados` of the source PRs) and publishes the
 per-requirement results on the PR, with the results as Actions artifacts. Release
 branches must keep the exact SHA that was validated. `release.yaml` requires a
-successful `Hermes release E2E testing` run for the same PR and head SHA.
+successful `Hermes release E2E testing` run for the same release branch and head SHA.
 
 ### Merge
 
