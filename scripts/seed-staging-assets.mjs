@@ -83,7 +83,7 @@ export async function buildStagingUploadPlan(
     S3_ACCOUNT_ID: accountId,
     S3_ACCESS_KEY_ID: accessKeyId,
     S3_SECRET_ACCESS_KEY: secretAccessKey,
-    CDN_STAGING_URL: cdnUrl,
+    CDN_URL: cdnUrl,
   } = environment
   if (!accountId || !accessKeyId || !secretAccessKey) refuse('R2 staging credentials required')
   if (!/^[A-Za-z0-9]+$/.test(accountId)) refuse('Invalid R2 account')
