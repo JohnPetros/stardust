@@ -357,10 +357,9 @@ workflows do GitHub Actions e pelo painel do Coolify.
 | `SERVER_TEST_ENV`               | Conteúdo do `.env.testing` do server (para CI)                     |
 | `WEB_DEV_ENV`                   | Conteúdo do `.env` de dev do web (para CI)                         |
 | `WEB_TEST_ENV`                  | Conteúdo do `.env.test` do web (para CI)                           |
-| `SUPABASE_ACCESS_TOKEN`         | Token de acesso Supabase CLI (para migrations)                     |
-| `SUPABASE_DB_PASSWORD`          | Senha do banco Supabase (para migrations)                          |
 | `DISCORD_WEBHOOK_URL`           | Notificações de deploy no Discord                                  |
 | `DATABASE_URL` (environment `staging`) | Conexão do projeto Supabase de staging (`rxffdkvohnabhaicsakw`) usada por migrations e seed |
+| `DATABASE_URL` (environment `production`) | Conexão do projeto Supabase de produção (`oofacaphsxarurlefvbz`) usada pelo `db:preflight` e pelas migrations do `Server app CD`. Não existe `DATABASE_URL` no nível do repositório: cada workflow lê o do seu environment |
 | `S3_ACCOUNT_ID`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` (environment `staging`) | Credenciais do R2 de staging, usadas só por `scripts/seed-staging-assets.mjs`; o bucket (`stardust-bucket-staging`) é fixado no script |
 | `CDN_STAGING_URL` (environment `staging`) | URL pública (HTTPS) do bucket de staging, usada para confirmar a leitura pública de cada imagem enviada |
 | `EXPLORER_USER_PASSWORD`, `ADMIN_USER_PASSWORD` (environment `staging`) | Senhas das duas contas de demonstração do seed de staging |
