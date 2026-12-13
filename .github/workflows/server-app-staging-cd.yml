@@ -91,7 +91,6 @@ jobs:
       - name: Upload planet images to the staging bucket
         env:
           S3_ACCOUNT_ID: ${{ secrets.S3_ACCOUNT_ID }}
-          S3_BUCKET_NAME: ${{ secrets.S3_BUCKET_NAME }}
           S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
           S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
           CDN_STAGING_URL: ${{ secrets.CDN_STAGING_URL }}

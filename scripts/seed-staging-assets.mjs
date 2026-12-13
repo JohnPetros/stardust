@@ -3,8 +3,8 @@ import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 
 const PLANET_IMAGE_COUNT = 10
-// The only R2 bucket this script may write to. Pinning it refuses every other bucket,
-// including both production buckets (`stardust-bucket-prod` and `stardust-bucket-production`).
+// The only R2 bucket this script writes to. It is fixed here, not read from the environment,
+// so no configuration can point the upload at a production bucket.
 export const STAGING_ASSETS_BUCKET = 'stardust-bucket-staging'
 const PLANET_IMAGE_PATTERN = /^planet-[a-z0-9-]+-image\.webp$/
 // The shared provisional clip is uploaded under both provisional catalog names.
@@ -81,15 +81,12 @@ export async function buildStagingUploadPlan(
   }
   const {
     S3_ACCOUNT_ID: accountId,
-    S3_BUCKET_NAME: bucket,
     S3_ACCESS_KEY_ID: accessKeyId,
     S3_SECRET_ACCESS_KEY: secretAccessKey,
     CDN_STAGING_URL: cdnUrl,
   } = environment
-  if (!accountId || !bucket || !accessKeyId || !secretAccessKey) refuse('R2 staging credentials required')
+  if (!accountId || !accessKeyId || !secretAccessKey) refuse('R2 staging credentials required')
   if (!/^[A-Za-z0-9]+$/.test(accountId)) refuse('Invalid R2 account')
-  if (bucket !== STAGING_ASSETS_BUCKET) refuse('Bucket is not the staging assets bucket')
-  if (!/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(bucket)) refuse('Invalid bucket')
   let cdn
   try {
     cdn = new URL(cdnUrl ?? '')
@@ -138,7 +135,7 @@ export async function buildStagingUploadPlan(
   const base = cdn.origin + cdn.pathname.replace(/\/+$/, '')
   return {
     endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
-    bucket,
+    bucket: STAGING_ASSETS_BUCKET,
     accessKeyId,
     secretAccessKey,
     cdnBase: base,
