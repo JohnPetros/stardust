@@ -24,7 +24,7 @@ const stagingEnv = {
   S3_ACCOUNT_ID: 'abc123',
   S3_ACCESS_KEY_ID: 'fixture-key-id',
   S3_SECRET_ACCESS_KEY: 'fixture-secret',
-  CDN_STAGING_URL: 'https://cdn-staging.example.test',
+  CDN_URL: 'https://cdn-staging.example.test',
 }
 
 let directory
@@ -124,7 +124,7 @@ test('every guard refuses before a plan, and so before any R2 call, exists', asy
     'missing credentials': { S3_ACCESS_KEY_ID: undefined },
     'missing secret': { S3_SECRET_ACCESS_KEY: '' },
     'production mode': { MODE: 'production' },
-    'insecure CDN URL': { CDN_STAGING_URL: 'http://cdn-staging.example.test' },
+    'insecure CDN URL': { CDN_URL: 'http://cdn-staging.example.test' },
   }
   for (const [name, override] of Object.entries(cases)) {
     await assert.rejects(buildStagingUploadPlan({ ...stagingEnv, ...override }, sources), Error, name)
