@@ -357,8 +357,6 @@ workflows do GitHub Actions e pelo painel do Coolify.
 | `SERVER_TEST_ENV`               | Conteúdo do `.env.testing` do server (para CI)                     |
 | `WEB_DEV_ENV`                   | Conteúdo do `.env` de dev do web (para CI)                         |
 | `WEB_TEST_ENV`                  | Conteúdo do `.env.test` do web (para CI)                           |
-| `SUPABASE_ACCESS_TOKEN`         | Token de acesso Supabase CLI (para migrations)                     |
-| `SUPABASE_DB_PASSWORD`          | Senha do banco Supabase (para migrations)                          |
 | `DISCORD_WEBHOOK_URL`           | Notificações de deploy no Discord                                  |
 | `DATABASE_URL` (environment `staging`) | Conexão do projeto Supabase de staging (`rxffdkvohnabhaicsakw`) usada por migrations e seed |
 | `DATABASE_URL` (environment `production`) | Conexão do projeto Supabase de produção (`oofacaphsxarurlefvbz`) usada pelo `db:preflight` e pelas migrations do `Server app CD`. Não existe `DATABASE_URL` no nível do repositório: cada workflow lê o do seu environment |
