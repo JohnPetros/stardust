@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { buildStagingUploadPlan } from '../seed-staging-assets.mjs'
+import { STAGING_ASSETS_BUCKET, buildStagingUploadPlan } from '../seed-staging-assets.mjs'
 
 const script = fileURLToPath(new URL('../seed-staging-assets.mjs', import.meta.url))
 const webp = Buffer.concat([Buffer.from('RIFF'), Buffer.from([4, 0, 0, 0]), Buffer.from('WEBPVP8 ')])
@@ -22,11 +22,8 @@ const lottieKeys = ['lotties/galaxies/first-galaxy.json', 'lotties/galaxies/seco
 const lottie = (name) => Buffer.from(JSON.stringify({ nm: name, layers: [] }))
 const stagingEnv = {
   S3_ACCOUNT_ID: 'abc123',
-  S3_BUCKET_NAME: 'stardust-staging',
   S3_ACCESS_KEY_ID: 'fixture-key-id',
   S3_SECRET_ACCESS_KEY: 'fixture-secret',
-  ASSETS_BUCKET_STAGING: 'stardust-staging',
-  ASSETS_BUCKET_PRODUCTION: 'stardust-production',
   CDN_STAGING_URL: 'https://cdn-staging.example.test',
 }
 
@@ -112,16 +109,21 @@ test('the upload plan has exactly the ten planet WebP keys, the three video keys
   assert.deepEqual(lotties.map((item) => item.body), [lottie('first'), lottie('second')])
   assert.equal(plan.endpoint, 'https://abc123.r2.cloudflarestorage.com')
   assert.equal(plan.cdnBase, 'https://cdn-staging.example.test')
+  assert.equal(plan.bucket, 'stardust-bucket-staging')
+})
+
+test('the upload always targets the staging bucket, whatever S3_BUCKET_NAME says', async () => {
+  for (const bucket of ['stardust-bucket-prod', 'stardust-bucket-production']) {
+    const plan = await buildStagingUploadPlan({ ...stagingEnv, S3_BUCKET_NAME: bucket }, sources)
+    assert.equal(plan.bucket, STAGING_ASSETS_BUCKET, bucket)
+  }
 })
 
 test('every guard refuses before a plan, and so before any R2 call, exists', async () => {
   const cases = {
     'missing credentials': { S3_ACCESS_KEY_ID: undefined },
     'missing secret': { S3_SECRET_ACCESS_KEY: '' },
-    'bucket differs from the staging bucket': { S3_BUCKET_NAME: 'another-bucket' },
-    'bucket is the production bucket': { S3_BUCKET_NAME: 'stardust-production', ASSETS_BUCKET_STAGING: 'stardust-production' },
     'production mode': { MODE: 'production' },
-    'missing production bucket variable': { ASSETS_BUCKET_PRODUCTION: undefined },
     'insecure CDN URL': { CDN_STAGING_URL: 'http://cdn-staging.example.test' },
   }
   for (const [name, override] of Object.entries(cases)) {
@@ -206,7 +208,7 @@ test('the script exits non-zero without printing credentials when a guard refuse
   const result = spawnSync(process.execPath, [script], {
     encoding: 'utf8',
     timeout: 15000,
-    env: { PATH: process.env.PATH, ...stagingEnv, S3_BUCKET_NAME: 'stardust-production' },
+    env: { PATH: process.env.PATH, ...stagingEnv, MODE: 'production' },
   })
   assert.equal(result.status, 1)
   assert.match(result.stderr, /Staging asset seed failed/)
