@@ -361,6 +361,7 @@ workflows do GitHub Actions e pelo painel do Coolify.
 | `SUPABASE_DB_PASSWORD`          | Senha do banco Supabase (para migrations)                          |
 | `DISCORD_WEBHOOK_URL`           | Notificações de deploy no Discord                                  |
 | `DATABASE_URL` (environment `staging`) | Conexão do projeto Supabase de staging (`rxffdkvohnabhaicsakw`) usada por migrations e seed |
+| `DATABASE_URL` (environment `production`) | Conexão do projeto Supabase de produção (`oofacaphsxarurlefvbz`) usada pelo `db:preflight` e pelas migrations do `Server app CD`. Não existe `DATABASE_URL` no nível do repositório: cada workflow lê o do seu environment |
 | `S3_ACCOUNT_ID`, `S3_BUCKET_NAME`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` (environment `staging`) | Credenciais e bucket do R2 de staging, usados só por `scripts/seed-staging-assets.mjs` |
 | `CDN_STAGING_URL` (environment `staging`) | URL pública (HTTPS) do bucket de staging, usada para confirmar a leitura pública de cada imagem enviada |
 | `ASSETS_BUCKET_STAGING` (environment `staging`) | Nome do bucket R2 de staging; `S3_BUCKET_NAME` precisa ser igual a ele |
