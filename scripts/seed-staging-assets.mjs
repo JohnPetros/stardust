@@ -3,6 +3,9 @@ import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 
 const PLANET_IMAGE_COUNT = 10
+// The only R2 bucket this script may write to. Pinning it refuses every other bucket,
+// including both production buckets (`stardust-bucket-prod` and `stardust-bucket-production`).
+export const STAGING_ASSETS_BUCKET = 'stardust-bucket-staging'
 const PLANET_IMAGE_PATTERN = /^planet-[a-z0-9-]+-image\.webp$/
 // The shared provisional clip is uploaded under both provisional catalog names.
 const VIDEOS = [
@@ -81,17 +84,11 @@ export async function buildStagingUploadPlan(
     S3_BUCKET_NAME: bucket,
     S3_ACCESS_KEY_ID: accessKeyId,
     S3_SECRET_ACCESS_KEY: secretAccessKey,
-    ASSETS_BUCKET_STAGING: stagingBucket,
-    ASSETS_BUCKET_PRODUCTION: productionBucket,
     CDN_STAGING_URL: cdnUrl,
   } = environment
   if (!accountId || !bucket || !accessKeyId || !secretAccessKey) refuse('R2 staging credentials required')
-  if (!stagingBucket || !productionBucket) refuse('Staging and production bucket names required')
   if (!/^[A-Za-z0-9]+$/.test(accountId)) refuse('Invalid R2 account')
-  if (bucket !== stagingBucket) refuse('Bucket is not the staging assets bucket')
-  if (bucket === productionBucket || stagingBucket === productionBucket) {
-    refuse('Bucket is the production assets bucket')
-  }
+  if (bucket !== STAGING_ASSETS_BUCKET) refuse('Bucket is not the staging assets bucket')
   if (!/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(bucket)) refuse('Invalid bucket')
   let cdn
   try {
