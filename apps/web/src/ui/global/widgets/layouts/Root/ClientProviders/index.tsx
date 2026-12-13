@@ -9,24 +9,36 @@ import { markAnalyticsProviderAsInitialized } from '@/provision/analytics/useAna
 import { ClientProvidersView } from './ClientProvidersView'
 
 type ClientProps = {
-  accountDto?: AccountDto | null
+  accountDto: AccountDto | null
+  accessToken: string | null
   children: ReactNode
 }
 
-export const ClientProviders = ({ accountDto, children }: ClientProps) => {
-  const isTestingMode =
+function checkTestingMode() {
+  return (
     CLIENT_ENV.mode === 'testing' ||
     (typeof window !== 'undefined' && window.location.port === '3100')
+  )
+}
+
+export const ClientProviders = ({ accountDto, accessToken, children }: ClientProps) => {
+  const isTestingMode = checkTestingMode()
 
   useEffect(() => {
+    // Analytics only runs in deployed environments, never in development or testing.
+    if (CLIENT_ENV.mode !== 'production' && CLIENT_ENV.mode !== 'staging') return
+
+    const { posthogProjectToken, posthogHost } = CLIENT_ENV
+    if (!posthogProjectToken || !posthogHost) return
+
     let isCancelled = false
 
-    async function initializePostHog() {
+    async function initializePostHog(token: string, host: string) {
       const { default: posthog } = await import('posthog-js')
       if (isCancelled) return
 
-      posthog.init(CLIENT_ENV.posthogProjectToken, {
-        api_host: CLIENT_ENV.posthogHost,
+      posthog.init(token, {
+        api_host: host,
         autocapture: true,
         capture_pageview: true,
         bootstrap: accountDto?.id
@@ -55,14 +67,14 @@ export const ClientProviders = ({ accountDto, children }: ClientProps) => {
       })
     }
 
-    void initializePostHog()
+    void initializePostHog(posthogProjectToken, posthogHost)
 
     return () => {
       isCancelled = true
     }
   }, [accountDto?.email, accountDto?.id])
 
-  return (
-    <ClientProvidersView isTestingMode={isTestingMode}>{children}</ClientProvidersView>
-  )
+  const viewProps = { isTestingMode, accountDto, accessToken }
+
+  return <ClientProvidersView {...viewProps}>{children}</ClientProvidersView>
 }

@@ -11,13 +11,14 @@ export class StarsFaker {
   static fakeDto(baseDto?: Partial<StarDto>): StarDto {
     return {
       id: faker.string.uuid(),
-      name: faker.person.firstName(),
+      name: faker.lorem.words(2),
       number: faker.number.int({ min: 1, max: 20 }),
       slug: faker.lorem.slug(),
       isAvailable: faker.datatype.boolean(),
       isChallenge: faker.datatype.boolean(),
       unlockCount: faker.number.int({ min: 0, max: 100 }),
       userCount: faker.number.int({ min: 0, max: 100 }),
+      description: faker.lorem.sentence(),
       ...baseDto,
     }
   }

@@ -4,6 +4,24 @@
 
 # Desenvolvimento
 
+A Web não possui client Supabase: a confirmação de criação de perfil usa polling via `RealtimeContext`. Nunca use uma chave API `secret`/`service_role` na Web.
+
+## Documentação do Next.js
+
+O Next.js é atualizado com frequência, e APIs, convenções de arquivos e comportamentos mudam entre versões. A fonte obrigatória é a documentação distribuída com o próprio pacote instalado, que corresponde exatamente à versão usada pelo projeto:
+
+```
+apps/web/node_modules/next/dist/docs/
+```
+
+- **Antes de escrever ou alterar código que dependa do Next.js** (rotas, layouts, Server e Client Components, busca de dados, cache, Server Actions, metadata, `next.config.js` etc.), localize e leia o guia correspondente nessa pasta. O mesmo vale antes de afirmar como o framework se comporta.
+- **Não use fontes externas para o Next.js:** nem Context7, nem busca na web, nem o site nextjs.org, nem o conhecimento de treinamento do modelo. Elas podem descrever outra versão. Se divergirem da pasta acima, vale a pasta.
+- **Como navegar:** comece por `index.md`. A aplicação usa o App Router, documentado em `01-app/` (`01-getting-started/`, `02-guides/` e `03-api-reference/`). `02-pages/` trata do Pages Router; `03-architecture/` cobre compilador, Fast Refresh e navegadores suportados. Para achar um assunto, busque o termo nos arquivos da pasta.
+- **Pasta ausente** (checkout ou worktree novo): rode `pnpm install` na raiz do repositório. Se a pasta continuar indisponível, informe o bloqueio em vez de recorrer a uma fonte externa.
+- **Assunto não coberto** pela documentação instalada: registre a lacuna no relato ou no PR.
+
+Esta regra vale só para o Next.js. Para as demais bibliotecas, siga as [Regras de Uso de MCPs](./mcp-rules.md).
+
 ## Tecnologias e bibliotecas
 
 - **Framework:** [Next.js](https://nextjs.org/) com TypeScript — framework full-stack para React, oferecendo renderização do lado do servidor (SSR), geração de páginas estáticas (SSG), rotas automáticas baseadas na estrutura de arquivos e API Routes (endpoints REST).
@@ -32,13 +50,13 @@ cd ./stardust/apps/web
 **Instale as dependências**
 
 ```bash
-npm install
+pnpm install
 ```
 
 **Execute a aplicação em modo de desenvolvimento**
 
 ```bash
-npm run dev
+pnpm run dev
 ```
 
 > Será aberto o painel de desenvolvimento do Inngest em http://localhost:3000
@@ -46,23 +64,21 @@ npm run dev
 ## Executando os testes
 
 ```bash
-npm run test
+pnpm run test
 ```
 > [!NOTE]
-> Defina as variáveis de ambiente de desenvolvimento no arquivo .env.development
+> Defina as variáveis de ambiente de desenvolvimento no arquivo .env.local
 > Para isso veja o arquivo [.env.example](https://github.com/JohnPetros/stardust/blob/main/apps/web/.env.example) para saber quais variáveis devem ser preenchidas
 
 ## Tooling
 
 - Scripts do workspace `@stardust/web`:
-  - Dev: `npm run dev -w @stardust/web`
-  - Queue (Inngest local): `npm run queue -w @stardust/web`
-  - Build: `npm run build -w @stardust/web`
-  - Start (standalone): `npm run start -w @stardust/web`
-  - Qualidade: `npm run check:code -w @stardust/web` (`lint` + `format`)
-  - Tipos: `npm run check:types -w @stardust/web`
-  - Testes: `npm run test:unit -w @stardust/web` / `npm run test:unit:watch -w @stardust/web`
-  - Tipos do banco (Supabase): `npm run db:types -w @stardust/web`
+  - Dev: `pnpm --filter @stardust/web run dev`
+  - Build: `pnpm --filter @stardust/web run build`
+  - Start (standalone): `pnpm --filter @stardust/web run start`
+  - Qualidade: `pnpm --filter @stardust/web run check:code` (`lint` + `format`)
+  - Tipos: `pnpm --filter @stardust/web run check:types`
+  - Testes: `pnpm --filter @stardust/web run test:unit` / `pnpm --filter @stardust/web run test:unit:watch`
 - Referencia geral: `documentation/tooling.md`.
 
 ## Estruturação de pastas

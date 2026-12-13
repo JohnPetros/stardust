@@ -1,244 +1,127 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { type RefObject, useCallback, useMemo, useRef, useState } from 'react'
 
 import type { User } from '@stardust/core/profile/entities'
 import type { Planet } from '@stardust/core/space/entities'
+import type { CurrentGalaxyDto } from '@stardust/core/space/entities/dtos'
+import { GalaxyTrail, type GalaxyTrailCurrentItem } from '@stardust/core/space/structures'
 
-import {
-  createLastUnlockedStarLayoutMetrics,
-  getLastUnlockedStarLayoutSnapshot,
-  getLastUnlockedStarScrollTarget,
-  isLastUnlockedStarCentered,
-} from './lastUnlockedStarLayout'
-import type { LastUnlockedStarViewPortPosition } from './types'
+import type { AnimationRef } from '@/ui/global/widgets/components/Animation/types'
+import { useCurrentItemScroll } from './useCurrentItemScroll'
 
-const MAX_SCROLL_RECENTER_ATTEMPTS = 6
-const SCROLL_RECENTER_DELAY_IN_MS = 150
+function getCurrentItemId(currentItem: GalaxyTrailCurrentItem) {
+  if (!currentItem) return null
 
-export function useSpaceContextProvider(planets: Planet[], user: User | null) {
-  const [lastUnlockedStarPosition, setLastUnlockedStarPosition] =
-    useState<LastUnlockedStarViewPortPosition>('above')
-  const lastUnlockedStarRef = useRef<HTMLDivElement | null>(null)
-  const scrollContainerRef = useRef<HTMLElement | null>(null)
+  return currentItem.kind === 'star'
+    ? currentItem.starId.value
+    : currentItem.planetId.value
+}
 
-  const lastUnlockedStarId = useMemo(() => {
-    if (!user) return null
+function useTrail(planets: Planet[], user: User | null) {
+  return useMemo(() => {
+    if (!user) return { trail: null, currentItem: null, currentItemId: null }
 
-    const reversedPlanets = [...planets]
-    reversedPlanets.reverse()
+    const trail = GalaxyTrail.create({
+      planets,
+      completedStarsIds: user.completedStarsIds,
+      openedPlanetsIds: user.openedPlanetsIds,
+    })
+    const currentItem = trail.currentItem
 
-    for (const planet of reversedPlanets) {
-      const reversedStars = [...planet.stars]
-      reversedStars.reverse()
+    return { trail, currentItem, currentItemId: getCurrentItemId(currentItem) }
+  }, [planets, user])
+}
 
-      for (const star of reversedStars) {
-        const isUnlocked = user.hasUnlockedStar(star.id)
+function useStarAnimations() {
+  const animationsRef = useRef(new Map<string, RefObject<AnimationRef | null>>())
 
-        if (isUnlocked.isTrue) {
-          return star.id.value
+  const registerStarAnimation = useCallback(
+    (starId: string, animationRef: RefObject<AnimationRef | null>) => {
+      animationsRef.current.set(starId, animationRef)
+
+      return () => {
+        if (animationsRef.current.get(starId) === animationRef) {
+          animationsRef.current.delete(starId)
         }
       }
-    }
+    },
+    [],
+  )
 
-    const firstStarId = planets[0]?.stars[0]?.id
-    return firstStarId?.value
-  }, [user, planets])
-
-  const resolveScrollContainer = useCallback(() => {
-    const starElement = lastUnlockedStarRef.current
-
-    if (!starElement) {
-      scrollContainerRef.current = null
-      return null
-    }
-
-    const cachedContainer = scrollContainerRef.current
-
-    if (cachedContainer && cachedContainer.contains(starElement)) {
-      const cachedContainerStyles = window.getComputedStyle(cachedContainer)
-      const isCachedContainerScrollableByStyles =
-        cachedContainerStyles.overflowY === 'auto' ||
-        cachedContainerStyles.overflowY === 'scroll' ||
-        cachedContainerStyles.overflowY === 'overlay'
-
-      if (isCachedContainerScrollableByStyles) {
-        return cachedContainer
-      }
-    }
-
-    let parentElement = starElement.parentElement
-
-    while (parentElement) {
-      const styles = window.getComputedStyle(parentElement)
-      const isScrollableByStyles =
-        styles.overflowY === 'auto' ||
-        styles.overflowY === 'scroll' ||
-        styles.overflowY === 'overlay'
-
-      if (isScrollableByStyles) {
-        scrollContainerRef.current = parentElement
-        return parentElement
-      }
-
-      parentElement = parentElement.parentElement
-    }
-
-    scrollContainerRef.current = null
-    return null
+  const restartStarAnimation = useCallback((starId: string) => {
+    animationsRef.current.get(starId)?.current?.restart()
   }, [])
 
-  const getLastUnlockedStarLayoutMetrics = useCallback(() => {
-    const starElement = lastUnlockedStarRef.current
+  return useMemo(
+    () => ({ registerStarAnimation, restartStarAnimation }),
+    [registerStarAnimation, restartStarAnimation],
+  )
+}
 
-    if (!starElement) {
-      return null
-    }
+function useStarSelection(currentItem: GalaxyTrailCurrentItem) {
+  const [selectedStarId, setSelectedStarId] = useState<string | null>(null)
+  const [isStarDetailsOpen, setIsStarDetailsOpen] = useState(false)
+  const currentStarId = currentItem?.kind === 'star' ? currentItem.starId.value : null
 
-    return createLastUnlockedStarLayoutMetrics(starElement, resolveScrollContainer())
-  }, [resolveScrollContainer])
+  const selectStar = useCallback((starId: string) => setSelectedStarId(starId), [])
+  const openStarDetails = useCallback(() => setIsStarDetailsOpen(true), [])
+  const closeStarDetails = useCallback(() => setIsStarDetailsOpen(false), [])
 
-  const handleGetLastUnlockedStarLayoutSnapshot = useCallback(() => {
-    const layoutMetrics = getLastUnlockedStarLayoutMetrics()
+  return useMemo(
+    () => ({
+      selectedStarId: selectedStarId ?? currentStarId,
+      isStarDetailsOpen,
+      selectStar,
+      openStarDetails,
+      closeStarDetails,
+    }),
+    [
+      selectedStarId,
+      currentStarId,
+      isStarDetailsOpen,
+      selectStar,
+      openStarDetails,
+      closeStarDetails,
+    ],
+  )
+}
 
-    if (!layoutMetrics) {
-      return null
-    }
+export function useSpaceContextProvider(
+  planets: Planet[],
+  user: User | null,
+  currentGalaxy: CurrentGalaxyDto,
+  refetchUser: () => Promise<unknown>,
+) {
+  const { trail, currentItem, currentItemId } = useTrail(planets, user)
+  const scroll = useCurrentItemScroll(currentItemId)
+  const selection = useStarSelection(currentItem)
+  const animations = useStarAnimations()
 
-    return getLastUnlockedStarLayoutSnapshot(layoutMetrics)
-  }, [getLastUnlockedStarLayoutMetrics])
+  const refreshTrail = useCallback(async () => {
+    await refetchUser()
+  }, [refetchUser])
 
-  const handleScroll = useCallback(() => {
-    const starRect = lastUnlockedStarRef.current?.getBoundingClientRect()
-
-    if (!starRect) return
-
-    const scrollContainer = resolveScrollContainer()
-
-    if (scrollContainer) {
-      const containerRect = scrollContainer.getBoundingClientRect()
-
-      if (starRect.top > containerRect.bottom) {
-        setLastUnlockedStarPosition('above')
-        return
-      }
-
-      if (starRect.bottom < containerRect.top) {
-        setLastUnlockedStarPosition('bellow')
-        return
-      }
-
-      setLastUnlockedStarPosition('in')
-      return
-    }
-
-    if (starRect.top > window.innerHeight) {
-      setLastUnlockedStarPosition('above')
-      return
-    }
-
-    if (starRect.bottom < 0) {
-      setLastUnlockedStarPosition('bellow')
-      return
-    }
-
-    setLastUnlockedStarPosition('in')
-  }, [resolveScrollContainer])
-
-  const scrollIntoLastUnlockedStar = useCallback(() => {
-    function recenterLastUnlockedStar(remainingAttempts: number) {
-      const layoutMetrics = getLastUnlockedStarLayoutMetrics()
-
-      if (!layoutMetrics) return
-
-      const nextScrollTop = getLastUnlockedStarScrollTarget(layoutMetrics)
-
-      if (layoutMetrics.scrollContainer) {
-        layoutMetrics.scrollContainer.scrollTo({
-          top: nextScrollTop,
-          behavior: 'smooth',
-        })
-      } else {
-        window.scrollTo({
-          top: nextScrollTop,
-          behavior: 'smooth',
-        })
-      }
-
-      if (remainingAttempts <= 0) {
-        return
-      }
-
-      window.setTimeout(() => {
-        const nextLayoutMetrics = getLastUnlockedStarLayoutMetrics()
-
-        if (!nextLayoutMetrics || isLastUnlockedStarCentered(nextLayoutMetrics)) {
-          return
-        }
-
-        recenterLastUnlockedStar(remainingAttempts - 1)
-      }, SCROLL_RECENTER_DELAY_IN_MS)
-    }
-
-    recenterLastUnlockedStar(MAX_SCROLL_RECENTER_ATTEMPTS)
-  }, [getLastUnlockedStarLayoutMetrics])
-
-  useEffect(() => {
-    const targets: Array<HTMLElement | Window> = []
-
-    function registerTarget(target: HTMLElement | Window) {
-      if (targets.includes(target)) {
-        return
-      }
-
-      target.addEventListener('scroll', handleScroll, { passive: true })
-      targets.push(target)
-    }
-
-    registerTarget(window)
-
-    const initialScrollContainer = resolveScrollContainer()
-
-    if (initialScrollContainer) {
-      registerTarget(initialScrollContainer)
-    }
-
-    handleScroll()
-
-    const animationFrameId = window.requestAnimationFrame(() => {
-      const delayedScrollContainer = resolveScrollContainer()
-
-      if (delayedScrollContainer) {
-        registerTarget(delayedScrollContainer)
-      }
-
-      handleScroll()
-    })
-
-    return () => {
-      window.cancelAnimationFrame(animationFrameId)
-
-      for (const target of targets) {
-        target.removeEventListener('scroll', handleScroll)
-      }
-    }
-  }, [handleScroll, resolveScrollContainer, lastUnlockedStarId])
-
-  const spaceContextValue = useMemo(() => {
-    return {
+  return useMemo(
+    () => ({
       planets,
-      lastUnlockedStarId,
-      lastUnlockedStarRef,
-      lastUnlockedStarPosition,
-      getLastUnlockedStarLayoutSnapshot: handleGetLastUnlockedStarLayoutSnapshot,
-      scrollIntoLastUnlockedStar,
-      setLastUnlockedStarPosition,
-    }
-  }, [
-    planets,
-    lastUnlockedStarId,
-    lastUnlockedStarPosition,
-    handleGetLastUnlockedStarLayoutSnapshot,
-    scrollIntoLastUnlockedStar,
-  ])
-
-  return spaceContextValue
+      galaxy: currentGalaxy.galaxy,
+      isFirstGalaxy: currentGalaxy.isFirstGalaxy,
+      hasGalaxyChoice: currentGalaxy.hasGalaxyChoice,
+      trail,
+      currentItem,
+      ...selection,
+      ...animations,
+      ...scroll,
+      refreshTrail,
+    }),
+    [
+      planets,
+      currentGalaxy,
+      trail,
+      currentItem,
+      selection,
+      animations,
+      scroll,
+      refreshTrail,
+    ],
+  )
 }

@@ -2,7 +2,11 @@ import { Hono } from 'hono'
 import z from 'zod'
 
 import { idSchema, nameSchema, stringSchema } from '@stardust/validation/global/schemas'
-import { SupabasePlanetsRepository, SupabaseStarsRepository } from '@/database'
+import {
+  DrizzleGalaxiesRepository,
+  DrizzlePlanetsRepository,
+  DrizzleStarsRepository,
+} from '@/database/drizzle/repositories'
 import {
   FetchAllPlanetsController,
   CreatePlanetController,
@@ -31,15 +35,23 @@ export class PlanetsRouter extends HonoRouter {
         'json',
         z.object({
           name: nameSchema,
-          icon: stringSchema,
           image: stringSchema,
         }),
       ),
       async (context) => {
         const http = new HonoHttp(context)
-        const supabase = http.getSupabase()
-        const planetsRepository = new SupabasePlanetsRepository(supabase)
-        const controller = new CreatePlanetController(planetsRepository)
+        const planetsRepository = new DrizzlePlanetsRepository(
+          http.getDatabase(),
+          http.getDatabaseAccess(),
+        )
+        const galaxiesRepository = new DrizzleGalaxiesRepository(
+          http.getDatabase(),
+          http.getDatabaseAccess(),
+        )
+        const controller = new CreatePlanetController(
+          planetsRepository,
+          galaxiesRepository,
+        )
         const response = await controller.handle(http)
         return http.sendResponse(response)
       },
@@ -61,14 +73,11 @@ export class PlanetsRouter extends HonoRouter {
         z
           .object({
             name: nameSchema.optional(),
-            icon: stringSchema.optional(),
             image: stringSchema.optional(),
           })
           .refine(
             (body) =>
-              typeof body.name !== 'undefined' ||
-              typeof body.icon !== 'undefined' ||
-              typeof body.image !== 'undefined',
+              typeof body.name !== 'undefined' || typeof body.image !== 'undefined',
             {
               message: 'At least one property must be provided',
             },
@@ -76,8 +85,10 @@ export class PlanetsRouter extends HonoRouter {
       ),
       async (context) => {
         const http = new HonoHttp(context)
-        const supabase = http.getSupabase()
-        const planetsRepository = new SupabasePlanetsRepository(supabase)
+        const planetsRepository = new DrizzlePlanetsRepository(
+          http.getDatabase(),
+          http.getDatabaseAccess(),
+        )
         const controller = new UpdatePlanetController(planetsRepository)
         const response = await controller.handle(http)
         return http.sendResponse(response)
@@ -88,8 +99,15 @@ export class PlanetsRouter extends HonoRouter {
   private fetchAllPlanetsRoute(): void {
     this.router.get('/', this.authMiddleware.verifyAuthentication, async (context) => {
       const http = new HonoHttp(context)
-      const repository = new SupabasePlanetsRepository(http.getSupabase())
-      const controller = new FetchAllPlanetsController(repository)
+      const repository = new DrizzlePlanetsRepository(
+        http.getDatabase(),
+        http.getDatabaseAccess(),
+      )
+      const galaxiesRepository = new DrizzleGalaxiesRepository(
+        http.getDatabase(),
+        http.getDatabaseAccess(),
+      )
+      const controller = new FetchAllPlanetsController(repository, galaxiesRepository)
       const response = await controller.handle(http)
       return http.sendResponse(response)
     })
@@ -107,8 +125,10 @@ export class PlanetsRouter extends HonoRouter {
       ),
       async (context) => {
         const http = new HonoHttp(context)
-        const supabase = http.getSupabase()
-        const planetsRepository = new SupabasePlanetsRepository(supabase)
+        const planetsRepository = new DrizzlePlanetsRepository(
+          http.getDatabase(),
+          http.getDatabaseAccess(),
+        )
         const controller = new DeletePlanetController(planetsRepository)
         const response = await controller.handle(http)
         return http.sendResponse(response)
@@ -128,9 +148,14 @@ export class PlanetsRouter extends HonoRouter {
       ),
       async (context) => {
         const http = new HonoHttp(context)
-        const supabase = http.getSupabase()
-        const planetsRepository = new SupabasePlanetsRepository(supabase)
-        const starsRepository = new SupabaseStarsRepository(supabase)
+        const planetsRepository = new DrizzlePlanetsRepository(
+          http.getDatabase(),
+          http.getDatabaseAccess(),
+        )
+        const starsRepository = new DrizzleStarsRepository(
+          http.getDatabase(),
+          http.getDatabaseAccess(),
+        )
         const controller = new CreatePlanetStarController(
           planetsRepository,
           starsRepository,
@@ -153,10 +178,20 @@ export class PlanetsRouter extends HonoRouter {
       ),
       async (context) => {
         const http = new HonoHttp(context)
-        const supabase = http.getSupabase()
-        const repository = new SupabasePlanetsRepository(supabase)
+        const repository = new DrizzlePlanetsRepository(
+          http.getDatabase(),
+          http.getDatabaseAccess(),
+        )
+        const galaxiesRepository = new DrizzleGalaxiesRepository(
+          http.getDatabase(),
+          http.getDatabaseAccess(),
+        )
         const broker = new InngestBroker()
-        const controller = new ReorderPlanetsController(repository, broker)
+        const controller = new ReorderPlanetsController(
+          repository,
+          galaxiesRepository,
+          broker,
+        )
         const response = await controller.handle(http)
         return http.sendResponse(response)
       },
@@ -181,10 +216,15 @@ export class PlanetsRouter extends HonoRouter {
       ),
       async (context) => {
         const http = new HonoHttp(context)
-        const supabase = http.getSupabase()
-        const repository = new SupabasePlanetsRepository(supabase)
+        const repository = new DrizzlePlanetsRepository(
+          http.getDatabase(),
+          http.getDatabaseAccess(),
+        )
         const broker = new InngestBroker()
-        const starsRepository = new SupabaseStarsRepository(supabase)
+        const starsRepository = new DrizzleStarsRepository(
+          http.getDatabase(),
+          http.getDatabaseAccess(),
+        )
         const controller = new ReorderPlanetStarsController(
           repository,
           starsRepository,
@@ -209,9 +249,14 @@ export class PlanetsRouter extends HonoRouter {
       ),
       async (context) => {
         const http = new HonoHttp(context)
-        const supabase = http.getSupabase()
-        const planetsRepository = new SupabasePlanetsRepository(supabase)
-        const starsRepository = new SupabaseStarsRepository(supabase)
+        const planetsRepository = new DrizzlePlanetsRepository(
+          http.getDatabase(),
+          http.getDatabaseAccess(),
+        )
+        const starsRepository = new DrizzleStarsRepository(
+          http.getDatabase(),
+          http.getDatabaseAccess(),
+        )
         const controller = new DeletePlanetStarController(
           planetsRepository,
           starsRepository,

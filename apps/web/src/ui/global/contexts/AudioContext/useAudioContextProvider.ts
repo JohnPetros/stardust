@@ -17,10 +17,10 @@ export function useAudioContextProvider(isDefaultAudioDisabled: boolean) {
     async function toggleAudioDisability() {
       if (isAudioDisabled) {
         await deleteCookie(COOKIES.isAudioDisabled.key)
-        setIsAudioDisabled(true)
+        setIsAudioDisabled(false)
       } else {
         await setCookie({ key: COOKIES.isAudioDisabled.key, value: 'true' })
-        setIsAudioDisabled(false)
+        setIsAudioDisabled(true)
       }
     }
 

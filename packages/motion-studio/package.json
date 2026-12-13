@@ -1,0 +1,24 @@
+{
+  "name": "@stardust/motion-studio",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "new": "cd projects && hyperframes init --non-interactive --skip-skills && cd .. && node scripts/sync-shared.mjs",
+    "sync:shared": "node scripts/sync-shared.mjs",
+    "studio:push": "node scripts/sync-shared.mjs && node scripts/sync-studio.mjs push",
+    "studio:pull": "node scripts/sync-studio.mjs pull",
+    "preview": "node scripts/sync-shared.mjs && hyperframes preview",
+    "open": "node scripts/sync-shared.mjs && hyperframes open",
+    "snapshot": "node scripts/sync-shared.mjs && hyperframes snapshot",
+    "check:project": "node scripts/sync-shared.mjs && hyperframes check",
+    "render": "node scripts/sync-shared.mjs && hyperframes render",
+    "doctor": "hyperframes doctor"
+  },
+  "devDependencies": {
+    "hyperframes": "0.10.2"
+  },
+  "license": "MIT"
+}

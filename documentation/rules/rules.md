@@ -5,22 +5,22 @@ Sempre consulte os arquivos específicos abaixo com base na tarefa em questão.
 
 ## Regras de execução do SDD
 
-**Arquivo principal:** `/documentation/sdd.md`
-**Índice operacional:** `/documentation/rules/sdd-rules.md`
+**Arquivo principal e única fonte normativa:** `/documentation/sdd.md`
 **Quando consultar:**
 
 - Ao criar ou revisar uma Spec técnica.
-- Ao criar ou executar um Plan.
+- O Spec Reviewer executa um único gate antes da implementação (com retries da
+  mesma revisão quando houver findings) e avalia somente compatibilidade com
+  Architecture e Rules.
 - Ao implementar uma Spec diretamente.
 - Ao executar sensores e concluir uma implementação.
 - Ao atualizar Spec, PRD, Architecture ou Rules durante a implementação.
-- Ao registrar revisão humana, progresso ou finding no Plan.
+- Ao registrar revisão humana, progresso ou finding.
 - Ao criar ou atualizar `evaluation.md`.
 - Ao separar sensores locais dos checks e do build do CI.
 
-O `sdd-rules.md` contém o resumo operacional e aponta para a fonte normativa
-completa em `documentation/sdd.md`. Em caso de conflito, `documentation/sdd.md`
-prevalece.
+Consulte `documentation/sdd.md` para o fluxo completo, contratos, estados,
+papéis, artefatos, sensores e critérios de conclusão.
 
 ## Regras de Convenções de Código
 
@@ -34,6 +34,7 @@ prevalece.
   Objetos de Valor, Agregados).
 - Para regras sobre Barrel files (index.ts).
 - Ao criar classes de Evento ou Erro.
+- Ao definir constantes e aplicar a proibicao de testes dedicados a elas.
 
 ## Regras de Commit
 
@@ -104,6 +105,23 @@ prevalece.
 - Ao escolher a solução mais simples, legível e didática para um desafio.
 - Ao integrar código Delégua com o editor, o LSP, o servidor ou o playback.
 
+## Regras de Escrita de Histórias
+
+**Arquivo:** `/documentation/rules/story-writing-rules.md`
+**Quando consultar:**
+
+- Ao escrever ou reescrever a história de uma estrela de lição (blocos de texto,
+  exemplos, visuais e questões).
+- Ao criar ou alterar `texts.ts` ou `questions.ts` em
+  `apps/web/src/mocks/lesson/planets/**`, ou as estrelas do catálogo de seed.
+- Para definir o ritmo de blocos de texto e questões e a ordem das questões de
+  uma estrela.
+- Ao escrever alternativas de múltipla escolha, dicas ou questões de corrigir o
+  erro.
+- Ao escrever os ganchos de abertura e de encerramento de uma estrela, ou ao
+  escolher um efeito sonoro para um bloco.
+- Para conferir uma história com a narrativa aprovada antes de publicá-la.
+
 ## Regras da Camada de Fila (queue)
 
 **Arquivo:** `/documentation/rules/queue-layer-rules.md`
@@ -133,6 +151,8 @@ prevalece.
 - Ao integrar com ferramentas de terceiros (Armazenamento, Email, Pagamentos,
   etc.).
 - Para implementar novos Providers (Gateways) que encapsulam SDKs externos.
+- Para validar providers pela fronteira consumidora, sem testes dedicados na
+  camada Provision.
 
 ## Regras da Camada AI
 
@@ -151,10 +171,10 @@ prevalece.
 
 - Ao decidir qual MCP usar para uma tarefa.
 - Ao validar fluxos reais de browser com Playwright MCP.
-- Ao navegar a codebase com Serena.
+- Ao explorar simbolos e caminhos de chamada com CodeGraph.
 - Ao consultar documentacao atualizada com Context7.
 - Ao interagir com Supabase Dev/Prod.
-- Ao trabalhar com arquivos `.pen` via Pencil.
+- Ao inspecionar ou editar o canvas Doop `StarDust` via Doop MCP.
 
 ## Regras da Aplicação Web
 
@@ -165,16 +185,18 @@ prevalece.
 - Para uma visão geral da arquitetura e stack da Aplicação Web (Next.js,
   Tailwind, etc.).
 - Para entender a estrutura de pastas do projeto `apps/web`.
+- Ao escrever ou alterar código que dependa do Next.js, ou ao precisar da
+  documentação do framework: a fonte é a distribuída com o pacote instalado.
 
-## Regras da Aplicação Studio
+## Regras da Aplicação Backoffice
 
-**Arquivo:** `/documentation/rules/studio-appllication-rules.md`
+**Arquivo:** `/documentation/rules/backoffice-application-rules.md`
 **Quando consultar:**
 
-- Ao criar ou modificar um documento relacionado a aplicação studio.
-- Para uma visao geral da arquitetura e stack da Aplicacao Studio (Painel
+- Ao criar ou modificar um documento relacionado a aplicação backoffice.
+- Para uma visao geral da arquitetura e stack da Aplicacao Backoffice (Painel
   Admin - React Router v7, Vite, Shadcn).
-- Para entender a estrutura de pastas do projeto `apps/studio`.
+- Para entender a estrutura de pastas do projeto `apps/backoffice`.
 
 ## Regras da Aplicacao Server
 
@@ -234,6 +256,17 @@ prevalece.
 - Ao escrever testes para rotas HTTP da aplicacao server.
 - Para validar integracao entre handlers, middlewares e contratos de resposta.
 - Ao padronizar testes de endpoints expostos pelo `apps/server`.
+- Ao criar ou alterar fixtures de integracao, que nao recebem testes dedicados.
+
+## Regras de Testes de Inngest Functions da App Server
+
+**Arquivo:** `/documentation/rules/inngest-functions-testing-rules.md`
+**Quando consultar:**
+
+- Ao escrever testes de integração para Inngest Functions do `apps/server`.
+- Para entender como enviar um evento ao Inngest Dev Server real e esperar a run.
+- Ao criar ou alterar `InngestFixture`, que não recebe testes dedicados.
+- Ao diagnosticar falhas de serialização entre steps de um job.
 
 ## Regras de Testes de Rotas da App Web
 
@@ -244,7 +277,7 @@ prevalece.
   `apps/web/src/app/**`.
 - Para padronizar testes co-localizados de `page.tsx` e entradas do App Router.
 - Para escrever testes de navegador com Playwright em
-  `apps/web/src/app/tests/**`.
+  `apps/web/tests/<dominio>/{pages,layouts,endpoints}/**`.
 - Ao validar composicao de borda web, requests da rota, redirects, `notFound()`
   e bridges test-only da app web.
 - Ao definir a cobertura obrigatoria de navegacao autenticada e de
@@ -281,3 +314,14 @@ prevalece.
 - Para entender como usar Fakers para preparar o estado dos testes de domínio.
 - Para seguir os padrões de asserção e validação de regras de negócio no
   domínio.
+
+## Regras do Canvas de Design (Doop)
+
+**Arquivo:** `/documentation/doop.md`
+**Quando consultar:**
+
+- Ao criar ou editar frames, componentes ou tokens no canvas Doop `StarDust`.
+- Para decidir qual página (Desktop, Mobile, Components ou Design System) é dona de um frame.
+- Para nomear telas, diálogos, componentes e propriedades de variantes.
+- Ao extrair um elemento repetido para um componente ou atualizar a página Design System.
+- Ao criar ou atualizar um registro de revisão de design em `documentation/design-reviews/`.

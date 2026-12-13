@@ -2,6 +2,7 @@
 spec: ./spec.md
 spec_revision: 2
 status: completed
+tasks: none
 last_updated_at: 2026-08-01
 ---
 
@@ -300,7 +301,7 @@ formulário, seus bypasses e seus destinos pendentes.
   - **Pré-requisitos:** iniciar `npm --workspace @stardust/server run dev` em
     `http://localhost:3334` e `npm --workspace @stardust/web run dev` em
     `http://localhost:3000`; carregar as credenciais reais por
-    `source ./scripts/export-web-app-e2e-env.sh`, sem registrar valores em
+    `eval "$(node ./scripts/export-web-app-e2e-env.mjs)"`, sem registrar valores em
     código, documentação ou logs.
   - **Resultado observável:** em uma sessão Playwright real, autenticar pela
     Web App, aguardar a navegação para `/space`, acessar o editor protegido e
@@ -325,7 +326,7 @@ formulário, seus bypasses e seus destinos pendentes.
   tela inicial.
 - Captura de console/request failures somente para diagnóstico; a suíte
   automatizada com `ServerMock` não deve usar credenciais reais nem
-  `STUDIO_APP_E2E_*`. A sessão manual usa somente as credenciais locais
+  `BACKOFFICE_APP_E2E_*`. A sessão manual usa somente as credenciais locais
   carregadas pelo script oficial da Web App.
 
 ### Riscos e próxima ação

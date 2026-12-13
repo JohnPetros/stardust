@@ -13,8 +13,13 @@ node_modules/
 # testing
 /coverage
 coverage/
+.stryker-tmp/
+**/reports/mutation/
 issue.md
 apps/web/playwright-report
+
+# Local-only development data from the shared Docker Compose stack
+/docker/volumes/
 
 # quality gate (relatório gerado no CI para comentar no PR)
 quality-gate-report.md
@@ -22,6 +27,7 @@ apps/web/test-results
 
 # next.js
 .next
+.next-testing
 /out/
 
 # TypeScript
@@ -42,7 +48,9 @@ tsconfig.tsbuildinfo
 *.tsbuildinfo
 
 # environment
+.env
 .env.*
+.mastra/
 
 # logs
 logs/
@@ -86,15 +94,13 @@ google-key-file.json
 .codex/
 .claude/
 .context/
-.serena/
 .opencode/
 opencode.json
 CLAUDE.md
 GEMINI.md
 prompt.md
-documentation/prds
+documentation/assets
 documentation/issues
-documentation/plan.md
 documentation/issue.md
 prd.md
 
@@ -102,7 +108,6 @@ prd.md
 .context/
 
 # MCPs
-.serena/
 .mcp.json
 .playwright-mcp
 

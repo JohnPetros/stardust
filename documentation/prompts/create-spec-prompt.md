@@ -1,253 +1,456 @@
 ---
 name: create-spec
-description: Criar e julgar uma Spec de feature, compacta ou completa, a partir de PRD, Issue, Report ou demanda direta.
+description: Create or review an implementable Spec, compact or full, from a PRD, Issue, Report, or direct request.
 ---
 
-# Criar Spec
+# Create Spec
 
-O Orchestrator conduz a autoria na task atual. Não crie nova thread. Use Spec
-somente para uma entrega relacionada a uma feature. Para manutenção transversal
-sem Contract de feature, use fluxo direto.
+Act as the SDD Orchestrator. The main task conducts the authoring in the current task; do not
+create a new thread. Translate a known version of the canonical product requirements into a
+bounded and testable implementation Contract. Execution (order, decomposition,
+delegation) belongs to the main task in `implement-spec`: do not put task breakdown
+or an execution ledger in the Spec. Expected and scoped file trees
+describe the affected boundaries; the ordinary organization of helpers remains flexible.
 
-## Classificação
+Use a Spec only for a delivery related to a feature. Direct maintenance is enough for
+formatting, tooling, mechanical refactors, and repairs covered by an unchanged Contract. A
+change to product behavior, public contracts, persistence semantics, events
+between modules, or user journeys requires a new or amended Spec. Preserve unrelated
+work.
 
-Identifique a origem: `prd`, `issue`, `report` ou `direct-request`. Defina
-`scope` com workspaces, diretórios ou arquivos. Use modo compacto para uma
-mudança pequena e coesa; use modo completo quando houver múltiplos fluxos,
-risco, integrações ou fases.
+## Classification
 
-## Fontes
+Identify the origin: `prd`, `issue`, `report`, or `direct-request`. Define
+`scope` with workspaces, directories, or files. Use compact mode for a cohesive
+outcome with stable boundaries and low risk; use full mode when there is material
+risk in security, concurrency, migration, persistence, multiple modules/flows, or
+integrations. Scale the detail by risk, not by file count. The compact Spec
+keeps all sections, with concise scope, only the affected consequent contracts, and
+sufficient focused proof; omit empty optional detail, with no minimum size. Full mode
+adds detail only for the identified risks and guarantees.
 
-`source` é uma lista e pode conter múltiplas referências associadas à mesma
-Spec. É permitido associar Issue e PRD simultaneamente, além de Report ou
-demanda direta quando aplicável. Detecte todas as fontes informadas ou
-associadas, busque e leia cada uma delas. Se um PRD estiver associado à Issue,
-sua leitura é obrigatória; a ausência de PRD não bloqueia uma Spec originada
-de Issue. Em caso de conflito, registre a divergência e resolva a ambiguidade
-antes de abrir a Spec.
+## Sources
 
-Leia todas as fontes da demanda, `documentation/architecture.md`, Rules aplicáveis,
-`documentation/sdd.md`, `documentation/rules/sdd-rules.md` e os paths reais da
-codebase. Use Serena, Context7, Pencil, Playwright ou Supabase quando
-aplicáveis.
+`source` is a list and may contain multiple references associated with the same
+Spec. It is allowed to associate an Issue and a PRD simultaneously, in addition to a Report or
+direct request when applicable. Detect all the sources given or
+associated, then fetch and read each of them. If a PRD is associated with the Issue,
+reading it is mandatory; the absence of a PRD does not block a Spec originating
+from an Issue. In case of conflict, record the divergence and resolve the ambiguity
+before opening the Spec.
 
-Resolva ambiguidades materiais antes da solução técnica. Registre premissas e
-questões pendentes; antes de `open`, questões pendentes devem estar resolvidas
-e premissas críticas confirmadas ou explicitamente aceitas com risco.
+Read all the sources of the request, `documentation/architecture.md`, applicable Rules,
+`documentation/sdd.md`, `documentation/tooling.md` (to write verification commands in the forms it
+defines and that exist in the manifests), and the real paths of the codebase. Use CodeGraph, Context7, Doop, Playwright, or Supabase when
+applicable.
 
-## Princípios de evidência e fronteiras
+Resolve material ambiguities before writing or modifying `spec.md`. The clarification
+gate is a hard stop: do not encode a material decision in a draft only to ask the
+user afterwards. Questions must bring evidence, recommendation, alternative, and impact.
+Write only when all choices are resolved by the authority or explicitly accepted
+as a documented assumption.
 
-- Todo path citado deve existir ou estar marcado como `novo arquivo`.
-- Toda criação ou alteração deve estar apoiada em fonte, Architecture, Rule,
-  implementação similar ou decisão técnica explicitamente registrada.
-- Preserve as fronteiras existentes entre autenticação, autorização, ownership,
-  transporte e domínio. Dados derivados da sessão não pertencem ao payload do
-  client; HTTP, Supabase e SDKs não atravessam para o Core.
-- Não introduza acoplamento cross-domain, schema, provider ou integração sem
-  precedente ou justificativa arquitetural verificável.
-- Quando houver migration, especifique backfill, constraints, índices, FKs,
-  comportamento de deleção, RLS/grants e reflexos em tipos/mappers/repositories.
+## Mandatory Grilling gate
 
-## Protocolo de pesquisa e síntese
+Run the interview protocol in [`interview-prompt.md`](interview-prompt.md) after the factual research and
+before writing or changing the Spec. Model as a design tree only decisions not yet resolved
+by the sources, Architecture, Rules, Design, or codebase. Each question carries evidence,
+alternatives, impact, and a recommended answer.
 
-Pesquise somente apps, pacotes e camadas alcançados pelo escopo. Antes de redigir
-a solução, consolide:
+An empty frontier and explicit confirmation of
+shared understanding are prerequisites for drafting. If a new material gap emerges
+during the integrity check or the review, reopen the Grilling before continuing.
 
-| Seção | Conteúdo |
-|---|---|
-| Mapeamento | paths reais, contratos, dependências e implementações similares |
-| Fluxo de dados | estado atual, produtores, consumidores, transporte e mudança necessária |
-| Atenção | riscos, autorização, concorrência, segurança, performance e acoplamentos |
-| Lacunas | elementos esperados não encontrados e decisões sem evidência suficiente |
+## Design review in chat
 
-Em fluxos multi-app, declare quem expõe, quem consome, o transporte e o formato
-do contrato. Use ferramentas de codebase para evidência local, documentação
-oficial para APIs externas, Pencil para design, Playwright para comportamento de
-browser e Supabase para schema/dados quando aplicável. Architecture e Rules do
-projeto prevalecem sobre recomendações genéricas de ferramentas externas.
+After the Grilling frontier empties and before drafting, validate the design with the
+user in short sections in chat, scaled to risk: outcome and scope; ownership,
+components, and public contracts (including the expected file tree of the affected
+Server/Web boundaries); runtime flow, persistence, and failure handling; UI composition
+and design references, when applicable; and verification. For consequent architectural
+choices, compare the viable alternatives anchored in Stardust (usually two to
+four) with a recommendation and the trade-offs of compatibility, ownership, consistency, and
+recovery; do not invent alternatives when the existing authority already resolves the choice
+nor add speculative capabilities. Use lists and code blocks, not tables, in the
+chat sections. Explicitly ask whether each section is correct before continuing;
+answering the questions of a section does not approve it, and a section reopened by a later
+decision is re-presented as a delta. Explicit approval of the complete design allows
+writing the Spec; it does not approve the written Spec nor authorize implementation. Record the
+chosen approach and the justification in the existing Technical Contract: `spec.md` is the
+written design artifact, with no second design document.
 
-## Referências de design e Pencil
+## Evidence and boundary principles
 
-Quando o escopo envolver frontend ou UI, crie na Spec uma seção de referências
-de design e declare:
+- Every cited path must exist; a creation must be declared as `Create` in the
+  canonical path map.
+- Every creation or change must be backed by a source, Architecture, Rule,
+  similar implementation, or an explicitly recorded technical decision.
+- Preserve the existing boundaries between authentication, authorization, ownership,
+  transport, and domain. Data derived from the session does not belong in the client
+  payload; HTTP, Supabase, and SDKs do not cross into the Core.
+- Do not introduce cross-domain coupling, schema, provider, or integration without
+  precedent or a verifiable architectural justification.
+- When there is a migration, specify backfill, constraints, indexes, FKs,
+  deletion behavior, RLS/grants, and effects on types/mappers/repositories.
 
-- a fonte visual canônica e o path do arquivo `.pen`;
-- o Node ID e o nome de cada frame ou componente relevante;
-- o estado, variante e viewport representados, como loading, error, empty,
-  content, aberto/fechado, desktop ou mobile;
-- o mapeamento entre cada referência visual e os respectivos `RF-*`/`CA-*`;
-- divergências entre design, requisitos, Architecture, Rules e comportamento
-  atual, indicando a precedência adotada e o alinhamento esperado.
+## Research and synthesis protocol
 
-### Regra Pencil-to-code
+Research only apps, packages, and layers reached by the scope. Before drafting
+the solution, consolidate:
 
-Os nodes declarados são a fonte visual canônica para o código. A Spec deve
-tratar como parte do Contract a preservação da composição, hierarquia,
-dimensões, espaçamento, tipografia, cores, bordas, elevação, ícones/assets,
-densidade, variantes e estados observáveis de cada node. HTML semântico,
-acessibilidade, interação, dados e reflow responsivo podem adaptar a
-implementação, mas não autorizam substituir, simplificar ou reinterpretar o
+| Section   | Content                                                                 |
+| --------- | ----------------------------------------------------------------------- |
+| Mapping   | real paths, contracts, dependencies, and similar implementations        |
+| Data flow | current state, producers, consumers, transport, and required change     |
+| Attention | risks, authorization, concurrency, security, performance, and couplings |
+| Gaps      | expected elements not found and decisions without sufficient evidence   |
+
+In multi-app flows, declare who exposes, who consumes, the transport, and the format
+of the contract. Use codebase tools for local evidence, official
+documentation for external APIs, Doop for design, Playwright for browser
+behavior, and Supabase for schema/data when applicable. The project's Architecture and
+Rules prevail over generic recommendations from external tools.
+
+When there are two or more independent lanes, organize them as bounded investigations with
+explicit questions, paths, limits, and synthesis format. Research a lane directly, or delegate it
+to a bounded read-only [Spec Researcher](../agents/spec-researcher-agent.md) when it answers an independent
+question that can proceed in parallel. Assign questions and boundaries rather than a fixed
+Spec Researcher per layer, and give each one the applicable authorities and Rule Pack. Join the reports,
+resolve conflicts by direct inspection, and verify consequential claims before contracting them.
+The main task owns the Spec; Spec Researcher reports do not replace the required authority reading or
+become Contract artifacts.
+
+## Design and Doop references
+
+When the scope involves frontend or UI, create the `## Design Contract` subsection inside
+`Implementation Contract` (omit it when there is no UI) and declare:
+
+- the canonical visual source, the Doop canvas `StarDust`;
+- the page and the name of each relevant frame or component. Do not use IDs as a
+  reference: the name is the contract and the ID changes if the frame is recreated in Doop;
+- the state, variant, and viewport represented, such as loading, error, empty,
+  content, open/closed, desktop, or mobile;
+- the mapping between each visual reference and the respective `RF-*`/`CA-*`;
+- divergences between design, requirements, Architecture, Rules, and current
+  behavior, indicating the precedence adopted and the expected alignment.
+
+Use this table as the core of the subsection, one row per required surface/state/viewport:
+
+```md
+| Surface / route    | State / viewport           | Doop page / frame / components | CA / VV       | Allowed deviations             |
+| ------------------ | -------------------------- | ------------------------------ | ------------- | ------------------------------ |
+| <affected surface> | <exact state and viewport> | <real names>                   | CA-01 / VV-01 | <accepted differences or none> |
+```
+
+Map the affected widgets to existing semantic tokens and variants of shared
+primitives, and identify the UI preserved outside the change.
+
+### Design-to-code rule
+
+The declared frames are the canonical visual source for the code. The Spec must
+treat as part of the Contract the preservation of the composition, hierarchy,
+dimensions, spacing, typography, colors, borders, elevation, icons/assets,
+density, variants, and observable states of each frame. Semantic HTML,
+accessibility, interaction, data, and responsive reflow may adapt the
+implementation, but do not authorize replacing, simplifying, or reinterpreting the
 design.
 
-Toda divergência precisa ser vinculada ao node e ao `CA-*`, ter motivo
-verificável e ser aprovada como decisão ou amendment antes de `open`. Node
-ausente, contradito ou adicionado sem aprovação é bloqueante. Não aceite CSS
-genérico como aproximação, nem invente arquivo, Node ID ou detalhe visual quando
-não existir uma fonte canônica; registre a ausência explicitamente.
+Every divergence must be linked to the frame and the `CA-*`, have a verifiable
+reason, and be approved as a decision or amendment before `open`. A missing,
+contradicted, or unapproved added frame is blocking. Do not accept generic
+CSS as an approximation, and do not invent a file, frame, or visual detail when
+there is no canonical source; record the absence explicitly.
 
-Inspecione as referências com Pencil; não deduza detalhes visuais somente de
-screenshots ou descrições. Se a solução exigir alteração no design, inclua o
-arquivo `.pen` no escopo e especifique os nodes afetados. Se não existir fonte
-visual canônica, registre isso explicitamente e não invente arquivo ou Node ID.
-Uma divergência material deve ser resolvida antes de a Spec chegar a `open`.
+Inspect the references with the Doop MCP; do not deduce visual details only from
+screenshots or descriptions. Do not extract the design into other artifacts: do not create
+`design/handoff.md`, do not export images to `design/`, and do not copy tokens, measurements, or recipes
+into the Spec. Builders and Reviewers inspect the same frames directly through the Doop MCP.
+The Spec records only the relevant frames, states, variants, and viewports, their links with
+`RF-*`/`CA-*`/`VV-*`, and the approved divergences. If the solution requires a change to the design,
+include the Doop canvas `StarDust` in the scope and specify the affected frames. If there is no canonical
+visual source, record that explicitly and do not invent a file or frame.
+A material divergence must be resolved before the Spec reaches `open`.
 
-A validação de frontend deve exigir tanto a comparação dos nodes finais no
-Pencil quanto o exercício do fluxo real no Playwright, cobrindo os estados e
-viewports especificados. Pencil valida a referência visual; Playwright valida o
-comportamento em runtime. Nenhum deles substitui os testes automatizados.
+Frontend validation must require both the comparison with the frames in
+Doop and the exercise of the real flow in Playwright, covering the specified states and
+viewports. Doop validates the visual reference; Playwright validates
+runtime behavior. Neither of them replaces the automated tests.
 
-Quando a validação visual em runtime for obrigatória, escreva isso
-explicitamente no Contract em um ou mais `CA-*`: declare os viewports, estados,
-interações, rota e a evidência exigida (por exemplo, screenshot do dialog
-aberto, loading, erro, vazio, conteúdo e fechado, ou comparação visual
-equivalente). Para cada node Pencil, declare também a dimensão de referência,
-o estado, a variante e a comparação esperada com a Web.
-Não use apenas expressões ambíguas como “verificar visualmente”. Diferencie
-sempre a evidência da referência Pencil da evidência do browser real: a primeira
-confirma alinhamento com o design canônico; a segunda confirma renderização,
-responsividade e comportamento observável em runtime.
+When runtime visual validation is mandatory, write that
+explicitly in the Contract in one or more `CA-*`: declare the viewports, states,
+interactions, route, and the required evidence (for example, a screenshot of the dialog
+open, loading, error, empty, content, and closed, or an equivalent visual comparison). For each frame, also declare the reference dimension,
+the state, the variant, and the expected comparison with the Web.
+Do not use only ambiguous expressions such as “verify visually”. Always distinguish
+the evidence of the reference in Doop from the evidence of the real browser: the former
+confirms alignment with the canonical design; the latter confirms rendering,
+responsiveness, and observable behavior at runtime.
 
-## Arquivo e Contract
+## File and Contract
 
-Crie `documentation/features/<domínio>/<feature>/spec.md` com:
+Create `documentation/features/<domain>/<feature>/spec.md` with:
 
 ```yaml
 ---
-title: <título>
+title: <title>
 status: draft
 revision: 1
 source:
   - type: <prd|issue|report|direct-request>
-    ref: <url>
+    ref: <path of the canonical PRD in documentation/prds/ or other source>
+    revision: <source revision when applicable>
+    requirements: [RP-01]
+    journeys: [JN-01]
 scope:
-  - <workspace|diretório|arquivo>
+  - <workspace|directory|file>
 last_updated_at: YYYY-MM-DD
 ---
 ```
 
-O corpo deve conter contexto, escopo, Contract, estado atual, solução técnica,
-plano de validação, avaliações previstas, alinhamento documental e amendments.
-Não crie um `evaluation.md` vazio nesta etapa; ele será criado após a
-implementação ou o primeiro julgamento relevante e deverá existir antes do PR.
+The body must contain exactly five first-level sections (listed below the table).
+Some have mandatory named subsections, when applicable:
 
-Use somente `RF-*` e `CA-*` como IDs obrigatórios:
+| Section                   | Named subsection                                                                                                                                  |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Implementation Contract` | `## Design Contract` — only with UI                                                                                                               |
+| `Technical Contract`      | `## Expected file tree` — tree per app/package; `## Runtime Flow` — runtime flow (the path map and the per-layer detail live in the same section) |
+| `Verification Contract`   | `## Shared setup`, followed by `## Automated`, `## Manual`, and `## Visual`                                                                       |
+
+The five first-level sections are:
+
+1. `Context and scope`;
+2. `Implementation Contract`;
+3. `Technical Contract`;
+4. `Verification Contract`;
+5. `Documentation alignment and revision history`.
+
+Do not create `evaluation.md` at this stage; `implement-spec` materializes it at kickoff, before the
+first feature edit. The Spec owns expected behavior; the Evaluation owns
+execution and real results.
+
+Use `RP-*` and `JN-*` to trace the Spec to the versioned canonical PRD and to the user
+journeys. Use `RF-*` and `CA-*` as mandatory Spec IDs; record `AV-*`
+for automated verifications, `MV-*` for manual verifications, `VV-*` for visual
+verifications, and `EV-*` for the expected evidence. Use `SHI-*`
+when there is a Jira Shifu issue:
 
 ```md
-| CA | RF | Dado | Quando | Então | Evidência esperada |
-|---|---|---|---|---|---|
-| CA-01 | RF-01 | pré-condição | ação | resultado | teste/browser/sensor |
+| CA    | RF    | Given        | When   | Then   | Expected evidence   |
+| ----- | ----- | ------------ | ------ | ------ | ------------------- |
+| CA-01 | RF-01 | precondition | action | result | test/browser/sensor |
 ```
 
-Segurança, performance e arquitetura entram como critérios de aceitação ou
-restrições técnicas. Não use `RN-*`, `RNF-*`, `RA-*`, comentários
-`harness:evidence`, gates próprios ou baselines.
+Security, performance, and architecture enter as acceptance criteria or
+technical constraints. Do not use `RN-*`, `RNF-*`, `RA-*`, `harness:evidence`
+comments, own gates, or baselines.
 
-Especifique os métodos de toda interface, port, repository ou service criado ou
-alterado pela solução, incluindo nome, entrada e retorno. Não delegue ao Builder
-ou ao Plan a definição dessas assinaturas.
+Specify the methods of every interface, port, repository, or service created or
+changed by the solution, including name, input, and return. Do not delegate to the Builder
+the definition of these signatures.
 
-O `Contract` da Spec é a fonte de verdade para o Builder. Cada requisito,
-restrição e critério de aceitação deve ser implementável e verificável sem que o
-Builder precise inferir comportamento ausente. O Plan apenas decompõe o
-Contract em fases, tarefas, dependências e sensores; não pode criar, remover ou
-enfraquecer requisitos. Para cada `CA-*`, o Plan deve apontar a tarefa
-responsável e a evidência correspondente. O `evaluation.md` registra o resultado
-real dessa evidência, mas não substitui o requisito do Contract.
+The Spec's `Contract` is the source of truth for the Builder. Each requirement,
+constraint, and acceptance criterion must be implementable and verifiable without the
+Builder needing to infer missing behavior. `evaluation.md` records the real result
+of the evidence for each `CA-*`, but does not replace the requirement in the Contract.
 
-## Detalhamento técnico por camada afetada
+## Canonical map of affected paths
 
-Inclua apenas camadas realmente afetadas. Para cada criação, modificação ou
-remoção, informe path, estado (`existente` ou `novo arquivo`), responsabilidade,
-dependências, assinatura/shape e referência similar. Não escreva implementação.
+The `Technical Contract` must contain a map of affected paths, grouped by
+application and layer. Use one table per affected application/layer combination,
+always following this order in the first two columns:
 
-- Core/handlers/services/repositories/providers/jobs: dependências injetadas,
-  métodos, request/response, erros e efeitos.
-- Validation/routes: schemas, campos derivados no servidor, middlewares,
-  autorização e códigos de resposta.
-- Database: migration, backfill, constraints, índices, RLS/grants, mappers e
-  tipos gerados.
-- UI: Entry Point, View, Hook, props, dependências, widgets filhos e estados
-  loading/error/empty/content, além de responsividade e acessibilidade.
-- Queue/integrações: evento, idempotência, retry, observabilidade, composição na
-  borda e separação entre persistência e efeito externo.
+```md
+| Path                    | Change | Declaration      | Contract              | Dependencies      | Tests             |
+| ----------------------- | ------ | ---------------- | --------------------- | ----------------- | ----------------- |
+| `packages/core/src/...` | Modify | `<exact symbol>` | `<runtime guarantee>` | `<collaborators>` | `<test boundary>` |
+```
 
-Para fluxo cross-app complexo, inclua uma tabela ou diagrama somente quando ele
-materialmente esclarecer produtor, consumidor, sequência ou ownership.
+The columns after `Change` may vary by layer, but `Path` must
+be the first field and `Change` the second. Each affected path appears exactly
+once in the entire `Technical Contract` and uses only `Create`, `Modify`,
+`Generate`, or `Remove`. Use `Create` for a new file, never `new file` in the
+state column. Write the `Change` value without backticks (`Modify`, not
+`` `Modify` ``): `check:spec-implementation` only recognizes plain text and, with
+backticks, rejects the Spec for not finding path rows. For `Generate`, declare source, command/input, and output; do not
+contract manual editing of a generated artifact.
 
-## Diagrama técnico opcional
+Paths must be relative to the repository root, exact, normalized, and
+verified on the filesystem. Unchanged dependencies are evidence or
+consumers, not rows of the map. The checker
+`pnpm run check:spec-implementation <spec>` validates this map against the Git
+diff and fails on duplicates, inconsistent classification, a missing path, or an
+undelivered change. Legacy Specs with an inventory in prose or in the
+`Layer | Path and state` format must be normalized before being implemented;
+the checker does not interpret ambiguous formats.
 
-Inclua um diagrama Mermaid somente quando ele reduzir ambiguidade material em
-uma solução que envolva pelo menos uma destas condições:
+## Expected file tree
 
-- três ou mais camadas, aplicações ou sistemas participantes;
-- processamento assíncrono, queue, outbox, retry ou efeito externo;
-- transação seguida de publicação ou integração não transacional;
-- múltiplos atores, caminhos de autorização ou regras de ownership;
-- estados, transições ou concorrência difíceis de compreender linearmente.
+Every `Technical Contract` includes the `## Expected file tree` subsection, in compact and
+full modes: a `text` block tree **per affected app/package**, with exactly the same paths as the
+canonical map. Read [`create-spec/expected-file-tree.md`](create-spec/expected-file-tree.md) in full
+before writing it: it defines the markers, the per-layer content and the reconciliation checks.
 
-Escolha o menor tipo de diagrama adequado:
+## Technical detail per affected layer
 
-- `sequenceDiagram` para sequência entre apps, API, banco, queue e providers;
-- `flowchart` para decisões, bifurcações e processamento;
-- `stateDiagram-v2` para ciclo de vida e transições de estado;
-- `erDiagram` para relacionamentos persistentes relevantes ao Contract.
+Include only layers that are really affected. For each row of the canonical map,
+state responsibility, dependencies, signature/shape, similar reference, and
+test evidence. Do not write implementation.
 
-Não inclua Mermaid em fluxo simples apenas para preencher o template. O diagrama
-complementa o texto e não substitui Contract, métodos, paths, critérios de
-aceitação, decisões técnicas ou comportamento de erro. Use nomes coerentes com
-os contratos da Spec e mantenha a sintaxe renderizável em Markdown.
+- Core/handlers/services/repositories/providers/jobs: injected dependencies,
+  methods, request/response, errors, and effects.
+- Validation/routes: schemas, server-derived fields, middlewares,
+  authorization, and response codes.
+- Database: migration, backfill, constraints, indexes, RLS/grants, mappers, and
+  generated types.
+- UI: Entry Point, View, Hook, props, dependencies, child widgets, and
+  loading/error/empty/content states, plus responsiveness and accessibility.
+- Queue/integrations: event, idempotency, retry, observability, composition at the
+  edge, and separation between persistence and external effect.
 
-Declare sensores aplicáveis: `format`, `check:code`, `check:types`, `test:unit`,
-`check:architecture` e `test:integration`. `check:dead-code` não é oficial.
-Checks e build são validações finais do CI.
+## Runtime Flow
 
-## Decisões técnicas e clarificação
+Every `Technical Contract` ends with the `## Runtime Flow` subsection. Explain the affected
+runtime interactions: real entry points, trusted actor context (session, not the
+client payload), validation, domain decisions, transactions, persistence, side effects,
+visible result and cache, and the relevant guarantees of rejection, concurrency, retry, and
+recovery. In a complex cross-app flow, declare who exposes, who consumes, the transport, and the
+format of the contract. Use the diagram below only when it reduces material ambiguity.
 
-Registre cada decisão material com evidência, alternativas consideradas, motivo,
-trade-offs e impacto no Contract. Não trate ausência de evidência como liberdade
-de implementação.
+### Optional technical diagram
 
-Antes de `open`, leve ao usuário decisões de produto ou arquitetura cujo impacto
-material não possa ser resolvido pelas fontes e Rules. Incorpore a resposta como
-decisão da Spec. Só permaneça em questões pendentes o que o usuário deixar
-explicitamente aberto; uma pendência material impede `open`.
+Include a Mermaid diagram only when it reduces material ambiguity in
+a solution that involves at least one of these conditions:
 
-A Spec não contém código de teste, fixtures detalhadas ou implementação de mocks,
-mas deve declarar cenários, camada de cobertura, sensores e evidência esperada
-para cada `CA-*`.
+- three or more participating layers, applications, or systems;
+- asynchronous processing, queue, outbox, retry, or external effect;
+- a transaction followed by publication or a non-transactional integration;
+- multiple actors, authorization paths, or ownership rules;
+- states, transitions, or concurrency that are hard to understand linearly.
 
-Antes de `open`, faça uma checagem de rastreabilidade: todo `RF-*` relevante
-possui `CA-*`; cada `CA-*` possui resultado observável, método de validação,
-viewport/estado quando aplicável e path ou camada responsável; cada exigência
-visual possui evidência separada para Pencil e Playwright quando ambas forem
-necessárias; cada mudança UI declara a estrutura Entry Point/View/Hook; e todos
-os sensores aplicáveis estão nomeados. Se uma exigência só aparecer no Plan ou
-no evaluation, mova-a para o Contract antes do julgamento.
+Choose the smallest suitable diagram type:
 
-Para UI, o Contract deve conter uma matriz de referências visuais e uma matriz
-de auditoria estrutural. A primeira relaciona node, viewport, estado, rota,
-evidência Pencil/Web, dimensões/anchors relevantes e divergências aprovadas. A
-segunda relaciona cada widget alterado a
-`index.tsx`, `*View.tsx`, Hook e regra aplicável. A ausência de qualquer uma
-dessas matrizes impede o estado `open` quando frontend estiver no escopo.
+- `sequenceDiagram` for sequence between apps, API, database, queue, and providers;
+- `flowchart` for decisions, forks, and processing;
+- `stateDiagram-v2` for lifecycle and state transitions;
+- `erDiagram` for persistent relationships relevant to the Contract.
 
-## Judge Spec
+Do not include Mermaid in a simple flow just to fill in the template. The diagram
+complements the text and does not replace Contract, methods, paths, acceptance
+criteria, technical decisions, or error behavior. Use names consistent with
+the Spec's contracts and keep the syntax renderable in Markdown.
 
-Acione `judge-spec-agent` como subagente read-only `Judge Spec` na task atual.
-Envie a origem, Spec, pesquisa, Architecture e Rules, sem narrativa persuasiva.
+By default, explain, within the Technical Contract, each new and consequential concept of the
+project: a name in the file tree or a declaration, alone, is not enough. For each
+one, declare purpose, owning module/layer, inputs and outputs, relations with existing
+concepts, source of truth and state ownership, and the applicable guarantees of
+lifecycle, failure/recovery, and authorization, linking the explanation to the declarations, the
+runtime flow, and the sensors without duplicating those contracts. For new hooks, contexts, and
+realtime components, document input/return contracts, consumer and dependency direction,
+connection/subscription ownership, event validation and ordering, reconciliation/reconnection, and
+cleanup of stale callbacks; distinguish transport state from domain state. Define
+unfamiliar terms and use a small concrete example when it helps. These explanations
+clarify the approved design; they do not authorize new product behavior or integrations.
+Ordinary private helpers and unchanged concepts need no inventory.
 
-- `failed`: encaminhe findings ao Orchestrator, corrija e avalie novamente;
-- `accepted`: altere a Spec para `status: open` e roteie para `implement-spec`
-  ou `create-plan` conforme tamanho e risco.
+## Verification Contract
 
-Não crie nova thread para pesquisa ou julgamento.
+The `Verification Contract` (legacy name: `Validation Contract`) has the subsections
+`## Shared setup`, `## Automated` (`AV-*`), `## Manual` (`MV-*`) and `## Visual` (`VV-*`), each
+with individually named `###` blocks. Each `CA-*` maps to sufficient concrete proof. Read
+[`create-spec/verification-contract.md`](create-spec/verification-contract.md) in full before writing
+it: it defines the block templates and the content rules, which are part of this workflow.
+
+## Technical decisions and clarification
+
+Record each material decision with evidence, alternatives considered, reason,
+trade-offs, and impact on the Contract. Do not treat the absence of evidence as freedom
+of implementation.
+
+Before `open`, bring to the user product or architecture decisions whose material
+impact cannot be resolved by the sources and Rules. Incorporate the answer as a
+decision of the Spec. Only what the user explicitly leaves open remains in pending
+questions; a material pending item prevents `open`.
+
+The Spec does not contain test code, detailed fixtures, or mock implementation,
+but must declare scenarios, coverage layer, sensors, and expected evidence
+for each `CA-*`.
+
+Before `open`, do a manual integrity check: the frontmatter and the five first-level
+sections are complete; the `## Expected file tree` exists per affected app/package and
+matches the canonical path map; no placeholders remain (`TBD`, `TODO`, `FIXME`); every
+relevant `RF-*` has a `CA-*` and every `CA-*` points to an existing `RF-*`; each `CA-*` is
+covered by at least one `AV-*`, `MV-*`, or `VV-*` verification (unique IDs, each block under the
+correct category and with **Criteria** and **Approval condition**); each `CA-*` has an
+observable result, verification method,
+viewport/state when applicable, and responsible path or layer; each visual
+requirement has separate evidence for Doop and Playwright when both are
+necessary; each UI change declares the Entry Point/View/Hook structure; and all
+applicable sensors are named. If a requirement appears only in the
+Evaluation, move it to the Contract before the review.
+
+For UI, the Contract must contain a visual reference matrix and a structural
+audit matrix. The first relates frame, viewport, state, route,
+Doop/Web evidence, relevant dimensions/anchors, and approved divergences. The
+second relates each changed widget to
+`index.tsx`, `*View.tsx`, Hook, and applicable rule. The absence of either
+of these matrices prevents the `open` state when frontend is in scope.
+
+When the Spec has a Design Contract, check the design review record before the Spec
+Reviewer; do not review the design yourself. Open
+`documentation/design-reviews/<module>/<prd-slug>.md` and confirm that its `verdict` is
+`pass`, that its `prd_last_updated_at` equals the PRD's current `last_updated_at`, and that
+every frame in the Design Contract is listed with the `updated_at` that `get_frame` returns
+now for that frame. If the record is missing or
+any of these differs, the review is stale: keep the Spec in `draft` and tell the user which
+frames need `/design` before continuing. Reference the record in the
+Design Contract.
+
+After the integrity check, and before `implement-spec`, activate exactly one read-only
+`spec-reviewer-agent` with the exact revision, `architecture.md`, and the Rule Pack of the
+affected layers. The Reviewer verifies only compatibility of boundaries, dependencies, ownership, and
+Rules; it does not assess product, Design, criteria, or validation. The report is not an official verdict:
+verify each finding directly, fix the same Spec, and resume the same Reviewer until no blocking
+architectural or Rule finding remains. Any later amendment invalidates the result and
+requires a new review before implementing. Record in the revision history the evaluated revision, the `clear`
+result, and the concise resolution of the verified findings; do not paste the raw report into the Spec.
+
+Do a self-review of the written Spec: placeholders, internal contradictions, ambiguous
+requirements, and scope that requires decomposition; fix before presenting it. Verify that the
+new concepts and their consequent lifecycle contracts are explained, and not just
+listed in the tree or in the declarations. Before presenting, confirm: authority/version
+metadata; scope and traceability; observable criteria; resulting declarations,
+impact on consumers/wiring, and runtime guarantees; the expected file tree and its
+agreement with the approved widget composition and the sensor paths; available design
+references; allowed test boundaries; real sensor commands; documentation links;
+feasibility of reproducible setup/fixture and safe cleanup; and resolution of the verified
+compatibility findings. Explicit implementation dependencies block
+the affected work, not the opening, unless they leave the Contract materially ambiguous;
+report concrete blockers instead of a successful gate.
+
+After the independent review has no blocking findings, give the user the
+path and revision of the Spec and ask them to review the written Contract. Wait for
+explicit approval before changing to `open` or handing off to `implement-spec`. If the user asks for
+changes, amend the Spec, repeat the affected self-review and independent review, and present
+the revised Contract again.
+
+Only then change to `open`. Report the Spec's path/revision/status, the bounded
+outcome, the canonical source/version, the consequent decisions, the sensor coverage, and the
+result of the review. The next step is [`plan-spec`](plan-spec-prompt.md), then `implement-spec`; the main task
+decides the execution mechanics.
+
+## Amendments and continuation
+
+For a material change to the Contract, return the same Spec to `draft`, increment the revision,
+re-read the affected authority, resolve the material decisions, and update the Contract and the
+sensor mapping. Preserve the historical evidence of the Evaluation and mark as `stale`
+only the affected results. Repeat the affected integrity and compatibility checks
+before returning to `open`, then rerun `plan-spec` to reconcile `plan.md` with the new
+revision. Structural reorganization, status change, reruns,
+publication, and conclusion do not increment the revision. A distinct change after
+conclusion may receive a new Spec (`changes/<change>/`).
+
+The Evaluation preserves continuity: acceptance status, current code revision and uncommitted
+scope, valid sensor results, failures/blockers, and the immediate unfinished work.
+A continuing agent reads the Spec, `plan.md`, the Evaluation, and the real diff, confirms the record,
+and chooses how to proceed. Do not rebuild a phase ledger nor a task breakdown: `plan.md` only
+tracks the rows of the Spec's path map.

@@ -1,0 +1,13 @@
+# Rendered videos are hosted outside Git
+renders/
+
+# HyperFrames check and snapshot artifacts
+.hyperframes/
+snapshots/
+
+# Copies of shared/, made by scripts/sync-shared.mjs before each preview, check or render
+projects/*/assets/shared/
+
+# Caches the HyperFrames desktop app writes into a project
+.thumbnails/
+.waveform-cache/

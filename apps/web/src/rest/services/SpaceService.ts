@@ -16,10 +16,21 @@ export const SpaceService = (restClient: RestClient): ISpaceService => {
       return await restClient.get('/space/planets')
     },
 
-    async createPlanet(planetName: Name, planetIcon: Image, planetImage: Image) {
+    async fetchGalaxies() {
+      return await restClient.get('/space/galaxies')
+    },
+
+    async fetchCurrentGalaxy() {
+      return await restClient.get('/space/galaxies/current')
+    },
+
+    async fetchGalaxyPlanets(galaxySlug: Slug) {
+      return await restClient.get(`/space/galaxies/${galaxySlug.value}/planets`)
+    },
+
+    async createPlanet(planetName: Name, planetImage: Image) {
       return await restClient.post('/space/planets', {
         name: planetName.value,
-        icon: planetIcon.value,
         image: planetImage.value,
       })
     },

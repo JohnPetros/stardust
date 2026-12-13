@@ -41,7 +41,7 @@ Pencil não atendiam ao novo gate obrigatório.
 | Web integração | os seis cenários de `feedback-dialog.test.ts` passaram (histórico/detalhe, criação, seleção de JPEG, resposta, falha recuperável e fechado); a suíte anterior tinha 49/49 antes da adição desses cenários; o mock de 204 foi corrigido para suportar o contrato real |
 | Upload inicial selecionado | o nome original é preservado em `initialAttachment.originalName`, enquanto a chave enviada ao endpoint é um UUID `.png`/`.jpg`, conforme a validação de storage do Server; unit e Playwright direcionados passaram |
 | Upload real no Dev | bloqueado por storage externo | fluxo autenticado com JPEG selecionado obteve signed upload `201`, mas o `PUT` ao host R2/Cloudflare falhou (`requestfailed`) e o `POST /reporting/feedback` não foi executado; consulta remota confirmou que nenhum reporte da fixture foi criado |
-| Browser real autenticado | parcial com warning de sessão | `source ./scripts/export-web-app-e2e-env.sh` + Inngest, Server e Web separados: login chegou a `/space` por `waitForURL`; a fixture remota validou histórico 200, detalhe 200, leitura 204, resposta 201 com draft vazio após refresh e deep link fechado somente leitura; `requestfailed=0`, mas houve 401 transitório no middleware/renovação, seguido de refresh 201 e respostas 200; a deduplicação client-side de refresh e a consulta inicial idempotente foram adicionadas e testadas |
+| Browser real autenticado | parcial com warning de sessão | `eval "$(node ./scripts/export-web-app-e2e-env.mjs)"` + Inngest, Server e Web separados: login chegou a `/space` por `waitForURL`; a fixture remota validou histórico 200, detalhe 200, leitura 204, resposta 201 com draft vazio após refresh e deep link fechado somente leitura; `requestfailed=0`, mas houve 401 transitório no middleware/renovação, seguido de refresh 201 e respostas 200; a deduplicação client-side de refresh e a consulta inicial idempotente foram adicionadas e testadas |
 | Matriz manual complementar | parcial | viewport mobile 390px validou trigger, histórico, filtros, seleção de `manual.png` e ausência de overflow horizontal; viewport desktop 1440px validou o mesmo layout; resposta 500 injetada no carregamento exibiu estado de erro com `Tentar novamente`; upload real recebeu signed URL `201`, mas o `PUT` ao R2/Cloudflare falhou antes da criação, sem registro persistido; falhas reais de criação/resposta continuam cobertas pelo fluxo test-only |
 | UI Layer Audit | failed | o Judge anterior não enumerou os widgets alterados nem comprovou por path/linha a separação Entry Point/View/Hook; `check:architecture` não cobre o Widget Pattern |
 | Pencil/Web comparison | failed | havia screenshot isolado de `r6xBJD`, mas não comparação independente dos três nodes canônicos no mesmo viewport/estado com rota e HEAD identificados |
@@ -62,7 +62,7 @@ Pencil não atendiam ao novo gate obrigatório.
 ### Limitações registradas e não bloqueantes
 
 - O build do Studio inicialmente encontrou artefatos sem permissão de escrita;
-  o diretório anterior foi preservado em `apps/studio/build-pre-quality-gate` e
+  o diretório anterior foi preservado em `apps/backoffice/build-pre-quality-gate` e
   o build foi repetido com sucesso.
 - O build da Web exigiu `NEXT_PUBLIC_DISCORD_CHANNEL_URL` no ambiente temporário;
   nenhum arquivo de ambiente ou credencial foi alterado.
@@ -105,7 +105,7 @@ Pencil não atendiam ao novo gate obrigatório.
 ## Judge Plan — primeira avaliação
 
 - **Veredito:** `failed`.
-- **Agente:** avaliação read-only com o protocolo do `judge-plan-agent`; o tipo
+- **Agente:** avaliação read-only com o protocolo legado de integridade do Plan; o tipo
   especializado não estava disponível como ferramenta nesta sessão.
 - **Escopo:** alinhamento, fases/dependências, RF/CA, paths, paralelismo,
   sensores, migration, ownership e estados.

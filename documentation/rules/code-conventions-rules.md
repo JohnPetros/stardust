@@ -6,7 +6,7 @@ práticas que desenvolvedores seguem ao escrever código. Pense nelas como um
 código seja consistente, legível e fácil de manter por qualquer pessoa no
 projeto.
 
-A seguir serão listadas as principais conveções na hora de escrever código
+A seguir serão listadas as principais convenções na hora de escrever código
 
 # Nomeação de variáveis, tipos, objetos e funções
 
@@ -33,8 +33,8 @@ Sempre opte por nomes que descrevam claramente o propósito da variável.
 
 ## Menos redundância
 
-Se você já tem o nome explicícito significa que, muitas vezes, você pode
-simplicar o nome da variável.
+Se você já tem o nome explícito significa que, muitas vezes, você pode
+simplificar o nome da variável.
 
 ex.:
 
@@ -78,6 +78,15 @@ São escritas em caixa alta e em
 [snake_case](https://www.theserverside.com/definition/Snake-case).
 
 Exemplos: `SUPABASE_URL`, `HEADER_HEIGHT`, `EVENT_KEY`.
+
+Constantes sao declaracoes consumidas pelo comportamento da aplicacao e nao
+recebem testes dedicados. Nao crie arquivos `*.test.*` ou `*.spec.*` dentro de
+pastas `constants/`, nem testes isolados cujo objetivo seja repetir o valor
+literal de uma constante. Valide o valor pela fronteira consumidora relevante.
+
+Se um modulo de constantes adquirir transformacoes, decisoes ou outra logica
+que exija teste proprio, mova essa logica para a camada apropriada e mantenha no
+modulo apenas as declaracoes.
 
 ## Interfaces
 
@@ -246,8 +255,8 @@ export const AccessChallengeEditorPageAction = (
   - Typecheck: TypeScript (`tsc`).
   - Testes: Jest.
 - Execucao recomendada:
-  - Global: `npm run check:code`, `npm run check:types`, `npm run test` (na raiz, via Turbo).
-  - Workspace especifico: `npm run check:code -w <workspace>`.
+  - Global: `pnpm run check:code`, `pnpm run check:types`, `pnpm run test` (na raiz, via Turbo).
+  - Workspace especifico: `pnpm --filter <workspace> run check:code`.
 - Hooks de commit/release:
   - Husky e commitlint sao usados na raiz (ver `/package.json`).
 - Referencia geral: `documentation/tooling.md`.

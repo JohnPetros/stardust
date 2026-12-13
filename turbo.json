@@ -5,6 +5,9 @@
       "dependsOn": [
         "^build"
       ],
+      "env": [
+        "MODE"
+      ],
       "outputs": [
         ".next/**",
         "!.next/cache/**",
@@ -37,6 +40,10 @@
       "cache": false
     },
     "test:unit": {
+      "persistent": false,
+      "cache": false
+    },
+    "test:coverage": {
       "persistent": false,
       "cache": false
     },

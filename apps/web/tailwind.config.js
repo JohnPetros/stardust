@@ -52,6 +52,47 @@ module.exports = {
         purple: {
           700: '#514869',
         },
+        // Cores semânticas do Doop (`--color-<papel>`), expostas como
+        // `--theme-<papel>` em global.css sob `:root[data-theme='stardust-dark']`.
+        // A tabela de correspondência está em documentation/design.md, seção 10.
+        theme: {
+          background: 'var(--theme-background)',
+          canvas: 'var(--theme-canvas)',
+          surface: 'var(--theme-surface)',
+          border: 'var(--theme-border)',
+          'border-quiet': 'var(--theme-border-quiet)',
+          'text-primary': 'var(--theme-text-primary)',
+          'text-secondary': 'var(--theme-text-secondary)',
+          action: 'var(--theme-action)',
+          'accent-text': 'var(--theme-accent-text)',
+          success: 'var(--theme-success)',
+          reward: 'var(--theme-reward)',
+          danger: 'var(--theme-danger)',
+          'tag-background': 'var(--theme-tag-background)',
+          'tag-foreground': 'var(--theme-tag-foreground)',
+          selection: 'var(--theme-selection)',
+          'selection-surface': 'var(--theme-selection-surface)',
+          'success-surface': 'var(--theme-success-surface)',
+          'danger-surface': 'var(--theme-danger-surface)',
+          'reward-surface': 'var(--theme-reward-surface)',
+        },
+      },
+      // Geometria do Doop (`--radius-*` e `--spacing-control-*`), exposta como
+      // `--theme-radius-*` e `--theme-control-*` em global.css: raio, altura, padding,
+      // gap e borda de controle. Correspondência em documentation/design.md, seção 10.
+      borderRadius: {
+        theme: 'var(--theme-radius-default)',
+        'theme-full': 'var(--theme-radius-full)',
+      },
+      height: {
+        'theme-control': 'var(--theme-control-height)',
+      },
+      spacing: {
+        'theme-control-x': 'var(--theme-control-padding-x)',
+        'theme-control-gap': 'var(--theme-control-icon-gap)',
+      },
+      borderWidth: {
+        'theme-control': 'var(--theme-control-border)',
       },
       screens: {
         xs: '440px',

@@ -32,33 +32,60 @@ const sharedConfig: Config = {
   moduleFileExtensions: ['ts', 'tsx', 'js', 'mjs', 'cjs', 'json'],
   extensionsToTreatAsEsm: ['.ts'],
   transformIgnorePatterns: [
-    'node_modules/(?!((@mastra|@sindresorhus|escape-string-regexp|p-map|@workflow|tokenx|ai|@ai-sdk)/))',
+    'node_modules/(?!(\\.pnpm/|(@mastra|@sindresorhus|escape-string-regexp|p-map|@workflow|tokenx|ai|@ai-sdk)/))',
   ],
   setupFiles: ['<rootDir>/jest.setup.js'],
 }
 
 const config: Config = {
   coverageProvider: 'v8',
+  // `json` writes the report that the coverage merge reads. LCOV paths are relative to
+  // the repository root, as the changed-lines gate expects. The CI scripts pass their
+  // own reporters.
+  coverageReporters: [
+    'json',
+    'json-summary',
+    'text-summary',
+    ['lcov', { projectRoot: '../..' }],
+  ],
+  // Jest reads this only at the root, not inside `projects`. It also reports the
+  // production files that no test loads, so an untested file stays visible at 0%.
+  collectCoverageFrom: [
+    'src/**/*.ts',
+    '!src/**/*.test.ts',
+    '!src/**/*.d.ts',
+    '!src/**/tests/**',
+    '!src/**/fakers/**',
+    '!src/**/index.ts',
+    // The V8 provider counts every line of a type-only file as uncovered.
+    '!src/**/types/**',
+    '!src/database/drizzle/DatabaseAccess.ts',
+    // Development seed run by hand; no Jest boundary owns it.
+    '!src/database/seed.ts',
+    '!src/database/seeders/**',
+  ],
   clearMocks: true,
   maxWorkers: isCoverageRun ? '50%' : 1,
   testTimeout: 30000,
   projects: [
     {
       ...sharedConfig,
-      displayName: 'server',
+      displayName: 'unit',
       testMatch: ['**/tests/**/*.test.ts'],
       testPathIgnorePatterns: [
-        '<rootDir>/src/app/hono/routers/',
-        '<rootDir>/src/tests/routes/',
+        '<rootDir>/src/tests/hono/',
+        '<rootDir>/src/tests/inngest/',
       ],
     },
     {
       ...sharedConfig,
-      displayName: 'server-integration',
-      testMatch: [
-        '<rootDir>/src/tests/routes/**/*.test.ts',
-        '<rootDir>/src/app/hono/routers/**/tests/**/*.test.ts',
-      ],
+      displayName: 'hono',
+      testMatch: ['<rootDir>/src/tests/hono/routes/**/*.test.ts'],
+    },
+    {
+      ...sharedConfig,
+      displayName: 'inngest',
+      testMatch: ['<rootDir>/src/tests/inngest/functions/**/*.test.ts'],
     },
   ],
 }

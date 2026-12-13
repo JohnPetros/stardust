@@ -11,7 +11,7 @@ export class SnippetsFaker {
   static fakeDto(baseDto?: Partial<SnippetDto>): SnippetDto {
     return {
       id: faker.string.uuid(),
-      title: faker.person.firstName(),
+      title: faker.lorem.words(2),
       code: faker.person.firstName(),
       isPublic: faker.datatype.boolean(),
       createdAt: faker.date.recent(),

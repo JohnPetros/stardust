@@ -8,6 +8,7 @@
     "build": "tsup",
     "check:types": "tsc --noEmit",
     "check:code": "biome check src",
+    "check:complexity": "node ../../scripts/check-complexity.mjs --scope packages/validation",
     "lint": "biome lint src --diagnostic-level=error",
     "format": "biome format src --write"
   },
@@ -21,6 +22,7 @@
     "./forum/schemas": "./src/modules/forum/index.ts",
     "./playground/schemas": "./src/modules/playground/schema/index.ts",
     "./conversation/schemas": "./src/modules/conversation/schemas/index.ts",
+    "./space/schemas": "./src/modules/space/index.ts",
     "./storage/schemas": "./src/modules/storage/index.ts",
     "./auth/schemas": "./src/modules/auth/schemas/index.ts",
     "./manual/schemas": "./src/modules/manual/index.ts",
@@ -33,12 +35,13 @@
     "#constants": "./src/dtos/index.ts"
   },
   "dependencies": {
-    "@stardust/core": "*",
+    "@stardust/core": "workspace:*",
     "zod": "^3.23.8"
   },
   "devDependencies": {
-    "@stardust/typescript-config": "*",
     "@swc/core": "^1.15.47",
+    "@types/jest": "^29.5.14",
+    "@types/node": "^20.11.17",
     "tsup": "^8.5.1",
     "typescript": "5.5.3"
   }

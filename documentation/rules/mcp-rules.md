@@ -11,8 +11,10 @@ trabalho, nao como substitutos de analise tecnica.
 
 - **Context7**: buscar documentacao atualizada de bibliotecas, frameworks,
   SDKs, APIs e CLIs.
-- **Serena**: navegar a codebase com leitura semantica e localizar simbolos com
-  custo menor que abrir arquivos inteiros.
+- **CodeGraph**: explorar simbolos, caminhos de chamada e impacto de mudancas
+  na codebase indexada.
+- **Doop**: inspecionar e editar o canvas Doop `StarDust`, capturar imagens
+  de frames, ler componentes e tokens e validar layout.
 - **Pencil**: ler e editar arquivos `.pen`, validar layout e trabalhar com
   contexto de design.
 - **Supabase Dev**: inspecionar e operar o ambiente de desenvolvimento do
@@ -52,16 +54,49 @@ Use para:
 
 Nao use como fonte principal para explicar o proprio codebase do projeto.
 
-### Serena
+Excecao: nao use para o Next.js. Leia a documentacao do pacote instalado em
+`apps/web/node_modules/next/dist/docs/`, conforme as
+[Regras da Aplicacao Web](./web-application-rules.md).
 
-Use no inicio de tarefas de implementacao, investigacao ou review para localizar
-simbolos, dependencias e referencias sem abrir arquivos desnecessariamente.
+### CodeGraph
+
+Use antes de ler ou editar codigo quando precisar entender simbolos, fluxos,
+arquitetura, bugs ou o impacto de uma mudanca. A exploracao retorna codigo-fonte,
+caminhos de chamada e raio de impacto.
 
 Boas praticas:
 
-- prefira localizar simbolos e referencias antes de ler arquivos inteiros;
-- leia apenas os corpos realmente necessarios;
-- use para confirmar onde um contrato e definido e onde ele e consumido.
+- consulte simbolos ou arquivos relevantes em uma exploracao;
+- trate o codigo retornado como leitura atual e nao repita a busca com `grep` ou
+  leitura dos mesmos arquivos;
+- use leitura direta para arquivos fora do indice ou detalhes que a exploracao
+  nao mostrou;
+- se o projeto nao estiver indexado, use as ferramentas locais de navegacao e
+  leitura; nao inicialize o indice sem solicitacao.
+
+### Doop
+
+Use para inspecionar ou editar o canvas Doop `StarDust`
+(https://doop.design/c/iTvx3bvEsu), a fonte visual canonica do projeto. O MCP
+opera sobre a conta conectada e nao exige o canvas aberto no navegador.
+
+Boas praticas:
+
+- leia `get_guide` com o topico `doop-instructions` uma vez por sessao, e com
+  o topico `components` antes da primeira alteracao de componente;
+- confirme com `get_canvas` que o canvas conectado e `StarDust`; a conta pode
+  ter outros canvases (`list_canvases`);
+- localize paginas e frames por nome (`get_canvas`, `get_frame`); o nome e o
+  contrato e IDs mudam se o frame for recriado;
+- leia a estrutura, os componentes (`list_components`, `get_component`) e os
+  tokens (`get_tokens`) antes de deduzir cores, medidas ou componentes;
+- use `get_frame_screenshot` apenas quando validacao visual for necessaria, e
+  `inspect_frame` para ler estilos e problemas de overflow como dado;
+- ao editar, use os componentes e tokens do canvas, nao altere componentes
+  existentes sem pedido e confira o resultado com `get_frame_screenshot`; o
+  Doop salva a cada chamada e propaga a edicao de um componente as instancias;
+- o Doop renderiza HTML/CSS: imagens e icones vem de URLs publicas ou de
+  `upload_asset`, nao de arquivos locais.
 
 ### Pencil
 
@@ -152,8 +187,8 @@ Antes de abrir a pagina:
 ## Anti-padroes
 
 - Usar Playwright para tentar provar bug de UI sem app rodando corretamente.
-- Usar Context7 para responder pergunta sobre codigo local que Serena ou leitura
-  direta resolveriam melhor.
+- Usar Context7 para responder pergunta sobre codigo local que CodeGraph ou
+  leitura direta resolveriam melhor.
 - Usar Supabase Prod quando Dev e suficiente.
 - Concluir que uma rota esta quebrada sem verificar autenticacao, redirect ou
   contexto isolado do navegador.

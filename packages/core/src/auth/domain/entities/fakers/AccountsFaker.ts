@@ -11,7 +11,7 @@ export class AccountsFaker {
   static fakeDto(baseDto?: Partial<AccountDto>): AccountDto {
     return {
       id: faker.string.uuid(),
-      name: faker.person.firstName(),
+      name: faker.person.fullName(),
       email: faker.internet.email(),
       isAuthenticated: faker.datatype.boolean(),
       ...baseDto,

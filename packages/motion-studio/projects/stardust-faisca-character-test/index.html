@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      /* Faísca's palette, in the videos' catalyststuff style (see projects/stardust-planet-aurora-opening/STORYBOARD.md). */
+      :root {
+        --outline: #2e1a3c;
+        --night: #1b1430;
+        --porthole: #241a3e;
+        --porthole-ring: #8fb8f0;
+        --porthole-ring-shade: #6c8fd0;
+        --spark: #fccc48;
+        --spark-shade: #f39a2b;
+        --spark-glow: #ffe9a3;
+        --eye: #241634;
+        --blush: #f58fa0;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--night);
+      }
+      #root {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+      }
+      .clip {
+        position: absolute;
+        inset: 0;
+      }
+      #fz-stage {
+        position: absolute;
+        left: 510px;
+        top: 90px;
+        width: 900px;
+        height: 900px;
+      }
+    </style>
+  </head>
+  <body>
+    <!--
+      Character test for Faísca, the spark who lives in the rocket's porthole. She is drawn
+      in code so she can change state smoothly; the reference sheet is
+      ../../shared/images/faisca/faisca-states.png.
+      0–2.0 s dormant · 2.0–3.6 s flickers and wakes sleepily · 3.6–5.6 s flares, wide awake ·
+      5.6–7.6 s over-bright flash, then embarrassed · 7.6–10 s peeks to the side, eager.
+    -->
+    <div id="root" data-composition-id="main" data-start="0" data-duration="10" data-width="1920" data-height="1080">
+      <div id="fz-scene" class="clip" data-start="0" data-duration="10" data-track-index="0">
+        <svg id="fz-stage" viewBox="0 0 400 400" aria-hidden="true">
+          <defs>
+            <radialGradient id="fz-glow-fill">
+              <stop offset="0" stop-color="var(--spark-glow)" stop-opacity="0.9" />
+              <stop offset="0.45" stop-color="var(--spark)" stop-opacity="0.35" />
+              <stop offset="1" stop-color="var(--spark)" stop-opacity="0" />
+            </radialGradient>
+            <clipPath id="fz-window">
+              <circle cx="200" cy="200" r="162" />
+            </clipPath>
+            <clipPath id="fz-body-clip">
+              <path
+                d="M205 88 C220 118 258 142 266 190 C276 252 243 296 200 296 C157 296 124 260 132 206 C137 174 155 162 168 143 C172 166 183 172 191 160 C200 142 208 116 205 88 Z"
+              />
+            </clipPath>
+          </defs>
+
+          <!-- The porthole: Faísca's home in the rocket. -->
+          <circle cx="200" cy="200" r="184" fill="var(--porthole-ring)" stroke="var(--outline)" stroke-width="9" />
+          <path d="M343 236 A148 148 0 0 1 236 343" fill="none" stroke="var(--porthole-ring-shade)" stroke-width="22" stroke-linecap="round" />
+          <circle cx="200" cy="200" r="162" fill="var(--porthole)" stroke="var(--outline)" stroke-width="9" />
+
+          <!-- The glow grows past the window when she flares; the porthole clips it on purpose. -->
+          <g clip-path="url(#fz-window)" data-layout-allow-overflow>
+            <circle id="fz-glow" cx="200" cy="205" r="150" fill="url(#fz-glow-fill)" />
+
+            <!-- Sparkles around her, hidden until she wakes. -->
+            <g transform="translate(118 132)"><path class="fz-sparkle" d="M0 -16 Q3 -3 16 0 Q3 3 0 16 Q-3 3 -16 0 Q-3 -3 0 -16 Z" fill="var(--spark)" stroke="var(--outline)" stroke-width="3" stroke-linejoin="round" /></g>
+            <g transform="translate(288 118)"><path class="fz-sparkle" d="M0 -20 Q4 -4 20 0 Q4 4 0 20 Q-4 4 -20 0 Q-4 -4 0 -20 Z" fill="var(--spark)" stroke="var(--outline)" stroke-width="3" stroke-linejoin="round" /></g>
+            <g transform="translate(96 246)"><path class="fz-sparkle" d="M0 -13 Q2.5 -2.5 13 0 Q2.5 2.5 0 13 Q-2.5 2.5 -13 0 Q-2.5 -2.5 0 -13 Z" fill="var(--spark)" stroke="var(--outline)" stroke-width="3" stroke-linejoin="round" /></g>
+            <g transform="translate(306 238)"><path class="fz-sparkle" d="M0 -15 Q3 -3 15 0 Q3 3 0 15 Q-3 3 -15 0 Q-3 -3 0 -15 Z" fill="var(--spark)" stroke="var(--outline)" stroke-width="3" stroke-linejoin="round" /></g>
+            <g transform="translate(250 318)"><path class="fz-sparkle" d="M0 -11 Q2 -2 11 0 Q2 2 0 11 Q-2 2 -11 0 Q-2 -2 0 -11 Z" fill="var(--spark)" stroke="var(--outline)" stroke-width="3" stroke-linejoin="round" /></g>
+
+            <!-- Faísca. #fz-body squashes and stretches from her base; #fz-lean tilts her. -->
+            <g transform="translate(200 214) scale(1.22) translate(-200 -200)">
+            <g id="fz-lean">
+              <g id="fz-body">
+                <path
+                  id="fz-flame"
+                  d="M205 88 C220 118 258 142 266 190 C276 252 243 296 200 296 C157 296 124 260 132 206 C137 174 155 162 168 143 C172 166 183 172 191 160 C200 142 208 116 205 88 Z"
+                  fill="var(--spark)"
+                />
+                <ellipse id="fz-shade" cx="250" cy="300" rx="84" ry="54" fill="var(--spark-shade)" clip-path="url(#fz-body-clip)" />
+                <path
+                  d="M205 88 C220 118 258 142 266 190 C276 252 243 296 200 296 C157 296 124 260 132 206 C137 174 155 162 168 143 C172 166 183 172 191 160 C200 142 208 116 205 88 Z"
+                  fill="none"
+                  stroke="var(--outline)"
+                  stroke-width="9"
+                  stroke-linejoin="round"
+                />
+                <path d="M146 214 Q147 186 166 168" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity="0.85" />
+                <circle cx="146" cy="234" r="4.5" fill="#fff" opacity="0.85" />
+
+                <!-- Blush, for the embarrassed state. -->
+                <ellipse class="fz-blush" cx="160" cy="246" rx="14" ry="8" fill="var(--blush)" />
+                <ellipse class="fz-blush" cx="242" cy="246" rx="14" ry="8" fill="var(--blush)" />
+
+                <!-- Eyes: open (scaled for sleepy and wide), closed (dormant) and happy arcs (embarrassed). -->
+                <g id="fz-look">
+                  <g id="fz-eye-l" class="fz-eye">
+                    <ellipse cx="172" cy="220" rx="14" ry="19" fill="var(--eye)" />
+                    <circle cx="177" cy="211" r="5.5" fill="#fff" />
+                    <circle cx="167" cy="228" r="2.6" fill="#fff" />
+                  </g>
+                  <g id="fz-eye-r" class="fz-eye">
+                    <ellipse cx="230" cy="220" rx="14" ry="19" fill="var(--eye)" />
+                    <circle cx="235" cy="211" r="5.5" fill="#fff" />
+                    <circle cx="225" cy="228" r="2.6" fill="#fff" />
+                  </g>
+                  <path class="fz-lid" d="M155 220 L189 220" stroke="var(--eye)" stroke-width="6" stroke-linecap="round" />
+                  <path class="fz-lid" d="M213 220 L247 220" stroke="var(--eye)" stroke-width="6" stroke-linecap="round" />
+                </g>
+                <path class="fz-closed" d="M158 222 Q172 234 186 222" fill="none" stroke="var(--eye)" stroke-width="6" stroke-linecap="round" />
+                <path class="fz-closed" d="M216 222 Q230 234 244 222" fill="none" stroke="var(--eye)" stroke-width="6" stroke-linecap="round" />
+                <path class="fz-happy" d="M158 226 Q172 208 186 226" fill="none" stroke="var(--eye)" stroke-width="6" stroke-linecap="round" />
+                <path class="fz-happy" d="M216 226 Q230 208 244 226" fill="none" stroke="var(--eye)" stroke-width="6" stroke-linecap="round" />
+              </g>
+            </g>
+            </g>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+
+      // Colors per state. Dormant is a dull ember; awake is the full spark.
+      const DORMANT = { flame: "#b8743a", shade: "#8a4f26" };
+      const AWAKE = { flame: "#fccc48", shade: "#f39a2b" };
+      const FLASH = { flame: "#fff4c4", shade: "#ffd66b" };
+
+      // Pivots must be set before any tween renders (README: GSAP smoothOrigin offset).
+      gsap.set("#fz-body", { transformOrigin: "50% 100%" });
+      gsap.set("#fz-lean", { transformOrigin: "50% 100%" });
+      gsap.set(".fz-eye", { transformOrigin: "50% 100%" });
+      gsap.set(".fz-sparkle", { transformOrigin: "50% 50%", scale: 0, rotation: -45 });
+      gsap.set("#fz-glow", { transformOrigin: "50% 50%", scale: 0.55, opacity: 0.25 });
+
+      // Starting state: dormant.
+      gsap.set("#fz-flame", { fill: DORMANT.flame });
+      gsap.set("#fz-shade", { fill: DORMANT.shade });
+      gsap.set(".fz-eye", { scaleY: 0, opacity: 0 });
+      gsap.set(".fz-lid", { opacity: 0 });
+      gsap.set(".fz-closed", { opacity: 1 });
+      gsap.set(".fz-happy", { opacity: 0 });
+      gsap.set(".fz-blush", { opacity: 0 });
+      gsap.set("#fz-body", { scale: 0.86 });
+
+      const tl = gsap.timeline({ paused: true });
+
+      // 0–2.0 s · Dormant: a slow, shallow breath and a faint glow.
+      tl.to("#fz-body", { scaleY: 0.89, scaleX: 0.85, duration: 1, ease: "sine.inOut", yoyo: true, repeat: 1 }, 0);
+      tl.to("#fz-glow", { opacity: 0.35, duration: 1, ease: "sine.inOut", yoyo: true, repeat: 1 }, 0);
+
+      // 2.0–2.6 s · She flickers, like a pilot light catching.
+      const flicker = [
+        [2.0, 0.6],
+        [2.08, 0.3],
+        [2.16, 0.75],
+        [2.26, 0.35],
+        [2.42, 0.85],
+        [2.6, 0.45],
+      ];
+      flicker.forEach(([at, glow]) => tl.to("#fz-glow", { opacity: glow, scale: 0.55 + glow * 0.25, duration: 0.06, ease: "none" }, at));
+      tl.to("#fz-flame", { fill: "#d98a3a", duration: 0.5, ease: "power1.in" }, 2.1);
+
+      // 2.6–3.6 s · Sleepy: the closed arcs give way to heavy, half-open eyes, and a slow blink.
+      tl.to(".fz-closed", { opacity: 0, duration: 0.15 }, 2.65);
+      tl.to(".fz-eye", { opacity: 1, scaleY: 0.45, duration: 0.3, ease: "power2.out", stagger: 0.05 }, 2.7);
+      tl.to(".fz-lid", { opacity: 1, duration: 0.2 }, 2.75);
+      tl.to(".fz-eye", { scaleY: 0.08, duration: 0.18, ease: "power1.in", stagger: 0.04 }, 3.15);
+      tl.to(".fz-eye", { scaleY: 0.5, duration: 0.25, ease: "power1.out", stagger: 0.04 }, 3.35);
+
+      // 3.6–4.3 s · Anticipation squash, then she flares awake.
+      tl.to("#fz-body", { scaleX: 1.0, scaleY: 0.74, duration: 0.22, ease: "power2.in" }, 3.6);
+      tl.to(".fz-lid", { opacity: 0, duration: 0.08 }, 3.82);
+      tl.to("#fz-body", { scaleX: 0.9, scaleY: 1.18, duration: 0.18, ease: "power3.out" }, 3.82);
+      tl.to(".fz-eye", { scaleY: 1.18, duration: 0.18, ease: "back.out(3)", stagger: 0.03 }, 3.84);
+      tl.to("#fz-flame", { fill: AWAKE.flame, duration: 0.2, ease: "power2.out" }, 3.82);
+      tl.to("#fz-shade", { fill: AWAKE.shade, duration: 0.2, ease: "power2.out" }, 3.82);
+      tl.to("#fz-glow", { opacity: 1, scale: 1.15, duration: 0.25, ease: "power3.out" }, 3.82);
+      tl.to("#fz-body", { scaleX: 1, scaleY: 1, duration: 0.45, ease: "elastic.out(1, 0.45)" }, 4.0);
+      tl.to(".fz-eye", { scaleY: 1, duration: 0.35, ease: "power2.out", stagger: 0.03 }, 4.05);
+      tl.to("#fz-glow", { scale: 1, opacity: 0.85, duration: 0.5, ease: "power2.out" }, 4.1);
+      tl.to(".fz-sparkle", { scale: 1, rotation: 0, duration: 0.4, ease: "back.out(2.5)", stagger: 0.07 }, 3.9);
+
+      // 4.4–5.6 s · Wide awake: a light bob, sparkles twinkling, one quick blink.
+      tl.to("#fz-body", { y: -6, duration: 0.6, ease: "sine.inOut", yoyo: true, repeat: 1 }, 4.4);
+      tl.to(".fz-sparkle", { scale: 0.7, duration: 0.3, ease: "sine.inOut", yoyo: true, repeat: 3, stagger: 0.12 }, 4.5);
+      tl.to(".fz-eye", { scaleY: 0.1, duration: 0.07, ease: "power1.in", yoyo: true, repeat: 1, stagger: 0.02 }, 5.1);
+
+      // 5.6–6.1 s · Everything on at once: an over-bright flash that's a bit too much.
+      tl.to("#fz-flame", { fill: FLASH.flame, duration: 0.08, ease: "none" }, 5.6);
+      tl.to("#fz-shade", { fill: FLASH.shade, duration: 0.08, ease: "none" }, 5.6);
+      tl.to("#fz-glow", { scale: 1.35, opacity: 1, duration: 0.1, ease: "power4.out" }, 5.6);
+      tl.to("#fz-body", { scaleX: 1.12, scaleY: 1.12, duration: 0.1, ease: "power4.out" }, 5.6);
+      tl.to(".fz-eye", { scaleY: 1.25, duration: 0.1, ease: "power4.out" }, 5.6);
+
+      // 6.1–7.6 s · Embarrassed: she dims and shrinks a little, eyes squeezed into arcs, blushing.
+      tl.to("#fz-flame", { fill: "#f2b843", duration: 0.35, ease: "power2.out" }, 5.85);
+      tl.to("#fz-shade", { fill: "#e48a2a", duration: 0.35, ease: "power2.out" }, 5.85);
+      tl.to("#fz-glow", { scale: 0.8, opacity: 0.55, duration: 0.4, ease: "power2.out" }, 5.85);
+      tl.to("#fz-body", { scaleX: 0.95, scaleY: 0.9, duration: 0.35, ease: "back.out(2)" }, 5.85);
+      tl.to(".fz-eye", { scaleY: 0, opacity: 0, duration: 0.12, ease: "power2.in" }, 5.95);
+      tl.to(".fz-happy", { opacity: 1, duration: 0.1 }, 6.05);
+      tl.to(".fz-blush", { opacity: 1, duration: 0.3, ease: "power1.out", stagger: 0.06 }, 6.1);
+      tl.to(".fz-sparkle", { scale: 0.45, duration: 0.3, ease: "power2.out", stagger: 0.04 }, 5.9);
+      tl.to("#fz-lean", { rotation: -6, duration: 0.5, ease: "sine.inOut", yoyo: true, repeat: 1 }, 6.3);
+
+      // 7.6–10 s · She peeks at the recruit: leans right, eyes open and look over, glowing eagerly.
+      tl.to(".fz-happy", { opacity: 0, duration: 0.1 }, 7.6);
+      tl.to(".fz-blush", { opacity: 0, duration: 0.4 }, 7.6);
+      tl.to(".fz-eye", { opacity: 1, scaleY: 1.05, duration: 0.25, ease: "back.out(2)", stagger: 0.04 }, 7.62);
+      tl.to("#fz-flame", { fill: AWAKE.flame, duration: 0.4 }, 7.6);
+      tl.to("#fz-shade", { fill: AWAKE.shade, duration: 0.4 }, 7.6);
+      tl.to("#fz-lean", { rotation: 9, x: 14, duration: 0.6, ease: "back.out(1.6)" }, 7.75);
+      tl.to("#fz-look", { x: 9, y: -2, duration: 0.35, ease: "power2.out" }, 7.85);
+      tl.to("#fz-body", { scaleX: 1, scaleY: 1.04, duration: 0.4, ease: "power2.out" }, 7.75);
+      tl.to("#fz-glow", { scale: 1.1, opacity: 0.95, duration: 0.6, ease: "power2.out" }, 7.75);
+      tl.to(".fz-sparkle", { scale: 1, duration: 0.35, ease: "back.out(2)", stagger: 0.05 }, 7.8);
+      tl.to("#fz-glow", { opacity: 0.8, duration: 0.5, ease: "sine.inOut", yoyo: true, repeat: 2 }, 8.4);
+      tl.to("#fz-body", { y: -4, duration: 0.45, ease: "sine.inOut", yoyo: true, repeat: 1 }, 8.6);
+      tl.to(".fz-eye", { scaleY: 0.1, duration: 0.07, ease: "power1.in", yoyo: true, repeat: 1, stagger: 0.02 }, 9.3);
+
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

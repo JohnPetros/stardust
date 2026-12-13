@@ -6,16 +6,13 @@ import type {
   ChallengeCodeExecutionsRepository,
   ChallengesRepository,
 } from '@stardust/core/challenging/interfaces'
-import { Id } from '@stardust/core/global/structures'
-import { NotAllowedError } from '@stardust/core/global/errors'
-import { ChallengeNotFoundError } from '@stardust/core/challenging/errors'
+import { GetChallengeCompletionAttemptsUseCase } from '@stardust/core/challenging/use-cases'
 import {
   CalculateRewardForChallengeCompletionUseCase,
   CompleteSpaceUseCase,
   CompleteChallengeUseCase,
-  RemoveRecentlyUnlockedStarUseCase,
   RewardUserUseCase,
-  UnlockStarUseCase,
+  CompleteStarUseCase,
 } from '@stardust/core/profile/use-cases'
 
 import { InngestBroker } from '@/queue/inngest/InngestBroker'
@@ -30,8 +27,11 @@ type Schema = {
       xp: number
       coins: number
     }
-    nextStarId?: string
     starId: string
+    isAlreadyCompleted?: boolean
+    isLastGalaxyStar?: boolean
+    isFirstGalaxy?: boolean
+    completedPlanetName?: string | null
   }
 }
 
@@ -47,93 +47,63 @@ export class RewardUserForStarChallengeCompletionController
 
   async handle(http: Http<Schema>): Promise<RestResponse> {
     const { userId } = http.getRouteParams()
-    const { starId, nextStarId, challengeId, challengeReward } = await http.getBody()
-    const { maximumIncorrectAnswersCount, incorrectAnswersCount } =
-      await this.getTrustedExecutionCounts(userId, challengeId)
+    const body = await http.getBody()
+    const reward = await this.rewardCompletion(userId, body)
+    return http.send(reward)
+  }
 
-    await this.completeSpace(userId, nextStarId ?? null)
+  private async rewardCompletion(userId: string, body: Schema['body']) {
+    const { challengeId } = body
+    const counts = await this.getTrustedExecutionCounts(userId, challengeId)
 
-    const { newCoins, newXp, accuracyPercentage } = await this.calculateReward(
-      userId,
-      challengeId,
-      challengeReward?.xp ?? 0,
-      challengeReward?.coins ?? 0,
-      maximumIncorrectAnswersCount,
-      incorrectAnswersCount,
-    )
+    const reward = await this.calculateReward(userId, body, counts)
 
-    if (nextStarId) {
-      await this.unlockStar(userId, nextStarId)
-    }
-
-    await this.removeRecentlyUnlockedStar(userId, starId)
-
+    await this.completeStar(userId, body)
+    await this.completeSpace(userId, body)
     await this.completeChallenge(userId, challengeId)
 
-    const { newLevel, newStreak, newWeekStatus } = await this.rewardUser(
-      userId,
-      newCoins,
-      newXp,
-    )
+    const user = await this.rewardUser(userId, reward.newCoins, reward.newXp)
+    return {
+      newCoins: reward.newCoins,
+      newXp: reward.newXp,
+      newLevel: user.newLevel,
+      newStreak: user.newStreak,
+      newWeekStatus: user.newWeekStatus,
+      accuracyPercentage: reward.accuracyPercentage,
+    }
+  }
 
-    return http.send({
-      newCoins,
-      newXp,
-      newLevel,
-      newStreak,
-      newWeekStatus,
-      accuracyPercentage,
+  private async completeStar(userId: string, body: Schema['body']) {
+    const useCase = new CompleteStarUseCase(this.usersRepository, this.broker)
+    await useCase.execute({
+      userId,
+      starId: body.starId,
+      completedPlanetName: body.isAlreadyCompleted
+        ? null
+        : (body.completedPlanetName ?? null),
     })
   }
 
   private async getTrustedExecutionCounts(userId: string, challengeId: string) {
-    const userIdObject = Id.create(userId)
-    const challengeIdObject = Id.create(challengeId)
-
-    const [challenge, latestExecution, incorrectAnswersCount] = await Promise.all([
-      this.challengesRepository.findById(challengeIdObject),
-      this.executionsRepository.findLatestByUserAndChallenge(
-        userIdObject,
-        challengeIdObject,
-      ),
-      this.executionsRepository.countIncorrectByUserAndChallenge(
-        userIdObject,
-        challengeIdObject,
-      ),
-    ])
-
-    if (!challenge) {
-      throw new ChallengeNotFoundError()
-    }
-
-    if (!latestExecution?.isAccepted) {
-      throw new NotAllowedError(
-        'É necessário executar o código com sucesso antes da recompensa',
-      )
-    }
-
-    return {
-      maximumIncorrectAnswersCount: challenge.maximumIncorrectAnswersCount.value,
-      incorrectAnswersCount: incorrectAnswersCount.value,
-    }
+    const useCase = new GetChallengeCompletionAttemptsUseCase(
+      this.challengesRepository,
+      this.executionsRepository,
+    )
+    return await useCase.execute({ userId, challengeId })
   }
 
   private async calculateReward(
     userId: string,
-    challengeId: string,
-    challengeXp: number,
-    challengeCoins: number,
-    maximumIncorrectAnswersCount: number,
-    incorrectAnswersCount: number,
+    body: Schema['body'],
+    counts: { maximumIncorrectAnswersCount: number; incorrectAnswersCount: number },
   ) {
     const useCase = new CalculateRewardForChallengeCompletionUseCase(this.usersRepository)
     return await useCase.execute({
       userId,
-      challengeId,
-      challengeXp,
-      challengeCoins,
-      maximumIncorrectAnswersCount,
-      incorrectAnswersCount,
+      challengeId: body.challengeId,
+      challengeXp: body.challengeReward?.xp ?? 0,
+      challengeCoins: body.challengeReward?.coins ?? 0,
+      ...counts,
     })
   }
 
@@ -142,23 +112,17 @@ export class RewardUserForStarChallengeCompletionController
     await useCase.execute({ userId, challengeId })
   }
 
-  private async unlockStar(userId: string, starId: string) {
-    const useCase = new UnlockStarUseCase(this.usersRepository, this.broker)
-    await useCase.execute({ userId, starId })
-  }
-
-  private async removeRecentlyUnlockedStar(userId: string, starId: string) {
-    const useCase = new RemoveRecentlyUnlockedStarUseCase(this.usersRepository)
-    return await useCase.execute({ userId, starId })
-  }
-
   private async rewardUser(userId: string, newCoins: number, newXp: number) {
     const useCase = new RewardUserUseCase(this.usersRepository, this.broker)
     return await useCase.execute({ userId, newCoins, newXp })
   }
 
-  private async completeSpace(userId: string, nextStarId: string | null) {
+  private async completeSpace(userId: string, body: Schema['body']) {
     const useCase = new CompleteSpaceUseCase(this.usersRepository, this.broker)
-    await useCase.execute({ userId, nextStarId })
+    await useCase.execute({
+      userId,
+      isLastGalaxyStar: body.isLastGalaxyStar ?? false,
+      isFirstGalaxy: body.isFirstGalaxy ?? false,
+    })
   }
 }
