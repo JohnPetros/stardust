@@ -40,7 +40,8 @@ const USAGE = `Usage: node scripts/check-web-quality.mjs [options]
 
 Builds the Web App for production, serves it on ${BUILT_APP_URL}, measures the
 pages with Lighthouse, checks each metric against the minimums declared in the config
-and stops the server. Port ${PORT} must be free.
+and stops the server. Port ${PORT} must be free, and the local Server and its services
+must be running: the built pages depend on them.
 
 Options:
   --base <url>      Measure an application that is already running; no build, no server
@@ -54,8 +55,7 @@ Build variables come from the shell and apps/web/.env*; the missing ones default
 the local stack.
 
 Authenticated routes sign in with WEB_APP_E2E_EMAIL and WEB_APP_E2E_PASSWORD
-(load them with: eval "$(node scripts/export-web-app-e2e-env.mjs --seed)") and need the
-local Server and its services running.`
+(load them with: eval "$(node scripts/export-web-app-e2e-env.mjs --seed)").`
 
 export function median(values) {
   if (values.length === 0) throw new Error('median requires at least one value')
@@ -304,16 +304,14 @@ async function assertServerIsReachable(url) {
   try {
     await fetch(url, { signal: AbortSignal.timeout(10000) })
   } catch {
-    throw new Error(
-      `Cannot reach the Server at ${url}. Authenticated routes need it and its services running.`,
-    )
+    throw new Error(`Cannot reach the Server at ${url}. Start it and its services first.`)
   }
 }
 
-async function buildAndServe({ needsServer }) {
+async function buildAndServe() {
   await assertPortIsFree()
   const env = loadBuildEnvironment()
-  if (needsServer) await assertServerIsReachable(env.NEXT_PUBLIC_STARDUST_SERVER_URL)
+  await assertServerIsReachable(env.NEXT_PUBLIC_STARDUST_SERVER_URL)
 
   console.log('Building the Web App for production...')
   await runProcess('pnpm', ['--filter', '@stardust/web...', 'run', 'build'], {
@@ -496,8 +494,7 @@ async function main() {
     return 2
   }
 
-  const needsSignIn = routes.some((route) => route.auth)
-  if (needsSignIn) assertSignInCredentials()
+  if (routes.some((route) => route.auth)) assertSignInCredentials()
   const { chromium } = await loadPlaywright()
   const chromePath = chromium.executablePath()
   if (!existsSync(chromePath))
@@ -515,7 +512,7 @@ async function main() {
   let results
   try {
     if (options.base) await warnIfDevelopmentServer(base)
-    else server = await buildAndServe({ needsServer: needsSignIn })
+    else server = await buildAndServe()
     results = await measureRoutes({
       routes,
       base,

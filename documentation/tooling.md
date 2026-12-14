@@ -76,7 +76,7 @@ acrescentam os testes dos consumidores realmente afetados, não todos os módulo
 | Lint                        | `check:code` no workspace alterado, sem escrita.                                                                                                                                                                                     | Confirme o lint do escopo.                                                                                                                                                                                                            | Reverifique os paths editados.                                      |
 | Complexidade                | `pnpm --filter @stardust/<workspace> run check:complexity` quando a lógica alterada puder aumentar a complexidade e sempre que criar ou extrair um arquivo de código novo, inclusive Views (limite de erro de 70 linhas por função). | Rode `check:complexity` em cada workspace afetado antes de publicar: ele compara a mudança com o merge base de `origin/main`. Registre o resultado, os avisos novos e os limites.                                                     | Reverifique a lógica alterada; nunca relaxe os limites para passar. |
 | Arquitetura e build         | `check:architecture` quando dependências, exports ou composição mudarem.                                                                                                                                                             | Rode os gates exigidos; o build ocorre na verificação integrada, não a cada edição.                                                                                                                                                   | Rerrode os gates cujas entradas ou afirmações mudaram.              |
-| Qualidade web               | Quando a mudança alterar a composição, os assets ou o carregamento de uma rota de página da Web, inclua ou mantenha a rota em `scripts/web-quality.config.json`, com os mínimos de cada preset.                                      | Rode `pnpm run check:web-quality --route <nome>` (faz o build e serve a Web); rotas com `auth: true` usam `--seed` e o Server local. Se a rota já existia, meça-a antes da mudança para separar regressão de dívida anterior.         | Rerrode a rota afetada.                                             |
+| Qualidade web               | Quando a mudança alterar a composição, os assets ou o carregamento de uma rota de página da Web, inclua ou mantenha a rota em `scripts/web-quality.config.json`, com os mínimos de cada preset.                                      | Com o Server local em execução, rode `pnpm run check:web-quality --route <nome>` (faz build e serve); rotas com `auth: true` usam `--seed`. Se a rota já existia, meça-a antes da mudança para separar regressão de dívida anterior. | Rerrode a rota afetada.                                             |
 
 A integração é um checkpoint, não um ritual por edição. Agrupe as seleções relacionadas
 do Server para reaproveitar o setup das fixtures e serialize os comandos que usam
@@ -633,12 +633,12 @@ faltarem recebem os valores da stack local:
 | `NEXT_PUBLIC_CDN_URL`             | `http://127.0.0.1:9000/stardust-bucket-local` |
 | `NEXT_PUBLIC_DISCORD_CHANNEL_URL` | `https://discord.com`                         |
 
-Rotas com `auth: true` entram com `WEB_APP_E2E_EMAIL` e `WEB_APP_E2E_PASSWORD` e
-dependem, já em execução antes do comando, do Server local (porta `3334`), dos
-serviços dele (ver [Supabase local](#supabase-local)) com o banco semeado
-(`db:seed`) e do MinIO com os assets (`storage:seed`). O script confere as
-credenciais e se o Server responde antes de começar o build; ele não sobe nem
-encerra esses serviços.
+As páginas do build, inclusive as públicas, dependem do Server local (porta
+`3334`) e dos serviços dele (ver [Supabase local](#supabase-local)), com o banco
+semeado (`db:seed`) e o MinIO com os assets (`storage:seed`). Tudo isso precisa
+estar em execução antes do comando: o script confere se o Server responde antes
+de começar o build e não sobe nem encerra esses serviços. Rotas com `auth: true`
+entram com `WEB_APP_E2E_EMAIL` e `WEB_APP_E2E_PASSWORD`.
 
 ## Seed local por módulo
 
