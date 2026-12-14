@@ -93,6 +93,7 @@ google-key-file.json
 .cursor/
 .codex/
 .claude/
+.grok/
 .context/
 .opencode/
 opencode.json
