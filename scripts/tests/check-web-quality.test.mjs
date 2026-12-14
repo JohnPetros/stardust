@@ -1,14 +1,26 @@
 import assert from 'node:assert/strict'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:net'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import process from 'node:process'
 import test from 'node:test'
 
 import {
+  buildEnvironment,
   evaluate,
   extractMetrics,
+  isPortInUse,
   looksLikeDevelopmentServer,
   median,
   medianMetrics,
   parseArguments,
+  runProcess,
+  findStandaloneDirectory,
+  startProcess,
+  stopProcess,
   validateConfig,
+  waitForServer,
 } from '../check-web-quality.mjs'
 
 test('median handles odd and even sample sizes', () => {
@@ -138,4 +150,102 @@ test('looksLikeDevelopmentServer rejects a Turbopack production build', () => {
     '<script src="/_next/static/chunks/0vp_react-server-dom-turbopack_1-wr.js"></script>'
 
   assert.equal(looksLikeDevelopmentServer(production), false)
+})
+
+test('parseArguments leaves the base empty so that the script serves its own build', () => {
+  assert.equal(parseArguments([]).base, null)
+})
+
+test('buildEnvironment fills only what is missing or empty', () => {
+  const env = buildEnvironment({
+    NEXT_PUBLIC_STARDUST_SERVER_URL: 'http://localhost:4000',
+    NEXT_PUBLIC_DISCORD_CHANNEL_URL: '',
+    NODE_ENV: 'development',
+    NEXT_DIST_DIR: '.next-testing',
+  })
+
+  assert.equal(env.NEXT_PUBLIC_STARDUST_SERVER_URL, 'http://localhost:4000')
+  assert.equal(env.NEXT_PUBLIC_DISCORD_CHANNEL_URL, 'https://discord.com')
+  assert.equal(env.MODE, 'development')
+  assert.equal(env.NODE_ENV, 'production')
+  assert.equal(env.NEXT_DIST_DIR, '.next')
+})
+
+test('findStandaloneDirectory follows the app path recorded by the build', (context) => {
+  const app = mkdtempSync(path.join(tmpdir(), 'web-quality-test-'))
+  context.after(() => rmSync(app, { recursive: true, force: true }))
+  mkdirSync(path.join(app, '.next'))
+  writeFileSync(
+    path.join(app, '.next', 'required-server-files.json'),
+    JSON.stringify({ relativeAppDir: 'nested/apps/web' }),
+  )
+
+  assert.equal(
+    findStandaloneDirectory(app),
+    path.join(app, '.next', 'standalone', 'nested/apps/web'),
+  )
+})
+
+test('isPortInUse tells a taken port from a free one', async () => {
+  const server = createServer()
+  await new Promise((resolve) => server.listen(0, 'localhost', resolve))
+  const { port } = server.address()
+
+  assert.equal(await isPortInUse(port), true)
+  await new Promise((resolve) => server.close(resolve))
+  assert.equal(await isPortInUse(port), false)
+})
+
+test('runProcess rejects a failing command and one that exceeds its timeout', async () => {
+  await runProcess(process.execPath, ['-e', ''])
+  await assert.rejects(
+    runProcess(process.execPath, ['-e', 'process.exit(3)']),
+    /exit code 3/,
+  )
+  await assert.rejects(
+    runProcess(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { timeout: 200 }),
+    /SIGKILL/,
+  )
+})
+
+test('stopProcess also stops what the started process spawned', async () => {
+  const parent = startProcess(
+    process.execPath,
+    [
+      '-e',
+      `const child = require('node:child_process').spawn(process.execPath,
+        ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' })
+      console.log(child.pid)
+      setInterval(() => {}, 1000)`,
+    ],
+    { stdio: ['ignore', 'pipe', 'inherit'] },
+  )
+  const childPid = Number(
+    await new Promise((resolve) => parent.stdout.once('data', resolve)),
+  )
+
+  await stopProcess(parent)
+
+  assert.equal(parent.signalCode, 'SIGTERM')
+  // The orphan is reaped by the system shortly after it dies.
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    try {
+      process.kill(childPid, 0)
+    } catch (error) {
+      assert.equal(error.code, 'ESRCH')
+      return
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  }
+  assert.fail(`process ${childPid} is still running`)
+})
+
+test('waitForServer gives up as soon as the server process stops', async () => {
+  const server = startProcess(process.execPath, ['-e', ''], { stdio: 'ignore' })
+  await new Promise((resolve) => server.once('exit', resolve))
+
+  await assert.rejects(
+    waitForServer('http://localhost:1', server),
+    /stopped before answering/,
+  )
 })
