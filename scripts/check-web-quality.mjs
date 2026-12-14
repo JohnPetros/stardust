@@ -1,14 +1,35 @@
 #!/usr/bin/env node
-import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { spawn } from 'node:child_process'
+import {
+  cpSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { createRequire } from 'node:module'
-import { tmpdir } from 'node:os'
+import { connect } from 'node:net'
+import { constants, tmpdir } from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const WEB_APP = path.join(ROOT, 'apps', 'web')
 const DEFAULT_CONFIG = path.join(ROOT, 'scripts', 'web-quality.config.json')
+const PORT = 3000
+const BUILT_APP_URL = `http://localhost:${PORT}`
+// What the production build needs to run against the local stack. The shell and the
+// `apps/web/.env*` files take precedence.
+const LOCAL_BUILD_ENVIRONMENT = {
+  MODE: 'development',
+  NEXT_PUBLIC_STARDUST_WEB_URL: BUILT_APP_URL,
+  NEXT_PUBLIC_STARDUST_SERVER_URL: 'http://localhost:3334',
+  NEXT_PUBLIC_CDN_URL: 'http://127.0.0.1:9000/stardust-bucket-local',
+  NEXT_PUBLIC_DISCORD_CHANNEL_URL: 'https://discord.com',
+}
 const CATEGORIES = ['performance', 'accessibility', 'best-practices', 'seo']
 const METRIC_AUDITS = {
   lcp: 'largest-contentful-paint',
@@ -17,19 +38,24 @@ const METRIC_AUDITS = {
 }
 const USAGE = `Usage: node scripts/check-web-quality.mjs [options]
 
-Measures running pages with Lighthouse and checks each metric against the minimums
-declared in the config. It does not build or start the application.
+Builds the Web App for production, serves it on ${BUILT_APP_URL}, measures the
+pages with Lighthouse, checks each metric against the minimums declared in the config
+and stops the server. Port ${PORT} must be free.
 
 Options:
-  --base <url>      Application URL (default: http://localhost:3000)
+  --base <url>      Measure an application that is already running; no build, no server
   --config <path>   Thresholds file (default: scripts/web-quality.config.json)
   --route <name>    Check only the route with this name (repeatable)
   --runs <n>        Lighthouse runs per route and preset (default: 3; the median is checked)
   --json <path>     Write the full result as JSON
   --help            Show this message
 
+Build variables come from the shell and apps/web/.env*; the missing ones default to
+the local stack.
+
 Authenticated routes sign in with WEB_APP_E2E_EMAIL and WEB_APP_E2E_PASSWORD
-(load them with: eval "$(node scripts/export-web-app-e2e-env.mjs --seed)").`
+(load them with: eval "$(node scripts/export-web-app-e2e-env.mjs --seed)") and need the
+local Server and its services running.`
 
 export function median(values) {
   if (values.length === 0) throw new Error('median requires at least one value')
@@ -110,7 +136,7 @@ export function validateConfig(config) {
 
 export function parseArguments(argv) {
   const options = {
-    base: 'http://localhost:3000',
+    base: null,
     config: DEFAULT_CONFIG,
     routes: [],
     runs: 3,
@@ -149,18 +175,189 @@ function formatRule(rule) {
   return rule.min !== undefined ? `>= ${rule.min}` : `<= ${rule.max}`
 }
 
+export function buildEnvironment(environment) {
+  const result = { ...environment }
+  for (const [name, value] of Object.entries(LOCAL_BUILD_ENVIRONMENT))
+    if (!result[name]) result[name] = value
+  // `next build` and the standalone server only work with these values.
+  result.NODE_ENV = 'production'
+  result.NEXT_DIST_DIR = '.next'
+  return result
+}
+
+const startedProcesses = new Set()
+
+/** Starts a command in its own process group, so that stopping it reaches its children. */
+export function startProcess(command, args, options) {
+  const child = spawn(command, args, { ...options, detached: true })
+  startedProcesses.add(child)
+  child.once('exit', () => startedProcesses.delete(child))
+  child.once('error', () => startedProcesses.delete(child))
+  return child
+}
+
+function signalProcess(child, signal) {
+  if (!child.pid) return
+  try {
+    process.kill(-child.pid, signal)
+  } catch (error) {
+    if (error.code !== 'ESRCH') throw error
+  }
+}
+
+function hasExited(child) {
+  return child.exitCode !== null || child.signalCode !== null
+}
+
+export async function stopProcess(child, { grace = 5000 } = {}) {
+  if (!child.pid || hasExited(child)) return
+  const exited = new Promise((resolve) => child.once('exit', resolve))
+  signalProcess(child, 'SIGTERM')
+  const timer = setTimeout(() => signalProcess(child, 'SIGKILL'), grace)
+  await exited
+  clearTimeout(timer)
+}
+
+export function runProcess(command, args, { timeout, ...options } = {}) {
+  return new Promise((resolve, reject) => {
+    const child = startProcess(command, args, options)
+    const timer = timeout && setTimeout(() => signalProcess(child, 'SIGKILL'), timeout)
+    child.once('error', reject)
+    child.once('exit', (code, signal) => {
+      clearTimeout(timer)
+      if (code === 0) resolve()
+      else
+        reject(
+          new Error(
+            `${path.basename(command)} failed (${signal ?? `exit code ${code}`}): ${args.join(' ')}`,
+          ),
+        )
+    })
+  })
+}
+
+/**
+ * Stops whatever is still running however the script ends. SIGINT is the signal that
+ * makes Lighthouse close its Chrome.
+ */
+function stopStartedProcessesOnExit(cleanUp) {
+  process.on('exit', () => {
+    for (const child of startedProcesses) signalProcess(child, 'SIGINT')
+    cleanUp()
+  })
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'])
+    process.on(signal, () => process.exit(128 + constants.signals[signal]))
+}
+
+export function isPortInUse(port) {
+  return new Promise((resolve) => {
+    const socket = connect({ port, host: 'localhost' })
+    socket.once('connect', () => {
+      socket.destroy()
+      resolve(true)
+    })
+    socket.once('error', () => resolve(false))
+  })
+}
+
+async function assertPortIsFree() {
+  if (await isPortInUse(PORT))
+    throw new Error(
+      `Port ${PORT} is already in use. Stop that application, or measure it with --base ${BUILT_APP_URL}.`,
+    )
+}
+
+export async function waitForServer(url, server, { timeout = 60000 } = {}) {
+  const deadline = Date.now() + timeout
+  let lastStatus = null
+  while (Date.now() < deadline) {
+    if (hasExited(server)) throw new Error('The Web App server stopped before answering.')
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(5000) })
+      lastStatus = response.status
+      if (response.status < 500) return
+    } catch {
+      // Not listening yet.
+    }
+    await sleep(500)
+  }
+  throw new Error(
+    `The Web App did not answer ${url} in time${lastStatus ? ` (last status: ${lastStatus})` : ''}.`,
+  )
+}
+
+/** Where `next build` put `server.js`; it depends on the root Next traced files from. */
+export function findStandaloneDirectory(appDirectory) {
+  const manifest = path.join(appDirectory, '.next', 'required-server-files.json')
+  const { relativeAppDir = '' } = JSON.parse(readFileSync(manifest, 'utf8'))
+  return path.join(appDirectory, '.next', 'standalone', relativeAppDir)
+}
+
+function loadBuildEnvironment() {
+  const require = createRequire(path.join(WEB_APP, 'package.json'))
+  const nextRequire = createRequire(require.resolve('next/package.json'))
+  nextRequire('@next/env').loadEnvConfig(WEB_APP, false)
+  return buildEnvironment(process.env)
+}
+
+async function assertServerIsReachable(url) {
+  try {
+    await fetch(url, { signal: AbortSignal.timeout(10000) })
+  } catch {
+    throw new Error(
+      `Cannot reach the Server at ${url}. Authenticated routes need it and its services running.`,
+    )
+  }
+}
+
+async function buildAndServe({ needsServer }) {
+  await assertPortIsFree()
+  const env = loadBuildEnvironment()
+  if (needsServer) await assertServerIsReachable(env.NEXT_PUBLIC_STARDUST_SERVER_URL)
+
+  console.log('Building the Web App for production...')
+  await runProcess('pnpm', ['--filter', '@stardust/web...', 'run', 'build'], {
+    cwd: ROOT,
+    env,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  })
+
+  // The standalone output leaves these out; `Dockerfile.web` copies them the same way.
+  const directory = findStandaloneDirectory(WEB_APP)
+  for (const folder of ['public', path.join('.next', 'static')])
+    cpSync(path.join(WEB_APP, folder), path.join(directory, folder), { recursive: true })
+
+  await assertPortIsFree()
+  console.log(`Serving the build on ${BUILT_APP_URL}...`)
+  const server = startProcess(process.execPath, ['server.js'], {
+    cwd: directory,
+    env: { ...env, PORT: String(PORT), HOSTNAME: 'localhost' },
+    stdio: ['ignore', 'ignore', 'inherit'],
+  })
+  try {
+    await waitForServer(`${BUILT_APP_URL}/auth/sign-in`, server)
+  } catch (error) {
+    await stopProcess(server)
+    throw error
+  }
+  return server
+}
+
+function assertSignInCredentials() {
+  if (!process.env.WEB_APP_E2E_EMAIL || !process.env.WEB_APP_E2E_PASSWORD)
+    throw new Error(
+      'Authenticated routes need WEB_APP_E2E_EMAIL and WEB_APP_E2E_PASSWORD (see --help).',
+    )
+}
+
 async function loadPlaywright() {
   const require = createRequire(path.join(ROOT, 'apps/web/package.json'))
-  return require('playwright')
+  return require('@playwright/test')
 }
 
 async function signIn(chromium, base) {
   const email = process.env.WEB_APP_E2E_EMAIL
   const password = process.env.WEB_APP_E2E_PASSWORD
-  if (!email || !password)
-    throw new Error(
-      'Authenticated routes need WEB_APP_E2E_EMAIL and WEB_APP_E2E_PASSWORD (see --help).',
-    )
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage()
@@ -202,11 +399,13 @@ async function warnIfDevelopmentServer(base) {
         `warning: ${base} looks like a Next dev server; measure a production build for real numbers.`,
       )
   } catch {
-    throw new Error(`Cannot reach ${base}. Start the application first.`)
+    throw new Error(
+      `Cannot reach ${base}. Start the application, or drop --base to build and serve it.`,
+    )
   }
 }
 
-function runLighthouse({ url, preset, cookieHeaderFile, chromePath, outputPath }) {
+async function runLighthouse({ url, preset, cookieHeaderFile, chromePath, outputPath }) {
   const bin = path.join(ROOT, 'node_modules', '.bin', 'lighthouse')
   const args = [
     url,
@@ -218,12 +417,63 @@ function runLighthouse({ url, preset, cookieHeaderFile, chromePath, outputPath }
   ]
   if (preset === 'desktop') args.push('--preset=desktop')
   if (cookieHeaderFile) args.push(`--extra-headers=${cookieHeaderFile}`)
-  execFileSync(bin, args, {
+  await runProcess(bin, args, {
     stdio: ['ignore', 'ignore', 'inherit'],
     timeout: 300000,
     env: { ...process.env, CHROME_PATH: chromePath },
   })
   return JSON.parse(readFileSync(outputPath, 'utf8'))
+}
+
+async function measureRoutes({
+  routes,
+  base,
+  runCount,
+  chromium,
+  chromePath,
+  workDirectory,
+}) {
+  const results = []
+  let cookieHeaderFile = null
+  if (routes.some((route) => route.auth)) {
+    const cookie = await signIn(chromium, base)
+    cookieHeaderFile = path.join(workDirectory, 'headers.json')
+    writeFileSync(cookieHeaderFile, JSON.stringify({ Cookie: cookie }), {
+      mode: 0o600,
+    })
+  }
+
+  for (const route of routes) {
+    for (const [preset, thresholds] of Object.entries(route.presets)) {
+      const runs = []
+      for (let run = 1; run <= runCount; run += 1) {
+        const report = await runLighthouse({
+          url: `${base}${route.path}`,
+          preset,
+          cookieHeaderFile: route.auth ? cookieHeaderFile : null,
+          chromePath,
+          outputPath: path.join(workDirectory, `${route.name}-${preset}-${run}.json`),
+        })
+        const finalUrl = new URL(report.finalDisplayedUrl)
+        if (route.auth && finalUrl.pathname.startsWith('/auth'))
+          throw new Error(
+            `${route.name}: redirected to ${finalUrl.pathname}; the session was not accepted.`,
+          )
+        runs.push(extractMetrics(report))
+      }
+      const metrics = medianMetrics(runs)
+      const failures = evaluate(metrics, thresholds)
+      results.push({
+        route: route.name,
+        preset,
+        runs: runs.length,
+        metrics,
+        thresholds,
+        failures,
+      })
+    }
+  }
+  return results
 }
 
 async function main() {
@@ -246,7 +496,8 @@ async function main() {
     return 2
   }
 
-  await warnIfDevelopmentServer(options.base)
+  const needsSignIn = routes.some((route) => route.auth)
+  if (needsSignIn) assertSignInCredentials()
   const { chromium } = await loadPlaywright()
   const chromePath = chromium.executablePath()
   if (!existsSync(chromePath))
@@ -255,49 +506,27 @@ async function main() {
     )
 
   const workDirectory = mkdtempSync(path.join(tmpdir(), 'web-quality-'))
-  const results = []
-  try {
-    let cookieHeaderFile = null
-    if (routes.some((route) => route.auth)) {
-      const cookie = await signIn(chromium, options.base)
-      cookieHeaderFile = path.join(workDirectory, 'headers.json')
-      writeFileSync(cookieHeaderFile, JSON.stringify({ Cookie: cookie }), {
-        mode: 0o600,
-      })
-    }
-
-    for (const route of routes) {
-      for (const [preset, thresholds] of Object.entries(route.presets)) {
-        const runs = []
-        for (let run = 1; run <= options.runs; run += 1) {
-          const report = runLighthouse({
-            url: `${options.base}${route.path}`,
-            preset,
-            cookieHeaderFile: route.auth ? cookieHeaderFile : null,
-            chromePath,
-            outputPath: path.join(workDirectory, `${route.name}-${preset}-${run}.json`),
-          })
-          const finalUrl = new URL(report.finalDisplayedUrl)
-          if (route.auth && finalUrl.pathname.startsWith('/auth'))
-            throw new Error(
-              `${route.name}: redirected to ${finalUrl.pathname}; the session was not accepted.`,
-            )
-          runs.push(extractMetrics(report))
-        }
-        const metrics = medianMetrics(runs)
-        const failures = evaluate(metrics, thresholds)
-        results.push({
-          route: route.name,
-          preset,
-          runs: runs.length,
-          metrics,
-          thresholds,
-          failures,
-        })
-      }
-    }
-  } finally {
+  const removeWorkDirectory = () =>
     rmSync(workDirectory, { recursive: true, force: true })
+  stopStartedProcessesOnExit(removeWorkDirectory)
+
+  const base = options.base ?? BUILT_APP_URL
+  let server = null
+  let results
+  try {
+    if (options.base) await warnIfDevelopmentServer(base)
+    else server = await buildAndServe({ needsServer: needsSignIn })
+    results = await measureRoutes({
+      routes,
+      base,
+      runCount: options.runs,
+      chromium,
+      chromePath,
+      workDirectory,
+    })
+  } finally {
+    if (server) await stopProcess(server)
+    removeWorkDirectory()
   }
 
   for (const result of results) {

@@ -41,7 +41,7 @@ eval "$(node ./scripts/export-web-app-e2e-env.mjs)"
 | `pnpm run test:unit`                 | Jest/Vitest             | executa testes unitários por workspace                                                             |
 | `pnpm run test:integration`          | Jest/Playwright         | executa as integrações declaradas pelos workspaces                                                 |
 | `pnpm run check:spec-implementation` | Node.js                 | valida o mapa `Path \| Change \| ...` da Spec contra Git e filesystem e valida o `plan.md` da Spec |
-| `pnpm run check:web-quality`         | Lighthouse + Playwright | mede páginas em execução e exige o mínimo de cada métrica                                          |
+| `pnpm run check:web-quality`         | Lighthouse + Playwright | gera o build da Web, serve, mede e exige o mínimo de cada métrica                                  |
 
 Exemplos de ciclo curto:
 
@@ -76,7 +76,7 @@ acrescentam os testes dos consumidores realmente afetados, não todos os módulo
 | Lint                        | `check:code` no workspace alterado, sem escrita.                                                                                                                                                                                     | Confirme o lint do escopo.                                                                                                                                                                                                            | Reverifique os paths editados.                                      |
 | Complexidade                | `pnpm --filter @stardust/<workspace> run check:complexity` quando a lógica alterada puder aumentar a complexidade e sempre que criar ou extrair um arquivo de código novo, inclusive Views (limite de erro de 70 linhas por função). | Rode `check:complexity` em cada workspace afetado antes de publicar: ele compara a mudança com o merge base de `origin/main`. Registre o resultado, os avisos novos e os limites.                                                     | Reverifique a lógica alterada; nunca relaxe os limites para passar. |
 | Arquitetura e build         | `check:architecture` quando dependências, exports ou composição mudarem.                                                                                                                                                             | Rode os gates exigidos; o build ocorre na verificação integrada, não a cada edição.                                                                                                                                                   | Rerrode os gates cujas entradas ou afirmações mudaram.              |
-| Qualidade web               | Quando a mudança alterar a composição, os assets ou o carregamento de uma rota de página da Web, inclua ou mantenha a rota em `scripts/web-quality.config.json`, com os mínimos de cada preset.                                      | Rode `pnpm run check:web-quality --route <nome>` contra um build de produção em execução; rotas com `auth: true` usam o exportador `--seed`. Se a rota já existia, meça-a antes da mudança para separar regressão de dívida anterior. | Rerrode a rota afetada.                                             |
+| Qualidade web               | Quando a mudança alterar a composição, os assets ou o carregamento de uma rota de página da Web, inclua ou mantenha a rota em `scripts/web-quality.config.json`, com os mínimos de cada preset.                                      | Rode `pnpm run check:web-quality --route <nome>` (faz o build e serve a Web); rotas com `auth: true` usam `--seed` e o Server local. Se a rota já existia, meça-a antes da mudança para separar regressão de dívida anterior.         | Rerrode a rota afetada.                                             |
 
 A integração é um checkpoint, não um ritual por edição. Agrupe as seleções relacionadas
 do Server para reaproveitar o setup das fixtures e serialize os comandos que usam
@@ -381,7 +381,7 @@ partir da raiz.
 | `check:coverage`            | Compara os relatórios de cobertura com `coverage-baseline.json` e falha quando um baseline diminui.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `check:test-integrity`      | Falha quando testes são enfraquecidos ou código testável alterado não tem teste correspondente.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `check:spec-implementation` | Valida o mapa canônico de paths da Spec contra o diff Git e o filesystem e, quando existe, o `plan.md` da Spec. `--plan-only` valida só o Plan contra a Spec (sem exigir paths entregues); `--require-plan` exige o Plan com todas as linhas `completed` e lê a chave `plan:` do `evaluation.md` irmão: `plan: <path>` exige o Plan, `plan: none` é o opt-out explícito de entregas anteriores ao Plan e a ausência da chave é erro; sem `evaluation.md`, o Plan continua exigido.                                                                                                                                                                                               |
-| `check:web-quality`         | Mede, com Lighthouse (mediana de 3 execuções por rota e preset), as rotas de `scripts/web-quality.config.json` numa aplicação já em execução (`--base <url>`, padrão `http://localhost:3000`; não faz build nem sobe servidor) e falha quando uma métrica não atinge o mínimo declarado: pontuações de categoria (`min`) e LCP, TBT e CLS (`max`). Rotas com `auth: true` entram com `WEB_APP_E2E_EMAIL` e `WEB_APP_E2E_PASSWORD` (`eval "$(node scripts/export-web-app-e2e-env.mjs --seed)"`). Meça um build de produção; contra o servidor de desenvolvimento o script avisa que os números não valem. `--route <nome>`, `--runs <n>` e `--json <caminho>` ajustam a execução. |
+| `check:web-quality`         | Gera o build de produção da Web e dos pacotes de que ela depende, serve a saída `standalone` em `http://localhost:3000`, mede com Lighthouse (mediana de 3 execuções por rota e preset) as rotas de `scripts/web-quality.config.json`, falha quando uma métrica não atinge o mínimo declarado — pontuações de categoria (`min`) e LCP, TBT e CLS (`max`) — e encerra apenas os processos que iniciou. Sai com `0` quando passa, `1` quando uma métrica falha e `2` em erro de execução. Detalhes em [Qualidade web local](#qualidade-web-local).                                                                                                                                 |
 | `test:spec-implementation`  | Executa os testes do checker de conformidade de Spec.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `test:scripts`              | Executa os testes de todos os scripts auxiliares em `scripts/tests/`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `test:integration`          | Executa os testes de integração declarados pelos workspaces via Turbo.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
@@ -607,6 +607,38 @@ verificações gerais do Turbo. Os testes de `scripts/sync-studio.mjs` ficam em
 | `check:complexity` | Verifica a complexidade do código alterado em `packages/validation`. |
 | `lint`             | Executa o lint de `src` com nível de diagnóstico de erro.            |
 | `format`           | Formata `src` e grava as alterações.                                 |
+
+## Qualidade web local
+
+```bash
+eval "$(node scripts/export-web-app-e2e-env.mjs --seed)"
+pnpm run check:web-quality --route galaxies
+```
+
+A porta `3000` precisa estar livre: com outra aplicação nela, o script falha
+sem encerrá-la. O build grava em `apps/web/.next`. Para medir uma aplicação que
+já está em execução, use `--base <url>`; nesse caso não há build nem servidor, e
+contra o servidor de desenvolvimento o script avisa que os números não valem.
+`--route <nome>` (repetível), `--runs <n>`, `--config <caminho>` e
+`--json <caminho>` ajustam a execução nos dois modos.
+
+As variáveis do build vêm do shell e dos arquivos `apps/web/.env*`. As que
+faltarem recebem os valores da stack local:
+
+| Variável                          | Padrão                                        |
+| --------------------------------- | --------------------------------------------- |
+| `MODE`                            | `development`                                 |
+| `NEXT_PUBLIC_STARDUST_WEB_URL`    | `http://localhost:3000`                       |
+| `NEXT_PUBLIC_STARDUST_SERVER_URL` | `http://localhost:3334`                       |
+| `NEXT_PUBLIC_CDN_URL`             | `http://127.0.0.1:9000/stardust-bucket-local` |
+| `NEXT_PUBLIC_DISCORD_CHANNEL_URL` | `https://discord.com`                         |
+
+Rotas com `auth: true` entram com `WEB_APP_E2E_EMAIL` e `WEB_APP_E2E_PASSWORD` e
+dependem, já em execução antes do comando, do Server local (porta `3334`), dos
+serviços dele (ver [Supabase local](#supabase-local)) com o banco semeado
+(`db:seed`) e do MinIO com os assets (`storage:seed`). O script confere as
+credenciais e se o Server responde antes de começar o build; ele não sobe nem
+encerra esses serviços.
 
 ## Seed local por módulo
 
