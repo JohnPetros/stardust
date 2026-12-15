@@ -60,8 +60,47 @@ describe('Access Star Page Action', () => {
     expect(service.fetchGalaxyPlanets).toHaveBeenCalledWith(
       Slug.create(currentGalaxy.galaxy.slug),
     )
-    expect(response.id).toBe(firstStarDto.id)
+    expect(response.star.id).toBe(firstStarDto.id)
     expect(call.notFound).not.toHaveBeenCalled()
+  })
+
+  it('should return the planet of the star from the loaded trail', async () => {
+    mockGalaxyPlanets()
+    call.getUser.mockResolvedValue(
+      UsersFaker.fakeDto({
+        completedStarsIds: [],
+        openedPlanetsIds: [planetDto.id as string],
+      }),
+    )
+    service.fetchStarBySlug.mockResolvedValue(new RestResponse({ body: firstStarDto }))
+
+    const response = await AccessStarPageAction(service).handle(call)
+
+    expect(response.planet).toEqual({
+      name: planetDto.name,
+      image: planetDto.image,
+      concept: planetDto.concept ?? null,
+    })
+    expect(service.fetchGalaxyPlanets).toHaveBeenCalledTimes(1)
+  })
+
+  it('should return a completed star of another galaxy without a planet', async () => {
+    mockGalaxyPlanets()
+    const otherGalaxyStarDto = StarsFaker.fakeDto({ number: 3 })
+    call.getUser.mockResolvedValue(
+      UsersFaker.fakeDto({
+        completedStarsIds: [otherGalaxyStarDto.id as string],
+        openedPlanetsIds: [],
+      }),
+    )
+    service.fetchStarBySlug.mockResolvedValue(
+      new RestResponse({ body: otherGalaxyStarDto }),
+    )
+
+    const response = await AccessStarPageAction(service).handle(call)
+
+    expect(response.star.id).toBe(otherGalaxyStarDto.id)
+    expect(response.planet).toBeNull()
   })
 
   it('should return a completed star', async () => {
@@ -76,7 +115,7 @@ describe('Access Star Page Action', () => {
 
     const response = await AccessStarPageAction(service).handle(call)
 
-    expect(response.id).toBe(firstStarDto.id)
+    expect(response.star.id).toBe(firstStarDto.id)
   })
 
   it('should call notFound for a locked star of an opened planet', async () => {

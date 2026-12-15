@@ -25,7 +25,8 @@ export const fetchLessonStoryAndQuestions = authActionClient
       request: clientInput,
       user: ctx.user,
     })
-    const restClient = await NextServerRestClient()
+    // The story attempt changes on every step: a cached read would resume the story wrong.
+    const restClient = await NextServerRestClient({ isCacheEnabled: false })
     const service = LessonService(restClient)
     const action = FetchLessonStoryAndQuestionsAction(service)
     return await action.handle(call)

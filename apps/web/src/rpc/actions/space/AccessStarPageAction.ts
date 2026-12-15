@@ -10,7 +10,10 @@ type Request = {
   starSlug: string
 }
 
-type Response = StarDto
+type Response = {
+  star: StarDto
+  planet: { name: string; image: string; concept: string | null } | null
+}
 
 async function getCurrentGalaxyTrail(
   service: SpaceService,
@@ -31,6 +34,21 @@ async function getCurrentGalaxyTrail(
   })
 }
 
+// A completed star can be revisited from a galaxy other than the current one: it stays
+// accessible, but the loaded trail has no planet for it.
+function findStarPlanet(trail: GalaxyTrail, star: Star): Response['planet'] {
+  const planet = trail.planets.find((planet) =>
+    planet.stars.some((planetStar) => planetStar.id.value === star.id.value),
+  )
+  if (!planet) return null
+
+  return {
+    name: planet.name.value,
+    image: planet.image.value,
+    concept: planet.concept?.value ?? null,
+  }
+}
+
 export const AccessStarPageAction = (
   service: SpaceService,
 ): Action<Request, Response> => {
@@ -46,7 +64,10 @@ export const AccessStarPageAction = (
       const trail = await getCurrentGalaxyTrail(service, user)
       if (!trail || trail.canAccessStar(star.id).isFalse) call.notFound()
 
-      return star.dto
+      return {
+        star: star.dto,
+        planet: findStarPlanet(trail as GalaxyTrail, star),
+      }
     },
   }
 }
