@@ -75,6 +75,44 @@ module.exports = {
           'success-surface': 'var(--theme-success-surface)',
           'danger-surface': 'var(--theme-danger-surface)',
           'reward-surface': 'var(--theme-reward-surface)',
+          // Tons dos blocos da história, um por tipo de fala.
+          story: {
+            panda: {
+              background: 'var(--theme-story-panda-background)',
+              border: 'var(--theme-story-panda-border)',
+              text: 'var(--theme-story-panda-text)',
+              emphasis: 'var(--theme-story-panda-emphasis)',
+              muted: 'var(--theme-story-panda-muted)',
+            },
+            tip: {
+              background: 'var(--theme-story-tip-background)',
+              border: 'var(--theme-story-tip-border)',
+              text: 'var(--theme-story-tip-text)',
+              emphasis: 'var(--theme-story-tip-emphasis)',
+              muted: 'var(--theme-story-tip-muted)',
+            },
+            warning: {
+              background: 'var(--theme-story-warning-background)',
+              border: 'var(--theme-story-warning-border)',
+              text: 'var(--theme-story-warning-text)',
+              emphasis: 'var(--theme-story-warning-emphasis)',
+              muted: 'var(--theme-story-warning-muted)',
+            },
+            info: {
+              background: 'var(--theme-story-info-background)',
+              border: 'var(--theme-story-info-border)',
+              text: 'var(--theme-story-info-text)',
+              emphasis: 'var(--theme-story-info-emphasis)',
+              muted: 'var(--theme-story-info-muted)',
+            },
+            student: {
+              background: 'var(--theme-story-student-background)',
+              border: 'var(--theme-story-student-border)',
+              text: 'var(--theme-story-student-text)',
+              emphasis: 'var(--theme-story-student-emphasis)',
+              muted: 'var(--theme-story-student-muted)',
+            },
+          },
         },
       },
       // Geometria do Doop (`--radius-*` e `--spacing-control-*`), exposta como

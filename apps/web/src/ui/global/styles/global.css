@@ -32,6 +32,33 @@
   --theme-danger-surface: #431515;
   --theme-reward-surface: #443102;
 
+  /* Tons da história (Doop `StarDust`): `--color-story-<tom>-<papel>` vira `--theme-story-<tom>-<papel>`. Ver documentation/design.md, seção 10. */
+  --theme-story-panda-background: #3a3350;
+  --theme-story-panda-border: #6b5f8f;
+  --theme-story-panda-text: #f2f5f4;
+  --theme-story-panda-emphasis: #58dfa6;
+  --theme-story-panda-muted: #c9c2de;
+  --theme-story-tip-background: #281b06;
+  --theme-story-tip-border: #ffce31;
+  --theme-story-tip-text: #f2f5f4;
+  --theme-story-tip-emphasis: #ffce31;
+  --theme-story-tip-muted: #ffe58a;
+  --theme-story-warning-background: #ffce31;
+  --theme-story-warning-border: #cfa518;
+  --theme-story-warning-text: #281b06;
+  --theme-story-warning-emphasis: #443102;
+  --theme-story-warning-muted: #604402;
+  --theme-story-info-background: #022f43;
+  --theme-story-info-border: #00d1ff;
+  --theme-story-info-text: #f2f5f4;
+  --theme-story-info-emphasis: #00d1ff;
+  --theme-story-info-muted: #a5ecff;
+  --theme-story-student-background: #0f3327;
+  --theme-story-student-border: #20925d;
+  --theme-story-student-text: #f2f5f4;
+  --theme-story-student-emphasis: #7df2b8;
+  --theme-story-student-muted: #a9d8c2;
+
   /* Geometry (Doop `StarDust`): `--radius-*` e `--spacing-control-*` do Doop viram `--theme-radius-*` e `--theme-control-*`. Ver documentation/design.md, seção 10. */
   --theme-radius-default: 8px;
   --theme-radius-full: 9999px;
