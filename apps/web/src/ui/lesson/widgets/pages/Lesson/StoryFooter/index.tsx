@@ -1,0 +1,34 @@
+'use client'
+
+import { useAudioContext } from '@/ui/global/hooks/useAudioContext'
+import { useLessonStore } from '@/ui/lesson/stores/LessonStore'
+import { getCurrentStoryItem } from '../useLessonPage'
+import { StoryFooterView } from './StoryFooterView'
+import { useStoryFooter } from './useStoryFooter'
+
+type Props = {
+  onContinue: () => void
+  onVerify: () => void
+  onRetry: () => void
+  isBusy: boolean
+}
+
+export const StoryFooter = ({ onContinue, onVerify, onRetry, isBusy }: Props) => {
+  const { getSequenceSlice, getAttemptSlice, getUserAnswerSlice } = useLessonStore()
+  const { sequence } = getSequenceSlice()
+  const { attempt } = getAttemptSlice()
+  const { userAnswer } = getUserAnswerSlice()
+  const { playAudio } = useAudioContext()
+  const { state, handleAction } = useStoryFooter({
+    currentItem:
+      sequence && attempt ? getCurrentStoryItem(sequence, attempt, userAnswer) : null,
+    userAnswer,
+    isBusy,
+    onContinue,
+    onVerify,
+    onRetry,
+    playAudio,
+  })
+
+  return <StoryFooterView state={state} isBusy={isBusy} onAction={handleAction} />
+}

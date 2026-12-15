@@ -1,30 +1,21 @@
-'use client'
-
-import { useMemo } from 'react'
-
-import { useLessonStore } from '@/ui/lesson/stores/LessonStore'
 import type { InputBackground } from './InputBackground'
 
-export function useInput(answer: string) {
-  const { getQuizSlice } = useLessonStore()
-  const { quiz } = getQuizSlice()
+type Params = {
+  answer: string
+  isVerified: boolean
+  isCorrect: boolean
+}
 
+export function useInput({ answer, isVerified, isCorrect }: Params) {
   const width = `${2.8 + answer.length}ch`
 
-  const background: InputBackground = useMemo(() => {
-    if (quiz?.userAnswer.isCorrect.isFalse && quiz?.userAnswer.isVerified.isTrue) {
-      return 'red'
-    }
-
-    if (quiz?.userAnswer.isCorrect.isTrue && quiz?.userAnswer.isVerified.isTrue) {
-      return 'green'
-    }
-
-    return 'gray'
-  }, [quiz])
+  function getBackground(): InputBackground {
+    if (!isVerified) return 'gray'
+    return isCorrect ? 'green' : 'red'
+  }
 
   return {
     width,
-    background,
+    background: getBackground(),
   }
 }

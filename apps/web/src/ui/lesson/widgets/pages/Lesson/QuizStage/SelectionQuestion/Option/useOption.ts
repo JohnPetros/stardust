@@ -1,35 +1,30 @@
-import { useMemo } from 'react'
+export type OptionState = 'idle' | 'selected' | 'incorrect' | 'correct' | 'approved'
 
-import { useLessonStore } from '@/ui/lesson/stores/LessonStore'
-import type { LabelColor } from './LabelColor'
+export type OptionAppearance = OptionState | 'locked'
 
-export function useOption(isSelected: boolean) {
-  const { getQuizSlice } = useLessonStore()
-  const { quiz } = getQuizSlice()
+// Trechos de código e valores usam a fonte monoespaçada; frases usam a fonte de texto.
+const CODE_CHARACTERS = /[=(){}[\]<>+*/"'_]/
+const CONSECUTIVE_WORDS = /[A-Za-zÀ-ÿ]+,?\s+[A-Za-zÀ-ÿ]+/
 
-  const labelColor: LabelColor = useMemo(() => {
-    const isAnswerIncorrect =
-      quiz?.userAnswer.isVerified.isTrue && quiz?.userAnswer.isCorrect.isFalse
+type Params = {
+  label: string
+  state: OptionState
+  isDisabled: boolean
+  onSelect: () => void
+}
 
-    const isAnswerCorrect =
-      quiz?.userAnswer.isVerified.isTrue && quiz?.userAnswer.isCorrect.isTrue
+export function useOption({ label, state, isDisabled, onSelect }: Params) {
+  const appearance: OptionAppearance = state === 'idle' && isDisabled ? 'locked' : state
+  const isProse = !CODE_CHARACTERS.test(label) && CONSECUTIVE_WORDS.test(label)
 
-    if (isAnswerIncorrect && isSelected) {
-      return 'red'
-    }
-
-    if (isAnswerCorrect) {
-      return 'green'
-    }
-
-    if (isSelected) {
-      return 'blue'
-    }
-
-    return 'gray'
-  }, [quiz, isSelected])
+  function handleSelect() {
+    if (isDisabled) return
+    onSelect()
+  }
 
   return {
-    labelColor,
+    appearance,
+    isProse,
+    handleSelect,
   }
 }

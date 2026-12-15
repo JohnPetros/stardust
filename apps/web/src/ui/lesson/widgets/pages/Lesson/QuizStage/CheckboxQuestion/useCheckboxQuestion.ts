@@ -1,34 +1,37 @@
-'use client'
+import { UserAnswer } from '@stardust/core/global/structures'
 
-import { useState } from 'react'
+type Params = {
+  isReadOnly: boolean
+  answer?: UserAnswer
+  userAnswer: UserAnswer
+  setUserAnswer: (userAnswer: UserAnswer) => void
+}
 
-import { List } from '@stardust/core/global/structures'
+export function useCheckboxQuestion({
+  isReadOnly,
+  answer,
+  userAnswer,
+  setUserAnswer,
+}: Params) {
+  const value = isReadOnly ? answer?.value : userAnswer.value
+  const checkedOptions = Array.isArray(value) ? (value as string[]) : []
+  const isVerified = isReadOnly || userAnswer.isVerified.isTrue
+  const isCorrect = isReadOnly || userAnswer.isCorrect.isTrue
 
-import { useLessonStore } from '@/ui/lesson/stores/LessonStore'
+  function handleCheckboxChange(option: string) {
+    if (isVerified) return
 
-export function useCheckboxQuestion() {
-  const [userAnswers, setUserAnswers] = useState<List<string>>(List.create([]))
-  const { getQuizSlice } = useLessonStore()
-  const { quiz, setQuiz } = getQuizSlice()
+    const options = checkedOptions.includes(option)
+      ? checkedOptions.filter((checkedOption) => checkedOption !== option)
+      : [...checkedOptions, option]
 
-  function handleCheckboxChange(checkedOption: string) {
-    if (!quiz) return
-
-    let newUserAnswers = userAnswers
-
-    if (userAnswers.includes(checkedOption).isTrue) {
-      newUserAnswers = userAnswers.remove(checkedOption)
-    } else newUserAnswers = userAnswers.add(checkedOption)
-
-    if (newUserAnswers.hasItems.isTrue) {
-      setQuiz(quiz.changeUserAnswer(newUserAnswers.items))
-    } else setQuiz(quiz.changeUserAnswer(null))
-
-    setUserAnswers(newUserAnswers)
+    setUserAnswer(UserAnswer.create(options.length > 0 ? options : null))
   }
 
   return {
-    userAnswers,
+    checkedOptions,
+    isVerified,
+    isCorrect,
     handleCheckboxChange,
   }
 }

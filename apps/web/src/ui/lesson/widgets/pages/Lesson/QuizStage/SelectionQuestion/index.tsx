@@ -1,52 +1,35 @@
 'use client'
 
-import * as RadioGroup from '@radix-ui/react-radio-group'
+import type { UserAnswer } from '@stardust/core/global/structures'
+import type { SelectionQuestion as SelectionQuestionEntity } from '@stardust/core/lesson/entities'
 
+import { useLessonStore } from '@/ui/lesson/stores/LessonStore'
+import { SelectionQuestionView } from './SelectionQuestionView'
 import { useSelectionQuestion } from './useSelectionQuestion'
-import { QuestionStem } from '../QuestionStem'
-import { Option } from './Option'
-import { CodeSnippet } from '@/ui/global/widgets/components/CodeSnippet'
 
-type SelectionQuestionProps = {
-  stem: string
-  picture: string
-  options: string[]
-  code: string | null
+type Props = {
+  question: SelectionQuestionEntity
+  isReadOnly?: boolean
+  answer?: UserAnswer
 }
 
-export function SelectionQuestion({
-  stem,
-  options,
-  picture,
-  code,
-}: SelectionQuestionProps) {
-  const { userAnswer, handleUserAnswerChange } = useSelectionQuestion()
+export const SelectionQuestion = ({ question, isReadOnly = false, answer }: Props) => {
+  const { getUserAnswerSlice } = useLessonStore()
+  const { userAnswer, setUserAnswer } = getUserAnswerSlice()
+  const { options, checkedOption, handleOptionSelect } = useSelectionQuestion({
+    question,
+    isReadOnly,
+    answer,
+    userAnswer,
+    setUserAnswer,
+  })
 
   return (
-    <>
-      <QuestionStem picture={picture}>{stem}</QuestionStem>
-
-      {code && (
-        <div className='mt-3 w-full'>
-          <CodeSnippet
-            code={code}
-            isRunnable={false}
-            lessonCodeExplanation={{ source: 'quiz' }}
-          />
-        </div>
-      )}
-
-      <RadioGroup.Root className='mt-6 space-y-2'>
-        {options.map((option, index) => (
-          <Option
-            key={option}
-            label={option}
-            isSelected={userAnswer === option}
-            onClick={() => handleUserAnswerChange(option)}
-            hasAutoFocus={index === 0}
-          />
-        ))}
-      </RadioGroup.Root>
-    </>
+    <SelectionQuestionView
+      options={options}
+      checkedOption={checkedOption}
+      isReadOnly={isReadOnly}
+      onOptionSelect={handleOptionSelect}
+    />
   )
 }

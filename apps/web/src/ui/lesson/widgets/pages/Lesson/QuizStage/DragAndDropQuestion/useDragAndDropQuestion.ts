@@ -1,35 +1,108 @@
-'use client'
+import { useEffect, useRef, useState } from 'react'
 
-import { useState } from 'react'
-
-import { useLessonStore } from '@/ui/lesson/stores/LessonStore'
-import type {
-  DragAndDrop,
-  DropZone,
-  QuestionCodeLine,
-} from '@stardust/core/lesson/structures'
+import { UserAnswer } from '@stardust/core/global/structures'
 import { DragAndDropQuestion } from '@stardust/core/lesson/entities'
+import {
+  type DragAndDrop,
+  type DraggableItem,
+  DropZone,
+} from '@stardust/core/lesson/structures'
 
-type UseDragAndDropQuestionProps = {
-  initialDragAndDrop: DragAndDrop
-  dropZoneSlotsCount: number
-  dropZoneSlotsIndexes: Record<string, number>
-  codeLines: QuestionCodeLine[]
+export type DragAndDropBlock =
+  | { key: string; type: 'text'; text: string }
+  | { key: string; type: 'slot'; index: number; item: DraggableItem | null }
+
+export type DragAndDropLine = {
+  key: number
+  indentation: number
+  blocks: DragAndDropBlock[]
+}
+
+type Params = {
+  question: DragAndDropQuestion
+  isReadOnly: boolean
+  answer?: UserAnswer
+  userAnswer: UserAnswer
+  setUserAnswer: (userAnswer: UserAnswer) => void
+}
+
+// Os índices das lacunas seguem a ordem de leitura do código, a mesma da resposta salva.
+function getSlotIndexes(question: DragAndDropQuestion) {
+  return question.codeLines.flatMap((line) =>
+    line.texts.flatMap((_, textIndex) => {
+      const key = DragAndDropQuestion.getDropZoneSlotKey(line, textIndex)
+      const index = key ? question.dropZoneSlotsIndexes[key] : undefined
+      return index ? [index] : []
+    }),
+  )
+}
+
+function placeSavedItems(question: DragAndDropQuestion, labels: string[]) {
+  const slotIndexes = getSlotIndexes(question)
+
+  return labels.reduce((dragAndDrop, label, position) => {
+    const item = dragAndDrop.items.find(
+      (item) => item.label.value === label && item.isDropped.isFalse,
+    )
+    const index = slotIndexes[position]
+    if (!item || !index) return dragAndDrop
+
+    const slot = DropZone.create({ index, type: 'slot', hasItem: false })
+    return dragAndDrop.dragItem(item, slot)
+  }, question.dragAndDrop)
+}
+
+function getLines(question: DragAndDropQuestion, dragAndDrop: DragAndDrop) {
+  return question.codeLines.map((line): DragAndDropLine => {
+    const blocks = line.texts.flatMap((text, textIndex): DragAndDropBlock[] => {
+      const key = DragAndDropQuestion.getDropZoneSlotKey(line, textIndex)
+      if (!key) return [{ key: `${line.number.value}-${textIndex}`, type: 'text', text }]
+
+      const index = question.dropZoneSlotsIndexes[key]
+      if (!index) return []
+
+      const item = dragAndDrop.getItemByDropZone(index)
+      return [{ key, type: 'slot', index, item }]
+    })
+
+    return { key: line.number.value, indentation: line.indentation.value, blocks }
+  })
 }
 
 export function useDragAndDropQuestion({
-  codeLines,
-  dropZoneSlotsCount,
-  dropZoneSlotsIndexes,
-  initialDragAndDrop,
-}: UseDragAndDropQuestionProps) {
-  const [dragAndDrop, setDragAndDrop] = useState<DragAndDrop>(initialDragAndDrop)
-  const [activeItemIndex, setActiveItemIndex] = useState<null | number>(null)
-  const { getQuizSlice } = useLessonStore()
-  const { quiz, setQuiz } = getQuizSlice()
+  question,
+  isReadOnly,
+  answer,
+  userAnswer,
+  setUserAnswer,
+}: Params) {
+  const [arrangement, setArrangement] = useState(question.dragAndDrop)
+  const [activeItemIndex, setActiveItemIndex] = useState<number | null>(null)
+  const wasVerifiedRef = useRef(false)
+  const isVerified = isReadOnly || userAnswer.isVerified.isTrue
+  const isCorrect = isReadOnly || userAnswer.isCorrect.isTrue
+  const dragAndDrop = isReadOnly
+    ? placeSavedItems(question, Array.isArray(answer?.value) ? answer.value : [])
+    : arrangement
 
-  function handleDragStart(activeItemIndex: number) {
-    setActiveItemIndex(activeItemIndex)
+  // Só esvazia as lacunas quando uma resposta verificada é limpa ("Tentar novamente"):
+  // um preenchimento incompleto também deixa a resposta vazia.
+  useEffect(() => {
+    if (isReadOnly) return
+
+    if (userAnswer.isVerified.isTrue) {
+      wasVerifiedRef.current = true
+      return
+    }
+
+    if (wasVerifiedRef.current && userAnswer.isAnswered.isFalse) {
+      setArrangement(question.dragAndDrop)
+    }
+    wasVerifiedRef.current = false
+  }, [userAnswer, isReadOnly, question])
+
+  function handleDragStart(itemIndex: number) {
+    setActiveItemIndex(itemIndex)
   }
 
   function handleDragCancel() {
@@ -37,38 +110,27 @@ export function useDragAndDropQuestion({
   }
 
   function handleDragEnd(itemIndex: number, dropZone: DropZone) {
-    if (!quiz) return
     setActiveItemIndex(null)
-
     const item = dragAndDrop.getItemByIndex(itemIndex)
+    if (isVerified || !item) return
 
-    if (!item) return
+    const nextArrangement = dragAndDrop.dragItem(item, dropZone)
+    const userItems = getSlotIndexes(question).flatMap(
+      (index) => nextArrangement.getItemByDropZone(index)?.label.value ?? [],
+    )
+    const isComplete = userItems.length === question.dropZoneSlotsCount.value
 
-    const newDragAndDrop = dragAndDrop.dragItem(item, dropZone)
-
-    const userItems: string[] = []
-
-    for (const line of codeLines) {
-      line.texts.forEach((_, textIndex) => {
-        const key = DragAndDropQuestion.getDropZoneSlotKey(line, textIndex)
-        if (!key) return
-        const dropZoneIndex = dropZoneSlotsIndexes[key]
-        if (!dropZoneIndex) return
-
-        const item = newDragAndDrop.getItemByDropZone(dropZoneIndex)
-        if (item) userItems.push(item.label.value)
-      })
-    }
-
-    if (userItems.length === dropZoneSlotsCount) setQuiz(quiz.changeUserAnswer(userItems))
-    else setQuiz(quiz.changeUserAnswer(null))
-
-    setDragAndDrop(newDragAndDrop)
+    setArrangement(nextArrangement)
+    setUserAnswer(UserAnswer.create(isComplete ? userItems : null))
   }
 
   return {
-    dragAndDrop,
-    activeItemIndex,
+    lines: getLines(question, dragAndDrop),
+    bankItems: dragAndDrop.items,
+    activeItem:
+      activeItemIndex === null ? null : dragAndDrop.getItemByIndex(activeItemIndex),
+    isVerified,
+    isCorrect,
     handleDragStart,
     handleDragEnd,
     handleDragCancel,

@@ -1,45 +1,68 @@
 'use client'
 
-import { useLessonPage } from './useLessonPage'
 import type { TextBlockDto } from '@stardust/core/global/entities/dtos'
-import type { QuestionDto } from '@stardust/core/lesson/entities/dtos'
-import { LessonPageView } from './LessonPageView'
-import { useRef } from 'react'
+import type { QuestionDto, StoryAttemptDto } from '@stardust/core/lesson/entities/dtos'
+
+import { useToastContext } from '@/ui/global/contexts/ToastContext'
+import { useCookieActions } from '@/ui/global/hooks/useCookieActions'
+import { useNavigationProvider } from '@/ui/global/hooks/useNavigationProvider'
 import { useRestContext } from '@/ui/global/hooks/useRestContext'
+import { LessonPageView } from './LessonPageView'
+import { useLessonPage } from './useLessonPage'
 
 type LessonPageProps = {
   starId: string
   starName: string
   starNumber: number
+  planet: { name: string; image: string; concept: string | null } | null
   questionsDto: QuestionDto[]
   textsBlocksDto: TextBlockDto[]
+  storyAttemptDto: StoryAttemptDto
 }
 
 export const LessonPage = ({
   starId,
   starName,
   starNumber,
+  planet,
   questionsDto,
   textsBlocksDto,
+  storyAttemptDto,
 }: LessonPageProps) => {
-  const { storageService } = useRestContext()
-  const scrollRef = useRef<HTMLDivElement>(null)
-  const { stage, isTransitionVisible, handleLeavePage } = useLessonPage(
+  const { lessonService, storageService } = useRestContext()
+  const toast = useToastContext()
+  const { goTo } = useNavigationProvider()
+  const { setCookieAndRedirect } = useCookieActions()
+  const lesson = useLessonPage({
     starId,
     questionsDto,
     textsBlocksDto,
+    storyAttemptDto,
+    lessonService,
     storageService,
-  )
+    toast,
+    goTo,
+    setCookieAndRedirect,
+  })
 
   return (
     <LessonPageView
-      starId={starId}
       starName={starName}
       starNumber={starNumber}
-      stage={stage}
-      scrollRef={scrollRef}
-      isTransitionVisible={isTransitionVisible}
-      onLeavePage={handleLeavePage}
+      planet={planet}
+      audioFiles={lesson.audioFiles}
+      highlight={lesson.highlight}
+      feedbackMessage={lesson.feedbackMessage}
+      isQuestionCurrent={Boolean(lesson.currentItem?.question)}
+      isTransitionVisible={lesson.isTransitionVisible}
+      isEnergyDialogOpen={lesson.isEnergyDialogOpen}
+      isRestarting={lesson.isRestarting}
+      isCompleting={lesson.isCompleting}
+      onContinue={lesson.handleContinue}
+      onVerify={lesson.handleVerify}
+      onRetry={lesson.handleRetry}
+      onRestart={lesson.handleRestart}
+      onLeave={lesson.handleLeave}
     />
   )
 }

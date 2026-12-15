@@ -1,64 +1,51 @@
 'use client'
 
-import { DragOverlay } from '@dnd-kit/core'
-import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import type { UserAnswer } from '@stardust/core/global/structures'
+import type { DragAndDropListQuestion as DragAndDropListQuestionEntity } from '@stardust/core/lesson/entities'
 
-import { Integer, type SortableList } from '@stardust/core/global/structures'
-
-import { Dnd } from './Dnd'
+import { useLessonStore } from '@/ui/lesson/stores/LessonStore'
+import { DragAndDropListQuestionView } from './DragAndDropListQuestionView'
 import { useDragAndDropListQuestion } from './useDragAndDropListQuestion'
-import { QuestionStem } from '../QuestionStem'
-import { Item } from './Item'
 
-type DragAndDropListQuestionProps = {
-  stem: string
-  picture: string
-  preSortableList: SortableList
+type Props = {
+  question: DragAndDropListQuestionEntity
+  isReadOnly?: boolean
+  answer?: UserAnswer
 }
 
-export function DragAndDropListQuestion({
-  stem,
-  preSortableList,
-  picture,
-}: DragAndDropListQuestionProps) {
-  const { sortableList, activeItemId, handleDragStart, handleDragEnd, handleDragCancel } =
-    useDragAndDropListQuestion(preSortableList)
+export const DragAndDropListQuestion = ({
+  question,
+  isReadOnly = false,
+  answer,
+}: Props) => {
+  const { getUserAnswerSlice } = useLessonStore()
+  const { userAnswer, setUserAnswer } = getUserAnswerSlice()
+  const {
+    items,
+    activeItem,
+    isVerified,
+    isCorrect,
+    handleDragStart,
+    handleDragEnd,
+    handleDragCancel,
+  } = useDragAndDropListQuestion({
+    question,
+    isReadOnly,
+    answer,
+    userAnswer,
+    setUserAnswer,
+  })
 
   return (
-    <Dnd
-      onDragCancel={handleDragCancel}
-      onDragEnd={handleDragEnd}
+    <DragAndDropListQuestionView
+      items={items}
+      activeItem={activeItem}
+      isReadOnly={isReadOnly}
+      isVerified={isVerified}
+      isCorrect={isCorrect}
       onDragStart={handleDragStart}
-    >
-      <QuestionStem picture={picture}>{stem}</QuestionStem>
-
-      <SortableContext
-        items={sortableList.items.map((item) => ({ id: item.originalPosition.value }))}
-        strategy={verticalListSortingStrategy}
-      >
-        <div className='mx-auto mt-6 w-full space-y-2'>
-          {sortableList.items.map((item) => (
-            <Item
-              key={item.originalPosition.value}
-              id={item.originalPosition.value}
-              label={item.label.value}
-              isActive={activeItemId === item.originalPosition.value}
-            />
-          ))}
-        </div>
-      </SortableContext>
-
-      <DragOverlay>
-        {activeItemId ? (
-          <Item
-            id={activeItemId}
-            label={
-              sortableList.getItemByPosition(Integer.create(activeItemId)).label.value
-            }
-            isActive={true}
-          />
-        ) : null}
-      </DragOverlay>
-    </Dnd>
+      onDragEnd={handleDragEnd}
+      onDragCancel={handleDragCancel}
+    />
   )
 }
