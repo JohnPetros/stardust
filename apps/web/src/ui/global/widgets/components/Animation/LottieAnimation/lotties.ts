@@ -19,6 +19,8 @@ export const LOTTIE_PATHS: Record<AnimationName, string> = {
   'planets-exploration': '/lotties/planets-exploration.json',
   'fast-rocket': '/lotties/fast-rocket.json',
   'internal-error': '/lotties/internal-error.json',
+  'feedback-success': '/lotties/feedback-success.json',
+  'feedback-danger': '/lotties/feedback-danger.json',
   galaxy: '/lotties/galaxy.json',
   coins: '/lotties/coins.json',
   hourglass: '/lotties/hourglass.json',

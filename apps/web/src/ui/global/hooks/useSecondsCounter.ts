@@ -3,8 +3,11 @@ import { useEffect } from 'react'
 import { useLocalStorage } from './useLocalStorage'
 import { STORAGE } from '../../../constants'
 
-export function useSecondsCounter(isEnabled: boolean) {
-  const secondsStorage = useLocalStorage(STORAGE.keys.secondsCounter)
+export function useSecondsCounter(
+  isEnabled: boolean,
+  storageKey: string = STORAGE.keys.secondsCounter,
+) {
+  const secondsStorage = useLocalStorage(storageKey)
 
   useEffect(() => {
     if (!isEnabled) return
@@ -18,5 +21,5 @@ export function useSecondsCounter(isEnabled: boolean) {
     return () => {
       clearInterval(interval)
     }
-  }, [isEnabled])
+  }, [isEnabled, storageKey])
 }
