@@ -1,0 +1,104 @@
+import { and, eq, sql } from 'drizzle-orm'
+import type { Id } from '@stardust/core/global/structures'
+import type { StoryAttempt } from '@stardust/core/lesson/entities'
+import type { StoryAttemptsRepository } from '@stardust/core/lesson/interfaces'
+import { StoryAttemptVersionConflictError } from '@stardust/core/lesson/errors'
+import { AuthError } from '@stardust/core/global/errors'
+import { DrizzleRepository } from '../../DrizzleRepository'
+import { storyAttemptModel } from '../../models/lesson/story-attempt-model'
+import { DrizzleStoryAttemptMapper } from '../../mappers/lesson'
+
+export class DrizzleStoryAttemptsRepository
+  extends DrizzleRepository
+  implements StoryAttemptsRepository
+{
+  /** Returns the verified account id, which every query filters by. */
+  private authorizeOwner(userId: string): string {
+    if (this.access.kind !== 'user' && this.access.kind !== 'god')
+      throw new AuthError('Conta não autorizada')
+
+    if (this.access.accountId.value !== userId)
+      throw new AuthError('Conta não autorizada')
+
+    return this.access.accountId.value
+  }
+
+  private ownedAttempt(attempt: StoryAttempt) {
+    const accountId = this.authorizeOwner(attempt.dto.userId)
+
+    return and(
+      eq(storyAttemptModel.id, attempt.id.value),
+      eq(storyAttemptModel.userId, accountId),
+    )
+  }
+
+  async findByUserAndStar(userId: Id, starId: Id): Promise<StoryAttempt | null> {
+    const accountId = this.authorizeOwner(userId.value)
+
+    return this.findOneResult(
+      async () =>
+        this.database
+          .select()
+          .from(storyAttemptModel)
+          .where(
+            and(
+              eq(storyAttemptModel.userId, accountId),
+              eq(storyAttemptModel.starId, starId.value),
+            ),
+          )
+          .limit(1),
+      DrizzleStoryAttemptMapper.toEntity,
+    )
+  }
+
+  async add(attempt: StoryAttempt): Promise<void> {
+    this.authorizeOwner(attempt.dto.userId)
+
+    await this.executeQuery(async () => {
+      await this.database
+        .insert(storyAttemptModel)
+        .values(DrizzleStoryAttemptMapper.toDrizzle(attempt))
+        .onConflictDoNothing({
+          target: [storyAttemptModel.userId, storyAttemptModel.starId],
+        })
+    })
+  }
+
+  async replace(attempt: StoryAttempt): Promise<void> {
+    const filter = and(
+      this.ownedAttempt(attempt),
+      eq(storyAttemptModel.version, attempt.version.value),
+    )
+
+    await this.executeQuery(async () => {
+      const rows = await this.database
+        .update(storyAttemptModel)
+        .set(this.replacementData(attempt))
+        .where(filter)
+        .returning({ id: storyAttemptModel.id })
+
+      if (!rows.length) throw new StoryAttemptVersionConflictError()
+    })
+  }
+
+  private replacementData(attempt: StoryAttempt) {
+    const row = DrizzleStoryAttemptMapper.toDrizzle(attempt)
+
+    return {
+      continuationPosition: row.continuationPosition,
+      livesCount: row.livesCount,
+      approvedAnswers: row.approvedAnswers,
+      incorrectQuestionPositions: row.incorrectQuestionPositions,
+      version: sql`${storyAttemptModel.version} + 1`,
+      updatedAt: sql`now()`,
+    }
+  }
+
+  async remove(attempt: StoryAttempt): Promise<void> {
+    const filter = this.ownedAttempt(attempt)
+
+    await this.executeQuery(async () => {
+      await this.database.delete(storyAttemptModel).where(filter)
+    })
+  }
+}

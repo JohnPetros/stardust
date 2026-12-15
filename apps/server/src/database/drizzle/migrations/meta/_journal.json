@@ -85,6 +85,13 @@
       "when": 1796252692472,
       "tag": "0011_set_aurora_presentation_video",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797277291626,
+      "tag": "0012_create_story_attempts",
+      "breakpoints": true
     }
   ]
 }
