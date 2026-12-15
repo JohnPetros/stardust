@@ -88,7 +88,7 @@ surfaces. It includes:
 
 - Landing page and authentication.
 - Space map: planets, stars, locks, and the next available lesson.
-- Lessons: story stages, quizzes, answers, feedback, and completion.
+- Lessons: one story sequence with inline questions, answers, feedback, and completion.
 - Challenges: discovery, challenge details, solutions, comments, and execution.
 - Challenge editor: description and code editor in a focused split layout.
 - Playground: free experimentation with Delegua.
@@ -1019,6 +1019,7 @@ collisions with the legacy `gray`, `green` and `border` utilities.
 | `--spacing-control-padding-x` | `--theme-control-padding-x` | `px-theme-control-x` |
 | `--spacing-control-icon-gap` | `--theme-control-icon-gap` | `gap-theme-control-gap` |
 | `--spacing-control-border` | `--theme-control-border` | `border-theme-control` |
+| `--color-story-<tone>-<role>` (tones `panda`, `tip`, `warning`, `info`, `student`; roles `background`, `border`, `text`, `emphasis`, `muted`) | `--theme-story-<tone>-<role>` | `bg-theme-story-<tone>-background`, `border-theme-story-<tone>-border`, `text-theme-story-<tone>-<text\|emphasis\|muted>` |
 
 The Web App also declares one Web-only role that has no counterpart among the semantic color tokens:
 `reward-surface` (`--theme-reward-surface`, `bg-theme-reward-surface`, `#443102`). In
@@ -1029,7 +1030,10 @@ literal. It is consumed only by the unconfirmed-email notice on the sign-in page
 legacy Tailwind `yellow` palette is unchanged. If Doop gains an equivalent
 semantic color token, this role should adopt its name.
 
-Spacing (`--spacing-*`), primitive, Story and Achievement tokens are not duplicated;
+The Story tones color the blocks of the lesson story (`StoryBlock` and
+`StudentAnswer`) and are consumed only there.
+
+Spacing (`--spacing-*`), primitive and Achievement tokens are not duplicated;
 Tailwind's own spacing scale is used instead. Light mode and the Orbit, Sakura and
 Glacial families have no variables yet.
 
