@@ -4,33 +4,33 @@ import { INITIAL_LESSON_STATE } from './constants'
 
 export function useLessonStore() {
   return {
-    getStorySlice() {
-      const story = useZustandLessonStore((store) => store.state.story)
-      const setStory = useZustandLessonStore((store) => store.actions.setStory)
+    getSequenceSlice() {
+      const sequence = useZustandLessonStore((store) => store.state.sequence)
+      const setSequence = useZustandLessonStore((store) => store.actions.setSequence)
 
       return {
-        story,
-        setStory,
+        sequence,
+        setSequence,
       }
     },
 
-    getStageSlice() {
-      const stage = useZustandLessonStore((store) => store.state.stage)
-      const setStage = useZustandLessonStore((store) => store.actions.setStage)
+    getAttemptSlice() {
+      const attempt = useZustandLessonStore((store) => store.state.attempt)
+      const setAttempt = useZustandLessonStore((store) => store.actions.setAttempt)
 
       return {
-        stage,
-        setStage,
+        attempt,
+        setAttempt,
       }
     },
 
-    getQuizSlice() {
-      const quiz = useZustandLessonStore((store) => store.state.quiz)
-      const setQuiz = useZustandLessonStore((store) => store.actions.setQuiz)
+    getUserAnswerSlice() {
+      const userAnswer = useZustandLessonStore((store) => store.state.userAnswer)
+      const setUserAnswer = useZustandLessonStore((store) => store.actions.setUserAnswer)
 
       return {
-        quiz,
-        setQuiz,
+        userAnswer,
+        setUserAnswer,
       }
     },
 

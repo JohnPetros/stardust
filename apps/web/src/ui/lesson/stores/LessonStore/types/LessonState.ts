@@ -1,8 +1,9 @@
-import type { Quiz, Story } from '@stardust/core/lesson/structures'
-import type { LessonStage } from '@stardust/core/lesson/types'
+import type { UserAnswer } from '@stardust/core/global/structures'
+import type { StoryAttempt } from '@stardust/core/lesson/entities'
+import type { StorySequence } from '@stardust/core/lesson/structures'
 
 export type LessonState = {
-  stage: LessonStage
-  story: Story | null
-  quiz: Quiz | null
+  sequence: StorySequence | null
+  attempt: StoryAttempt | null
+  userAnswer: UserAnswer
 }

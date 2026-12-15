@@ -1,8 +1,9 @@
 import { create } from 'zustand'
 import { immer } from 'zustand/middleware/immer'
 
-import type { LessonStage } from '@stardust/core/lesson/types'
-import type { Story, Quiz } from '@stardust/core/lesson/structures'
+import type { UserAnswer } from '@stardust/core/global/structures'
+import type { StoryAttempt } from '@stardust/core/lesson/entities'
+import type { StorySequence } from '@stardust/core/lesson/structures'
 import type { LessonStore } from '../LessonStore/types'
 import { INITIAL_LESSON_STATE } from '../LessonStore/constants'
 
@@ -11,21 +12,21 @@ export const useZustandLessonStore = create<LessonStore>()(
     return {
       state: INITIAL_LESSON_STATE,
       actions: {
-        setStage(stage: LessonStage) {
+        setSequence(sequence: StorySequence | null) {
           return set(({ state }) => {
-            state.stage = stage
+            state.sequence = sequence
           })
         },
 
-        setStory(story: Story) {
+        setAttempt(attempt: StoryAttempt | null) {
           return set(({ state }) => {
-            state.story = story
+            state.attempt = attempt
           })
         },
 
-        setQuiz(quiz: Quiz | null) {
+        setUserAnswer(userAnswer: UserAnswer) {
           return set(({ state }) => {
-            state.quiz = quiz
+            state.userAnswer = userAnswer
           })
         },
 
