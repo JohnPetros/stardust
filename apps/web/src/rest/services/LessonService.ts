@@ -4,6 +4,59 @@ import type { RestClient } from '@stardust/core/global/interfaces'
 import type { Question } from '@stardust/core/lesson/abstracts'
 import type { TextBlockDto } from '@stardust/core/global/entities/dtos'
 import type { AudioVoice } from '@stardust/core/lesson/structures'
+import type { UserAnswer } from '@stardust/core/global/structures'
+import { StoryAttempt } from '@stardust/core/lesson/entities'
+
+type StoryAttemptMethodName =
+  | 'fetchStoryAttempt'
+  | 'advanceStoryAttempt'
+  | 'registerStoryAttemptIncorrectAnswer'
+  | 'registerStoryAttemptApprovedAnswer'
+  | 'restartStoryAttempt'
+  | 'completeStoryAttempt'
+
+const StoryAttemptMethods = (
+  restClient: RestClient,
+): Pick<ILessonService, StoryAttemptMethodName> => ({
+  async fetchStoryAttempt(starId: Id) {
+    return await restClient.get(`/lesson/attempts/star/${starId.value}`)
+  },
+
+  async advanceStoryAttempt(starId: Id, position: Integer) {
+    return await restClient.patch(`/lesson/attempts/star/${starId.value}/continuation`, {
+      position: position.value,
+    })
+  },
+
+  async registerStoryAttemptIncorrectAnswer(starId: Id, questionPosition: Integer) {
+    return await restClient.post(
+      `/lesson/attempts/star/${starId.value}/incorrect-answers`,
+      { questionPosition: questionPosition.value },
+    )
+  },
+
+  async registerStoryAttemptApprovedAnswer(
+    starId: Id,
+    questionPosition: Integer,
+    answer: UserAnswer,
+  ) {
+    return await restClient.post(
+      `/lesson/attempts/star/${starId.value}/approved-answers`,
+      {
+        questionPosition: questionPosition.value,
+        answer: StoryAttempt.serializeAnswer(answer),
+      },
+    )
+  },
+
+  async restartStoryAttempt(starId: Id) {
+    return await restClient.delete(`/lesson/attempts/star/${starId.value}`)
+  },
+
+  async completeStoryAttempt(starId: Id) {
+    return await restClient.post(`/lesson/attempts/star/${starId.value}/completion`)
+  },
+})
 
 export const LessonService = (restClient: RestClient): ILessonService => {
   return {
@@ -81,5 +134,7 @@ export const LessonService = (restClient: RestClient): ILessonService => {
         questions: questions.map((question) => question.dto),
       })
     },
+
+    ...StoryAttemptMethods(restClient),
   }
 }
