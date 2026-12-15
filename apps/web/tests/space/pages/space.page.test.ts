@@ -206,6 +206,21 @@ function createLessonRoutes(star: { id?: string; slug?: string }): ServerMockRou
     { method: 'GET', path: `/space/stars/slug/${star.slug}`, status: 200, body: star },
     { method: 'GET', path: `/lesson/questions/star/${star.id}`, status: 200, body: [] },
     { method: 'GET', path: `/lesson/text-blocks/star/${star.id}`, status: 200, body: [] },
+    {
+      method: 'GET',
+      path: `/lesson/attempts/star/${star.id}`,
+      status: 200,
+      body: {
+        id: '00000000-0000-4000-8000-0000000000a1',
+        userId: USER_ID,
+        starId: star.id,
+        continuationPosition: 0,
+        livesCount: 10,
+        approvedAnswers: [],
+        incorrectQuestionPositions: [],
+        version: 0,
+      },
+    },
   ]
 }
 
