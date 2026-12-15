@@ -7,3 +7,8 @@ export type { OpenQuestionDto } from './OpenQuestionDto'
 export type { SelectionQuestionDto } from './SelectionQuestionDto'
 export type { QuestionCodeLineDto } from './QuestionCodeLineDto'
 export type { QuestionDto } from './QuestionDto'
+export type {
+  StoryAttemptAnswerValue,
+  StoryAttemptCompletionDto,
+  StoryAttemptDto,
+} from './StoryAttemptDto'
