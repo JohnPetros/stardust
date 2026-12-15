@@ -26,6 +26,18 @@ describe('useFeedbackLayout', () => {
     expect(result.current.isDialogVisible).toBe(false)
   })
 
+  it('should not show the dialog on a story page', () => {
+    const { result } = Hook('/lesson/tipo-numero')
+
+    expect(result.current.isDialogVisible).toBe(false)
+  })
+
+  it('should keep the dialog on the lesson ending page', () => {
+    const { result } = Hook('/lesson/ending')
+
+    expect(result.current.isDialogVisible).toBe(true)
+  })
+
   it('should not show the dialog when disabled', () => {
     const { result } = Hook('/space', false)
 
