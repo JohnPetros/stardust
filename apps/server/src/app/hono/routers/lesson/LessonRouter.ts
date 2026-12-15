@@ -5,6 +5,7 @@ import { AudioVoicesRouter } from './AudioVoicesRouter'
 import { CodeExplanationRouter } from './CodeExplanationRouter'
 import { QuestionsRouter } from './QuestionsRouter'
 import { StoriesRouter } from './StoriesRouter'
+import { StoryAttemptsRouter } from './StoryAttemptsRouter'
 import { TextBlocksRouter } from './TextBlocksRouter'
 
 export class LessonRouter extends HonoRouter {
@@ -16,11 +17,13 @@ export class LessonRouter extends HonoRouter {
     const storiesRouter = new StoriesRouter(this.app)
     const textBlocksRouter = new TextBlocksRouter(this.app)
     const codeExplanationRouter = new CodeExplanationRouter(this.app)
+    const storyAttemptsRouter = new StoryAttemptsRouter(this.app)
     this.router.route('/', questionsRouter.registerRoutes())
     this.router.route('/', audioVoicesRouter.registerRoutes())
     this.router.route('/', storiesRouter.registerRoutes())
     this.router.route('/', textBlocksRouter.registerRoutes())
     this.router.route('/', codeExplanationRouter.registerRoutes())
+    this.router.route('/', storyAttemptsRouter.registerRoutes())
     return this.router
   }
 }

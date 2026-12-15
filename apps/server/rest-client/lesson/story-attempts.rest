@@ -1,0 +1,42 @@
+@URL = {{BASE_URL}}/lesson/attempts
+@STAR_ID = 1f1b43e7-916a-438c-9d2d-c8065c5996a9
+
+### Fetch the story attempt, creating it on the first request
+GET {{URL}}/star/{{STAR_ID}}
+Authorization: Bearer {{JWT}}
+
+### Advance the continuation position
+PATCH {{URL}}/star/{{STAR_ID}}/continuation
+Authorization: Bearer {{JWT}}
+Content-Type: application/json
+
+{
+  "position": 1
+}
+
+### Register an incorrect answer
+POST {{URL}}/star/{{STAR_ID}}/incorrect-answers
+Authorization: Bearer {{JWT}}
+Content-Type: application/json
+
+{
+  "questionPosition": 1
+}
+
+### Register an approved answer
+POST {{URL}}/star/{{STAR_ID}}/approved-answers
+Authorization: Bearer {{JWT}}
+Content-Type: application/json
+
+{
+  "questionPosition": 1,
+  "answer": "escreva"
+}
+
+### Restart the story attempt
+DELETE {{URL}}/star/{{STAR_ID}}
+Authorization: Bearer {{JWT}}
+
+### Complete the story attempt
+POST {{URL}}/star/{{STAR_ID}}/completion
+Authorization: Bearer {{JWT}}
