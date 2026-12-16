@@ -19,7 +19,7 @@ export const texts: TextBlockDto[] = [
   },
   {
     type: 'code',
-    content: `var totalAmostras = 0`,
+    content: 'var totalAmostras = 0',
     isRunnable: false,
   },
   {
