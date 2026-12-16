@@ -28,6 +28,7 @@ import {
   getCurrentStoryItem,
   isAnswerApproved,
 } from '@/ui/lesson/stores/LessonStore/getCurrentStoryItem'
+import { INITIAL_LESSON_STATE } from '@/ui/lesson/stores/LessonStore/constants'
 import { useStoryAudioFiles } from './useStoryAudioFiles'
 
 const SAVE_ERROR_MESSAGE = 'Não foi possível salvar seu progresso.'
@@ -205,7 +206,6 @@ function useStoryCompletion({
   const [isCompleting, setIsCompleting] = useState(false)
   const secondsKey = getStorySecondsKey(starId)
   const secondsCounter = useLocalStorage(secondsKey)
-  const { resetStore } = useLessonStore()
   useSecondsCounter(isCounting, secondsKey)
 
   // The action redirects by itself: setting the cookie alone would re-render this route,
@@ -221,8 +221,6 @@ function useStoryCompletion({
       value: JSON.stringify(rewardingPayload),
       route: ROUTES.rewarding.star,
     })
-    // The next lesson would render this story until its own one is loaded.
-    resetStore()
   }
 
   async function saveCompletion() {
@@ -422,6 +420,17 @@ function useStoryLoading({
     setAttempt,
     setUserAnswer,
   ])
+
+  // Emptied only when the page closes, so it never blanks while the student sees it and
+  // the next lesson does not start from this story.
+  useEffect(
+    () => () => {
+      // Development mounts twice: the story must be loaded again after this cleanup.
+      initializedStarIdRef.current = null
+      lessonStore.setState(INITIAL_LESSON_STATE)
+    },
+    [],
+  )
 }
 
 function useStoryTransition() {

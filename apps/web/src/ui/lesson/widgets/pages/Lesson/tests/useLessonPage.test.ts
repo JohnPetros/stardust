@@ -61,11 +61,11 @@ describe('useLessonPage', () => {
 
   const storageService = { listFiles: jest.fn() } as unknown as StorageService
 
-  function Hook(
+  function makeParams(
     attemptDto: Partial<StoryAttemptDto> = {},
     questionsDto = [SELECTION, CHECKBOX],
   ) {
-    const params = {
+    return {
       starId: STAR_ID,
       questionsDto,
       textsBlocksDto: TEXT_BLOCKS,
@@ -76,6 +76,13 @@ describe('useLessonPage', () => {
       goTo,
       setCookieAndRedirect,
     }
+  }
+
+  function Hook(
+    attemptDto?: Partial<StoryAttemptDto>,
+    questionsDto?: Parameters<typeof makeParams>[1],
+  ) {
+    const params = makeParams(attemptDto, questionsDto)
 
     return renderHook(() => useLessonPage(params))
   }
@@ -115,6 +122,24 @@ describe('useLessonPage', () => {
 
   afterEach(() => {
     jest.useRealTimers()
+  })
+
+  it('should empty the store only when the page closes', () => {
+    const { unmount } = Hook()
+
+    expect(lessonStore.getState().sequence).not.toBeNull()
+
+    unmount()
+
+    expect(lessonStore.getState().sequence).toBeNull()
+    expect(lessonStore.getState().attempt).toBeNull()
+  })
+
+  it('should keep the story loaded when React mounts the page twice', () => {
+    renderHook(() => useLessonPage(makeParams()), { reactStrictMode: true })
+
+    expect(lessonStore.getState().sequence?.blocksCount.value).toBe(4)
+    expect(lessonStore.getState().attempt).not.toBeNull()
   })
 
   it('should build the sequence and the attempt from the page data', () => {
@@ -341,9 +366,9 @@ describe('useLessonPage', () => {
     expect(goTo).not.toHaveBeenCalled()
     // The actions stay locked until the redirect replaces the page.
     expect(result.current.isCompleting).toBe(true)
-    // The next lesson must not start from the finished story.
-    expect(lessonStore.getState().sequence).toBeNull()
-    expect(lessonStore.getState().attempt).toBeNull()
+    // The finished story stays on screen meanwhile.
+    expect(lessonStore.getState().sequence).not.toBeNull()
+    expect(lessonStore.getState().attempt).not.toBeNull()
 
     act(() => jest.advanceTimersByTime(3000))
 
