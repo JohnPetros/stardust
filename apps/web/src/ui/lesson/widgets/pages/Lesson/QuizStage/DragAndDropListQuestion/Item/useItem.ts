@@ -1,61 +1,54 @@
-'use client'
+import { useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 
-import { useMemo } from 'react'
-
-import { useLessonStore } from '@/ui/lesson/stores/LessonStore'
-import type { IconColor } from './IconColor'
-import type { LabelBackground } from './LabelBackground'
 import { Integer, Text } from '@stardust/core/global/structures'
 
-type UseSortableItemProps = {
+import type { IconColor } from './IconColor'
+import type { LabelBackground } from './LabelBackground'
+
+type Params = {
+  id: number
   label: string
   isActive: boolean
-  isDragging: boolean
+  isReadOnly: boolean
+  isVerified: boolean
+  isCorrect: boolean
 }
 
-export function useItem({ label, isActive, isDragging }: UseSortableItemProps) {
-  const { getQuizSlice } = useLessonStore()
-  const { quiz } = getQuizSlice()
+export function useItem({
+  id,
+  label,
+  isActive,
+  isReadOnly,
+  isVerified,
+  isCorrect,
+}: Params) {
+  const isDisabled = isReadOnly || isVerified
+  const { isDragging, attributes, listeners, setNodeRef, transform, transition } =
+    useSortable({ id, disabled: isDisabled })
+  const marginLeft = Text.create(label ?? '')
+    .countCharacters('\t')
+    .multiply(Integer.create(12)).value
 
-  const marginLeft = useMemo(() => {
-    const labelText = Text.create(label ?? '')
-    const tabsCount = labelText.countCharacters('\t')
+  function getIconColor(): IconColor {
+    if (isActive) return 'blue'
+    if (!isVerified) return 'gray'
+    return isCorrect ? 'green' : 'red'
+  }
 
-    return tabsCount.multiply(Integer.create(12)).value
-  }, [label])
-
-  const labelBackground: LabelBackground = useMemo(() => {
-    if (isDragging) {
-      return 'transparent'
-    }
-    if (isActive) {
-      return 'blue'
-    }
-    if (quiz?.userAnswer.isVerified.isTrue && quiz?.userAnswer.isCorrect.isTrue) {
-      return 'green'
-    }
-    if (quiz?.userAnswer.isVerified.isTrue && quiz?.userAnswer.isCorrect.isFalse) {
-      return 'red'
-    }
-    return 'gray'
-  }, [isDragging, isActive, quiz])
-
-  const iconColor: IconColor = useMemo(() => {
-    if (isActive) {
-      return 'blue'
-    }
-    if (quiz?.userAnswer.isVerified.isTrue && quiz?.userAnswer.isCorrect.isTrue) {
-      return 'green'
-    }
-    if (quiz?.userAnswer.isVerified.isTrue && quiz?.userAnswer.isCorrect.isFalse) {
-      return 'red'
-    }
-    return 'gray'
-  }, [isActive, quiz])
+  function getLabelBackground(): LabelBackground {
+    if (isDragging) return 'transparent'
+    return getIconColor()
+  }
 
   return {
-    labelBackground,
-    iconColor,
+    isDisabled,
     marginLeft,
+    iconColor: getIconColor(),
+    labelBackground: getLabelBackground(),
+    attributes,
+    listeners,
+    setNodeRef,
+    style: { transform: CSS.Transform.toString(transform), transition },
   }
 }

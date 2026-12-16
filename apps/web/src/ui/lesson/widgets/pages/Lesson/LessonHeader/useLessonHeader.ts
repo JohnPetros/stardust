@@ -1,24 +1,24 @@
-import { useEffect, useState } from 'react'
+import type { StoryAttempt } from '@stardust/core/lesson/entities'
+import type { StorySequence } from '@stardust/core/lesson/structures'
 
-import { LessonProgress } from '@stardust/core/lesson/structures'
+// The story is only full once the completion is accepted, which leaves this page.
+const MAX_PROGRESS_BEFORE_COMPLETION = 99
 
-import { useLessonStore } from '@/ui/lesson/stores/LessonStore'
+type Params = {
+  sequence: StorySequence | null
+  attempt: StoryAttempt | null
+}
 
-export function useLessonHeader() {
-  const [lessonProgress, setLessonProgress] = useState<LessonProgress | null>(null)
-  const { getQuizSlice, getStorySlice } = useLessonStore()
-  const { quiz } = getQuizSlice()
-  const { story } = getStorySlice()
-
-  useEffect(() => {
-    if (story && quiz) {
-      const lessonProgress = LessonProgress.create(story, quiz)
-      setLessonProgress(lessonProgress)
-    }
-  }, [story, quiz])
+export function useLessonHeader({ sequence, attempt }: Params) {
+  const blocksCount = sequence?.blocksCount.value ?? 0
+  const passedBlocksCount =
+    sequence && attempt ? attempt.getPassedBlocksCount(sequence).value : 0
+  const percentage = blocksCount ? Math.floor((passedBlocksCount / blocksCount) * 100) : 0
 
   return {
-    livesCount: quiz?.livesCount.value,
-    lessonProgress,
+    progress: Math.min(percentage, MAX_PROGRESS_BEFORE_COMPLETION),
+    passedBlocksCount,
+    blocksCount,
+    livesCount: attempt?.livesCount.value ?? 0,
   }
 }

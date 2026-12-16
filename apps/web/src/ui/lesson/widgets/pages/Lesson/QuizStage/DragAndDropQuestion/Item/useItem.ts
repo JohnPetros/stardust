@@ -1,69 +1,61 @@
-'use client'
+import { useDraggable } from '@dnd-kit/core'
+import { CSS } from '@dnd-kit/utilities'
 
-import { useMemo } from 'react'
-import { useLessonStore } from '@/ui/lesson/stores/LessonStore'
+import { getItemWidth } from '../getItemWidth'
 
-export function useItem(itemLabel: string, isActive: boolean, isInSlot: boolean) {
-  const { getQuizSlice } = useLessonStore()
-  const { quiz } = getQuizSlice()
+type Params = {
+  index: number
+  originalDropZoneIndex: number
+  label: string
+  isActive: boolean
+  isInSlot: boolean
+  isReadOnly: boolean
+  isVerified: boolean
+  isCorrect: boolean
+}
 
-  const width = useMemo(() => {
-    const { length } = itemLabel
-    const base = length < 10 ? 2.5 : 3
-    return `${base + length / 2}rem`
-  }, [itemLabel])
+export function useItem({
+  index,
+  originalDropZoneIndex,
+  label,
+  isActive,
+  isInSlot,
+  isReadOnly,
+  isVerified,
+  isCorrect,
+}: Params) {
+  const isDisabled = isReadOnly || isVerified
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+    id: index,
+    data: { originalDropZoneIndex, isInSlot },
+    disabled: isDisabled,
+  })
 
-  const textColor = useMemo(() => {
-    if (
-      quiz?.userAnswer.isVerified.isTrue &&
-      quiz.userAnswer.isCorrect.isTrue &&
-      isInSlot
-    ) {
-      return 'text-green-400'
+  function getTextColor() {
+    if (!isVerified || !isInSlot) return 'text-gray-100'
+    return isCorrect ? 'text-green-400' : 'text-red-700'
+  }
+
+  function getBorder() {
+    if (isVerified && isInSlot) {
+      return isCorrect ? 'border-green-400' : 'border-red-700'
     }
-
-    if (
-      quiz?.userAnswer.isVerified.isTrue &&
-      quiz?.userAnswer.isCorrect.isFalse &&
-      isInSlot
-    ) {
-      return 'text-red-700'
-    }
-
-    return 'text-gray-100'
-  }, [quiz, isInSlot])
-
-  const border = useMemo(() => {
-    if (
-      quiz?.userAnswer.isVerified.isTrue &&
-      quiz.userAnswer.isCorrect.isTrue &&
-      isInSlot
-    ) {
-      return 'border-green-400'
-    }
-
-    if (
-      quiz?.userAnswer.isVerified.isTrue &&
-      quiz.userAnswer.isCorrect.isFalse &&
-      isInSlot
-    ) {
-      return 'border-red-700'
-    }
-
-    if (isActive && isInSlot) {
-      return 'border-none bg-transparent p-0'
-    }
-
-    if (isActive) {
-      return 'border-2 border-blue-300 text-blue-300 cursor-grab'
-    }
-
+    if (isActive && isInSlot) return 'border-none bg-transparent p-0'
+    if (isActive) return 'border-2 border-blue-300 text-blue-300 cursor-grab'
     return 'border-gray-10 p-1'
-  }, [quiz, isActive, isInSlot])
+  }
 
   return {
-    width,
-    textColor,
-    border,
+    isDisabled,
+    isPlaceholder: isDragging && !isInSlot,
+    textColor: getTextColor(),
+    border: getBorder(),
+    attributes,
+    listeners,
+    setNodeRef,
+    style: {
+      transform: CSS.Transform.toString(transform),
+      width: getItemWidth(label),
+    },
   }
 }

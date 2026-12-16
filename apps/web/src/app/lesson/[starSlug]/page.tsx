@@ -8,21 +8,25 @@ const Page = async ({ params }: NextParams<'starSlug'>) => {
   const spaceResponse = await spaceActions.accessStarPage({
     starSlug,
   })
-  const starDto = spaceResponse?.data
-  if (!starDto?.id) return
+  const access = spaceResponse?.data
+  if (!access?.star.id) return
 
   const lessonResponse = await lessonActions.fetchLessonStoryAndQuestions({
-    starId: starDto.id,
+    starId: access.star.id,
   })
+  // `next-safe-action` turns a throw into `serverError`; without this the page is blank.
+  if (lessonResponse?.serverError) throw new Error(lessonResponse.serverError)
   if (!lessonResponse?.data) return
 
   return (
     <LessonPage
-      starId={starDto.id}
-      starName={starDto.name}
-      starNumber={starDto.number}
+      starId={access.star.id}
+      starName={access.star.name}
+      starNumber={access.star.number}
+      planet={access.planet}
       questionsDto={lessonResponse.data.questions}
       textsBlocksDto={lessonResponse.data.textsBlocks}
+      storyAttemptDto={lessonResponse.data.storyAttempt}
     />
   )
 }

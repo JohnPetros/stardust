@@ -1,51 +1,32 @@
 'use client'
 
-import { CodeSnippet } from '@/ui/global/widgets/components/CodeSnippet'
-import { QuestionStem } from '../QuestionStem'
-import { Checkbox } from './Checkbox'
+import type { UserAnswer } from '@stardust/core/global/structures'
+import type { CheckboxQuestion as CheckboxQuestionEntity } from '@stardust/core/lesson/entities'
+
+import { useLessonStore } from '@/ui/lesson/stores/LessonStore'
+import { CheckboxQuestionView } from './CheckboxQuestionView'
 import { useCheckboxQuestion } from './useCheckboxQuestion'
 
-type CheckboxQuestionProps = {
-  stem: string
-  picture: string
-  options: string[]
-  code: string | null
+type Props = {
+  question: CheckboxQuestionEntity
+  isReadOnly?: boolean
+  answer?: UserAnswer
 }
 
-export function CheckboxQuestion({
-  stem,
-  options,
-  picture,
-  code,
-}: CheckboxQuestionProps) {
-  const { handleCheckboxChange, userAnswers } = useCheckboxQuestion()
+export const CheckboxQuestion = ({ question, isReadOnly = false, answer }: Props) => {
+  const { getUserAnswerSlice } = useLessonStore()
+  const { userAnswer, setUserAnswer } = getUserAnswerSlice()
+  const { checkedOptions, isVerified, isCorrect, handleCheckboxChange } =
+    useCheckboxQuestion({ isReadOnly, answer, userAnswer, setUserAnswer })
 
   return (
-    <>
-      <QuestionStem picture={picture}>{stem}</QuestionStem>
-
-      {code && (
-        <div className='mt-3 w-full'>
-          <CodeSnippet
-            code={code}
-            isRunnable={false}
-            lessonCodeExplanation={{ source: 'quiz' }}
-          />
-        </div>
-      )}
-
-      <ul className='mt-6 space-y-2'>
-        {options.map((option) => (
-          <li key={option}>
-            <Checkbox
-              onCheck={() => handleCheckboxChange(option)}
-              isChecked={userAnswers.includes(option).isTrue}
-            >
-              {option}
-            </Checkbox>
-          </li>
-        ))}
-      </ul>
-    </>
+    <CheckboxQuestionView
+      options={question.options}
+      checkedOptions={checkedOptions}
+      isReadOnly={isReadOnly}
+      isVerified={isVerified}
+      isCorrect={isCorrect}
+      onCheckboxChange={handleCheckboxChange}
+    />
   )
 }

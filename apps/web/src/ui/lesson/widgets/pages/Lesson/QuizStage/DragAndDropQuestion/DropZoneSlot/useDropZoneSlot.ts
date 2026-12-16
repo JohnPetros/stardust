@@ -1,26 +1,22 @@
-'use client'
+import { useDroppable } from '@dnd-kit/core'
 
-import { useMemo } from 'react'
+type Params = {
+  index: number
+  hasItem: boolean
+  isVerified: boolean
+  isCorrect: boolean
+}
 
-import { useLessonStore } from '@/ui/lesson/stores/LessonStore'
+export function useDropZoneSlot({ index, hasItem, isVerified, isCorrect }: Params) {
+  const { setNodeRef } = useDroppable({ id: index, data: { type: 'slot', hasItem } })
 
-export function useDropZoneSlot() {
-  const { getQuizSlice } = useLessonStore()
-  const { quiz } = getQuizSlice()
-
-  const borderColor = useMemo(() => {
-    if (quiz?.userAnswer.isVerified.isTrue && quiz?.userAnswer.isCorrect.isTrue) {
-      return 'border-green-400'
-    }
-
-    if (quiz?.userAnswer.isVerified.isTrue && quiz?.userAnswer.isCorrect.isFalse) {
-      return 'border-red-700'
-    }
-
-    return 'border-gray-100'
-  }, [quiz])
+  function getBorderColor() {
+    if (!isVerified) return 'border-gray-100'
+    return isCorrect ? 'border-green-400' : 'border-red-700'
+  }
 
   return {
-    borderColor,
+    borderColor: getBorderColor(),
+    setNodeRef,
   }
 }

@@ -1,35 +1,39 @@
 'use client'
 
-import { useDroppable } from '@dnd-kit/core'
-import { twMerge } from 'tailwind-merge'
-
 import type { DraggableItem } from '@stardust/core/lesson/structures'
 
-import { Item } from '../Item'
 import { getItemWidth } from '../getItemWidth'
+import { Item } from '../Item'
+import { DropZoneSlotView } from './DropZoneSlotView'
 import { useDropZoneSlot } from './useDropZoneSlot'
 
-type DropZoneProps = {
+type Props = {
   index: number
   item: DraggableItem | null
+  isReadOnly?: boolean
+  isVerified?: boolean
+  isCorrect?: boolean
 }
 
-export function DropZoneSlot({ index, item }: DropZoneProps) {
-  const { borderColor } = useDropZoneSlot()
-  const { setNodeRef } = useDroppable({
-    id: index,
-    data: { type: 'slot', hasItem: Boolean(item) },
+export const DropZoneSlot = ({
+  index,
+  item,
+  isReadOnly = false,
+  isVerified = false,
+  isCorrect = false,
+}: Props) => {
+  const { borderColor, setNodeRef } = useDropZoneSlot({
+    index,
+    hasItem: Boolean(item),
+    isVerified,
+    isCorrect,
   })
-  const width = item ? getItemWidth(item.label.value) : ''
 
   return (
-    <div
-      ref={setNodeRef}
-      className={twMerge(
-        'min-w-4 grid h-10 place-content-center rounded-md border border-gray-100 bg-green-900 text-blue-300',
-        item ? 'px-0' : 'px-6',
-        borderColor,
-      )}
+    <DropZoneSlotView
+      hasItem={Boolean(item)}
+      borderColor={borderColor}
+      slotRef={setNodeRef}
     >
       {item && (
         <Item
@@ -38,9 +42,12 @@ export function DropZoneSlot({ index, item }: DropZoneProps) {
           originalDropZoneIndex={item.originalDropZoneIndex.value}
           isInSlot={true}
           isActive={false}
-          width={width}
+          width={getItemWidth(item.label.value)}
+          isReadOnly={isReadOnly}
+          isVerified={isVerified}
+          isCorrect={isCorrect}
         />
       )}
-    </div>
+    </DropZoneSlotView>
   )
 }

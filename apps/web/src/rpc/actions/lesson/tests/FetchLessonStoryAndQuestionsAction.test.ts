@@ -3,7 +3,10 @@ import { mock, type Mock } from 'ts-jest-mocker'
 import type { Call } from '@stardust/core/global/interfaces'
 import { RestResponse } from '@stardust/core/global/responses'
 import type { LessonService } from '@stardust/core/lesson/interfaces'
-import { TextBlocksFaker } from '@stardust/core/lesson/entities/fakers'
+import {
+  StoryAttemptsFaker,
+  TextBlocksFaker,
+} from '@stardust/core/lesson/entities/fakers'
 import type { QuestionDto } from '@stardust/core/lesson/entities/dtos'
 
 import { FetchLessonStoryAndQuestionsAction } from '../FetchLessonStoryAndQuestionsAction'
@@ -23,14 +26,19 @@ describe('FetchLessonStoryAndQuestionsAction', () => {
     },
   ]
 
+  const storyAttempt = StoryAttemptsFaker.fakeDto({ starId, continuationPosition: 2 })
+
   beforeEach(() => {
     call = mock<Call<{ starId: string }>>()
     lessonService = mock<LessonService>()
 
     call.getRequest.mockReturnValue({ starId })
+    lessonService.fetchStoryAttempt.mockResolvedValue(
+      new RestResponse({ body: storyAttempt }),
+    )
   })
 
-  it('should return only questions and text blocks', async () => {
+  it('should return the questions, text blocks and story attempt', async () => {
     const textsBlocks = TextBlocksFaker.fakeManyDto(2, { type: 'default' })
 
     lessonService.fetchQuestions.mockResolvedValue(new RestResponse({ body: questions }))
@@ -46,10 +54,28 @@ describe('FetchLessonStoryAndQuestionsAction', () => {
     expect(lessonService.fetchTextsBlocks).toHaveBeenCalledWith(
       expect.objectContaining({ value: starId }),
     )
+    expect(lessonService.fetchStoryAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({ value: starId }),
+    )
     expect(response).toEqual({
       questions,
       textsBlocks,
+      storyAttempt,
     })
+  })
+
+  it('should propagate fetchStoryAttempt failures', async () => {
+    lessonService.fetchQuestions.mockResolvedValue(new RestResponse({ body: questions }))
+    lessonService.fetchTextsBlocks.mockResolvedValue(
+      new RestResponse({ body: TextBlocksFaker.fakeManyDto(1, { type: 'default' }) }),
+    )
+    lessonService.fetchStoryAttempt.mockResolvedValue(
+      new RestResponse({ statusCode: 500, errorMessage: 'Story attempt failed' }),
+    )
+
+    await expect(
+      FetchLessonStoryAndQuestionsAction(lessonService).handle(call),
+    ).rejects.toThrow('Story attempt failed')
   })
 
   it('should propagate fetchQuestions failures', async () => {

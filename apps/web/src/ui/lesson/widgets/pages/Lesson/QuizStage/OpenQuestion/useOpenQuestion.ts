@@ -1,37 +1,74 @@
-import { useState } from 'react'
+import { UserAnswer } from '@stardust/core/global/structures'
+import type { OpenQuestion } from '@stardust/core/lesson/entities'
 
-import { useLessonStore } from '@/ui/lesson/stores/LessonStore'
+export type OpenQuestionBlock =
+  | { key: string; type: 'text'; text: string }
+  | { key: string; type: 'input'; index: number; answer: string; value: string }
 
-export function useOpenQuestion(answers: string[]) {
-  const { getQuizSlice } = useLessonStore()
-  const { quiz, setQuiz } = getQuizSlice()
-  const [userAnswers, setUserAnswers] = useState<string[]>(
-    Array.from<string>({ length: answers.length }).fill(''),
+export type OpenQuestionLine = {
+  key: number
+  indentation: number
+  blocks: OpenQuestionBlock[]
+}
+
+type Params = {
+  question: OpenQuestion
+  isReadOnly: boolean
+  answer?: UserAnswer
+  userAnswer: UserAnswer
+  setUserAnswer: (userAnswer: UserAnswer) => void
+}
+
+export function useOpenQuestion({
+  question,
+  isReadOnly,
+  answer,
+  userAnswer,
+  setUserAnswer,
+}: Params) {
+  const answers = question.answers.items
+  const value = isReadOnly ? answer?.value : userAnswer.value
+  const userAnswers = answers.map((_, index) =>
+    Array.isArray(value) ? String(value[index] ?? '') : '',
   )
+  const isVerified = isReadOnly || userAnswer.isVerified.isTrue
+  const isCorrect = isReadOnly || userAnswer.isCorrect.isTrue
 
-  function handleInputChange(value: string, index: number) {
-    if (!quiz) return
+  function getBlock(text: string, key: string): OpenQuestionBlock[] {
+    if (!text.includes('input')) return [{ key, type: 'text', text }]
 
-    userAnswers[index] = value
+    const index = Math.max(0, Number(text.match(/(\d+)$/)?.[1] ?? 1) - 1)
+    const expectedAnswer = answers[index]
+    if (!expectedAnswer) return []
 
-    const currentUserAnswers = [...userAnswers]
+    return [
+      { key, type: 'input', index, answer: expectedAnswer, value: userAnswers[index] },
+    ]
+  }
 
-    const hasEmptyAnswers = currentUserAnswers.every((answer) => answer === '')
+  const lines: OpenQuestionLine[] = question.codeLines.map((codeLine) => ({
+    key: codeLine.number.value,
+    indentation: codeLine.indentation.value,
+    blocks: codeLine.texts.flatMap((text, textIndex) =>
+      getBlock(text, `${codeLine.number.value}-${textIndex}`),
+    ),
+  }))
 
-    if (hasEmptyAnswers) {
-      setQuiz(quiz.changeUserAnswer(null))
-      return
-    }
+  function handleInputChange(inputValue: string, index: number) {
+    if (isVerified) return
 
-    if (currentUserAnswers.length === answers.length) {
-      setQuiz(quiz.changeUserAnswer(currentUserAnswers))
-    }
+    const nextAnswers = userAnswers.map((current, currentIndex) =>
+      currentIndex === index ? inputValue : current,
+    )
+    const isEmpty = nextAnswers.every((current) => current === '')
 
-    setUserAnswers(currentUserAnswers)
+    setUserAnswer(UserAnswer.create(isEmpty ? null : nextAnswers))
   }
 
   return {
-    userAnswers,
+    lines,
+    isVerified,
+    isCorrect,
     handleInputChange,
   }
 }

@@ -1,53 +1,39 @@
 'use client'
 
-import { useRef } from 'react'
-import { twMerge } from 'tailwind-merge'
-import { Check } from '@phosphor-icons/react/dist/ssr'
-import * as C from '@radix-ui/react-checkbox'
-
-import { AnimatedLabel } from './AnimatedLabel'
-import { CHECKBOX_STYLES } from './checkbox-styles'
-import { AnimatedIndicator } from './AnimatedIndicator'
+import { CheckboxView } from './CheckboxView'
 import { useCheckbox } from './useCheckbox'
 
-type CheckboxProps = {
+type Props = {
   children: string
-  onCheck: () => void
   isChecked: boolean
+  isReadOnly?: boolean
+  isVerified?: boolean
+  isCorrect?: boolean
+  onCheck: () => void
 }
 
-export function Checkbox({ children, onCheck, isChecked }: CheckboxProps) {
-  const checkboxRef = useRef<HTMLButtonElement>(null)
-  const { style, handleKeydown } = useCheckbox(isChecked, checkboxRef)
+export const Checkbox = ({
+  children,
+  isChecked,
+  isReadOnly = false,
+  isVerified = false,
+  isCorrect = false,
+  onCheck,
+}: Props) => {
+  const { id, checkboxRef, isLocked, style, handleCheckedChange, handleKeydown } =
+    useCheckbox({ isChecked, isReadOnly, isVerified, isCorrect, onCheck })
 
   return (
-    <AnimatedLabel
-      role='checkbox'
-      aria-keyshortcuts='Space'
-      htmlFor={children}
+    <CheckboxView
+      id={id}
+      checkboxRef={checkboxRef}
+      style={style}
+      isChecked={isChecked}
+      isLocked={isLocked}
+      onCheckedChange={handleCheckedChange}
       onKeyDown={handleKeydown}
-      checkboxStyle={style}
     >
-      <C.Root
-        ref={checkboxRef}
-        id={children}
-        className={twMerge(
-          'h-6 w-6 rounded-md border border-gray-100 bg-transparent',
-          CHECKBOX_STYLES[style],
-        )}
-        onCheckedChange={onCheck}
-        tabIndex={-1}
-      >
-        <C.Indicator className='grid place-content-center'>
-          <AnimatedIndicator>
-            <Check
-              className={twMerge('text-lg text-blue-300', CHECKBOX_STYLES[style])}
-              weight='bold'
-            />
-          </AnimatedIndicator>
-        </C.Indicator>
-      </C.Root>
       {children}
-    </AnimatedLabel>
+    </CheckboxView>
   )
 }

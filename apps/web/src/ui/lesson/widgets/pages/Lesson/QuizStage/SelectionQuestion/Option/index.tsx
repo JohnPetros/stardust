@@ -1,37 +1,40 @@
 'use client'
 
-import { useId } from 'react'
-import * as RadioGroup from '@radix-ui/react-radio-group'
+import { OptionView } from './OptionView'
+import { type OptionState, useOption } from './useOption'
 
-import { AnimatedLabel } from './AnimatedLabel'
-import { useOption } from './useOption'
+export type { OptionState }
 
-type OptionProps = {
+type Props = {
   label: string
-  isSelected: boolean
-  hasAutoFocus?: boolean
-  onClick: () => void
+  state: OptionState
+  isDisabled: boolean
+  isReadOnly?: boolean
+  onSelect: () => void
 }
 
-export function Option({
+export const Option = ({
   label,
-  isSelected,
-  hasAutoFocus = false,
-  onClick,
-}: OptionProps) {
-  const id = useId()
-  const { labelColor } = useOption(isSelected)
+  state,
+  isDisabled,
+  isReadOnly = false,
+  onSelect,
+}: Props) => {
+  const { appearance, isProse, handleSelect } = useOption({
+    label,
+    state,
+    isDisabled,
+    onSelect,
+  })
 
   return (
-    <RadioGroup.Item id={id} value={label} asChild>
-      <AnimatedLabel
-        id={id}
-        color={labelColor}
-        hasAutoFocus={hasAutoFocus}
-        onClick={onClick}
-      >
-        {label}
-      </AnimatedLabel>
-    </RadioGroup.Item>
+    <OptionView
+      label={label}
+      appearance={appearance}
+      isProse={isProse}
+      isDisabled={isDisabled}
+      isReadOnly={isReadOnly}
+      onClick={handleSelect}
+    />
   )
 }

@@ -1,40 +1,36 @@
-'use client'
+import { type KeyboardEvent, useId, useRef } from 'react'
 
-import { type KeyboardEvent, type RefObject, useMemo } from 'react'
-
-import { useLessonStore } from '@/ui/lesson/stores/LessonStore'
 import type { CheckboxStyle } from './CheckboxStyle'
 
-export function useCheckbox(
-  isChecked: boolean,
-  checkboxRef: RefObject<HTMLButtonElement | null>,
-) {
-  const { getQuizSlice } = useLessonStore()
-  const { quiz } = getQuizSlice()
+type Params = {
+  isChecked: boolean
+  isReadOnly: boolean
+  isVerified: boolean
+  isCorrect: boolean
+  onCheck: () => void
+}
 
-  const style: CheckboxStyle = useMemo(() => {
-    if (
-      quiz?.userAnswer.isVerified.isTrue &&
-      quiz?.userAnswer.isCorrect.isTrue &&
-      isChecked
-    ) {
-      return 'green'
-    }
+export function useCheckbox({
+  isChecked,
+  isReadOnly,
+  isVerified,
+  isCorrect,
+  onCheck,
+}: Params) {
+  const id = useId()
+  const checkboxRef = useRef<HTMLButtonElement>(null)
+  const isLocked = isReadOnly || isVerified
 
-    if (
-      quiz?.userAnswer.isVerified.isTrue &&
-      quiz?.userAnswer.isCorrect.isFalse &&
-      isChecked
-    ) {
-      return 'red'
-    }
+  function getStyle(): CheckboxStyle {
+    if (!isChecked) return 'gray'
+    if (!isVerified) return 'blue'
+    return isCorrect ? 'green' : 'red'
+  }
 
-    if (isChecked) {
-      return 'blue'
-    }
-
-    return 'gray'
-  }, [quiz, isChecked])
+  function handleCheckedChange() {
+    if (isLocked) return
+    onCheck()
+  }
 
   function handleKeydown({ key }: KeyboardEvent) {
     if (key === ' ') {
@@ -43,7 +39,11 @@ export function useCheckbox(
   }
 
   return {
-    style,
+    id,
+    checkboxRef,
+    isLocked,
+    style: getStyle(),
+    handleCheckedChange,
     handleKeydown,
   }
 }

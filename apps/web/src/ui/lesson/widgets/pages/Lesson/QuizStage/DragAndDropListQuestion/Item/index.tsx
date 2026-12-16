@@ -1,40 +1,47 @@
 'use client'
 
-import { useSortable } from '@dnd-kit/sortable'
-import { CSS } from '@dnd-kit/utilities'
-import { twMerge } from 'tailwind-merge'
-
+import { ItemView } from './ItemView'
 import { useItem } from './useItem'
-import { StyledLabel } from './StyledLabel'
 
 export type ItemProps = {
   id: number
   label: string
   isActive: boolean
-  isOverlay?: boolean
+  isReadOnly?: boolean
+  isVerified?: boolean
+  isCorrect?: boolean
 }
 
-export function Item({ id, label, isActive }: ItemProps) {
-  const { isDragging, attributes, listeners, setNodeRef, transform, transition } =
-    useSortable({ id })
-  const { iconColor, labelBackground, marginLeft } = useItem({
-    label,
-    isActive,
-    isDragging,
-  })
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-  }
+export const Item = ({
+  id,
+  label,
+  isActive,
+  isReadOnly = false,
+  isVerified = false,
+  isCorrect = false,
+}: ItemProps) => {
+  const {
+    isDisabled,
+    marginLeft,
+    iconColor,
+    labelBackground,
+    attributes,
+    listeners,
+    setNodeRef,
+    style,
+  } = useItem({ id, label, isActive, isReadOnly, isVerified, isCorrect })
 
   return (
-    <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
-      <StyledLabel background={labelBackground} iconColor={iconColor}>
-        <span style={{ marginLeft }} className={twMerge('block')}>
-          {label}
-        </span>
-      </StyledLabel>
-    </div>
+    <ItemView
+      label={label}
+      marginLeft={marginLeft}
+      labelBackground={labelBackground}
+      iconColor={iconColor}
+      isDisabled={isDisabled}
+      style={style}
+      attributes={attributes}
+      listeners={listeners}
+      itemRef={setNodeRef}
+    />
   )
 }

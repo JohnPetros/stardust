@@ -28,3 +28,5 @@ export type AnimationName =
   | 'shinning'
   | '404'
   | 'internal-error'
+  | 'feedback-success'
+  | 'feedback-danger'
