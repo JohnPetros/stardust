@@ -9,7 +9,7 @@ import type {
   TextBlock,
 } from '@stardust/core/lesson/structures'
 
-import { getCurrentStoryItem } from '../useLessonPage'
+import { getCurrentStoryItem } from '@/ui/lesson/stores/LessonStore/getCurrentStoryItem'
 
 export type StoryHistoryEntry = {
   position: number

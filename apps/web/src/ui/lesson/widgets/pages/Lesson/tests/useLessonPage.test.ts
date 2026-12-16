@@ -339,8 +339,11 @@ describe('useLessonPage', () => {
     })
     expect(localStorage.getItem(getStorySecondsKey(STAR_ID))).toBeNull()
     expect(goTo).not.toHaveBeenCalled()
-    // The finished attempt stays on screen until the redirect replaces the page.
+    // The actions stay locked until the redirect replaces the page.
     expect(result.current.isCompleting).toBe(true)
+    // The next lesson must not start from the finished story.
+    expect(lessonStore.getState().sequence).toBeNull()
+    expect(lessonStore.getState().attempt).toBeNull()
 
     act(() => jest.advanceTimersByTime(3000))
 

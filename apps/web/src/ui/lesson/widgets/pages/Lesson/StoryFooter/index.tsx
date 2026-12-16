@@ -2,7 +2,7 @@
 
 import { useAudioContext } from '@/ui/global/hooks/useAudioContext'
 import { useLessonStore } from '@/ui/lesson/stores/LessonStore'
-import { getCurrentStoryItem } from '../useLessonPage'
+import { getCurrentStoryItem } from '@/ui/lesson/stores/LessonStore/getCurrentStoryItem'
 import { StoryFooterView } from './StoryFooterView'
 import { useStoryFooter } from './useStoryFooter'
 

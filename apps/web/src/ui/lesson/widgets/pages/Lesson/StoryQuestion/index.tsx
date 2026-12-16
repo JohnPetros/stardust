@@ -1,7 +1,7 @@
 'use client'
 
 import { useLessonStore } from '@/ui/lesson/stores/LessonStore'
-import { getCurrentStoryItem } from '../useLessonPage'
+import { getCurrentStoryItem } from '@/ui/lesson/stores/LessonStore/getCurrentStoryItem'
 import { CurrentQuestion } from './CurrentQuestion'
 
 export const StoryQuestion = () => {

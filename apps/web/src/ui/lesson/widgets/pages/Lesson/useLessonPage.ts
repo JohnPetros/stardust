@@ -24,6 +24,10 @@ import { COOKIES, ROUTES, STORAGE } from '@/constants'
 import { useLocalStorage } from '@/ui/global/hooks/useLocalStorage'
 import { useSecondsCounter } from '@/ui/global/hooks/useSecondsCounter'
 import { lessonStore, useLessonStore } from '@/ui/lesson/stores/LessonStore'
+import {
+  getCurrentStoryItem,
+  isAnswerApproved,
+} from '@/ui/lesson/stores/LessonStore/getCurrentStoryItem'
 import { useStoryAudioFiles } from './useStoryAudioFiles'
 
 const SAVE_ERROR_MESSAGE = 'Não foi possível salvar seu progresso.'
@@ -55,27 +59,6 @@ type Params = QueueParams & {
     value: string
     route: typeof ROUTES.rewarding.star
   }) => void
-}
-
-function isAnswerApproved(userAnswer: UserAnswer) {
-  return userAnswer.isVerified.isTrue && userAnswer.isCorrect.isTrue
-}
-
-/**
- * Block the student is on. An approval moves the continuation past the question right
- * away, so the approved question stays current until "Continuar" clears the answer.
- */
-export function getCurrentStoryItem(
-  sequence: StorySequence,
-  attempt: StoryAttempt,
-  userAnswer: UserAnswer,
-): StorySequenceItem | null {
-  const continuationPosition = attempt.continuationPosition.value
-  const position = isAnswerApproved(userAnswer)
-    ? continuationPosition - 1
-    : continuationPosition
-
-  return sequence.items[position] ?? null
 }
 
 /** The current block when it takes the highlight layout instead of closing the history. */
@@ -203,6 +186,14 @@ type ExclusiveActionParams = ActionParams & {
 
 type CompletionParams = ExclusiveActionParams & Pick<Params, 'setCookieAndRedirect'>
 
+function createRewardingPayload(
+  { questionsCount, incorrectAnswersCount }: StoryAttemptCompletionDto,
+  starId: string,
+  secondsCount: number,
+): StarRewardingPayload {
+  return { questionsCount, incorrectAnswersCount, secondsCount, starId }
+}
+
 function useStoryCompletion({
   starId,
   lessonService,
@@ -214,17 +205,14 @@ function useStoryCompletion({
   const [isCompleting, setIsCompleting] = useState(false)
   const secondsKey = getStorySecondsKey(starId)
   const secondsCounter = useLocalStorage(secondsKey)
+  const { resetStore } = useLessonStore()
   useSecondsCounter(isCounting, secondsKey)
 
   // The action redirects by itself: setting the cookie alone would re-render this route,
   // and reading the attempt again would create a new one for the completed story.
   function goToReward(completion: StoryAttemptCompletionDto) {
-    const rewardingPayload: StarRewardingPayload = {
-      questionsCount: completion.questionsCount,
-      incorrectAnswersCount: completion.incorrectAnswersCount,
-      secondsCount: Number(secondsCounter.get()),
-      starId,
-    }
+    const secondsCount = Number(secondsCounter.get())
+    const rewardingPayload = createRewardingPayload(completion, starId, secondsCount)
 
     setIsCounting(false)
     secondsCounter.remove()
@@ -233,6 +221,8 @@ function useStoryCompletion({
       value: JSON.stringify(rewardingPayload),
       route: ROUTES.rewarding.star,
     })
+    // The next lesson would render this story until its own one is loaded.
+    resetStore()
   }
 
   async function saveCompletion() {
