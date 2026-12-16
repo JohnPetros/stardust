@@ -12,6 +12,7 @@ import {
 import { AppendOpenablePlanetToBodyController } from '@/rest/controllers/space/planets'
 import {
   AppendStarCompletionToBodyController,
+  VerifyStarAccessController,
   VerifyStarExistsController,
 } from '@/rest/controllers/space/stars'
 import { HonoHttp } from '../HonoHttp'
@@ -76,6 +77,28 @@ export class SpaceMiddleware {
       http.getDatabaseAccess(),
     )
     const controller = new VerifyStarExistsController(starsRepository)
+    await controller.handle(http)
+  }
+
+  async verifyStarAccess(context: Context, next: Next) {
+    const http = new HonoHttp(context, next)
+    const starsRepository = new DrizzleStarsRepository(
+      http.getDatabase(),
+      http.getDatabaseAccess(),
+    )
+    const planetsRepository = new DrizzlePlanetsRepository(
+      http.getDatabase(),
+      http.getDatabaseAccess(),
+    )
+    const galaxiesRepository = new DrizzleGalaxiesRepository(
+      http.getDatabase(),
+      http.getDatabaseAccess(),
+    )
+    const controller = new VerifyStarAccessController(
+      starsRepository,
+      planetsRepository,
+      galaxiesRepository,
+    )
     await controller.handle(http)
   }
 }

@@ -1,12 +1,71 @@
-import type { Id, Integer, Text } from '@stardust/core/global/structures'
+import type { Id, Integer, Text, UserAnswer } from '@stardust/core/global/structures'
 import type { LessonService as ILessonService } from '@stardust/core/lesson/interfaces'
 import type { RestClient } from '@stardust/core/global/interfaces'
 import type { Question } from '@stardust/core/lesson/abstracts'
+import { StoryAttempt } from '@stardust/core/lesson/entities'
 import type { TextBlockDto } from '@stardust/core/global/entities/dtos'
 import type { AudioVoice } from '@stardust/core/lesson/structures'
 
+type StoryAttemptMethods = Pick<
+  ILessonService,
+  | 'fetchStoryAttempt'
+  | 'advanceStoryAttempt'
+  | 'registerStoryAttemptIncorrectAnswer'
+  | 'registerStoryAttemptApprovedAnswer'
+  | 'restartStoryAttempt'
+  | 'completeStoryAttempt'
+>
+
+const StoryAttemptRequests = (restClient: RestClient): StoryAttemptMethods => {
+  return {
+    async fetchStoryAttempt(starId: Id) {
+      return await restClient.get(`/lesson/attempts/star/${starId.value}`)
+    },
+
+    async advanceStoryAttempt(starId: Id, position: Integer) {
+      return await restClient.patch(
+        `/lesson/attempts/star/${starId.value}/continuation`,
+        {
+          position: position.value,
+        },
+      )
+    },
+
+    async registerStoryAttemptIncorrectAnswer(starId: Id, questionPosition: Integer) {
+      return await restClient.post(
+        `/lesson/attempts/star/${starId.value}/incorrect-answers`,
+        { questionPosition: questionPosition.value },
+      )
+    },
+
+    async registerStoryAttemptApprovedAnswer(
+      starId: Id,
+      questionPosition: Integer,
+      answer: UserAnswer,
+    ) {
+      return await restClient.post(
+        `/lesson/attempts/star/${starId.value}/approved-answers`,
+        {
+          questionPosition: questionPosition.value,
+          answer: StoryAttempt.serializeAnswer(answer),
+        },
+      )
+    },
+
+    async restartStoryAttempt(starId: Id) {
+      return await restClient.delete(`/lesson/attempts/star/${starId.value}`)
+    },
+
+    async completeStoryAttempt(starId: Id) {
+      return await restClient.post(`/lesson/attempts/star/${starId.value}/completion`)
+    },
+  }
+}
+
 export const LessonService = (restClient: RestClient): ILessonService => {
   return {
+    ...StoryAttemptRequests(restClient),
+
     async fetchQuestions(starId: Id) {
       return await restClient.get(`/lesson/questions/star/${starId.value}`)
     },

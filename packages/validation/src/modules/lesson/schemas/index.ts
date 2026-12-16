@@ -8,3 +8,6 @@ export {
   remainingCodeExplanationUsesSchema,
   codeExplanationResponseSchema,
 } from './codeExplanationSchema'
+export { storyAttemptContinuationSchema } from './storyAttemptContinuationSchema'
+export { storyAttemptQuestionPositionSchema } from './storyAttemptQuestionPositionSchema'
+export { storyAttemptApprovedAnswerSchema } from './storyAttemptApprovedAnswerSchema'

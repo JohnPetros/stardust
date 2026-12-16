@@ -1,8 +1,12 @@
-import type { Id, Integer, Text } from '#global/domain/structures/index'
+import type { Id, Integer, Text, UserAnswer } from '#global/domain/structures/index'
 import type { RestResponse } from '#global/responses/RestResponse'
 import type { TextBlockDto } from '#global/domain/entities/dtos/TextBlockDto'
 import type { Question } from '../domain/abstracts'
-import type { QuestionDto } from '../domain/entities/dtos'
+import type {
+  QuestionDto,
+  StoryAttemptCompletionDto,
+  StoryAttemptDto,
+} from '../domain/entities/dtos'
 import type { AudioVoice } from '../domain/structures/AudioVoice'
 import type { AudioVoiceDto } from '../domain/structures/dtos'
 
@@ -37,4 +41,20 @@ export interface LessonService {
   ): Promise<RestResponse<TextBlockDto[]>>
   updateStory(starId: Id, story: Text): Promise<RestResponse<void>>
   updateQuestions(starId: Id, questions: Question[]): Promise<RestResponse<void>>
+  fetchStoryAttempt(starId: Id): Promise<RestResponse<StoryAttemptDto>>
+  advanceStoryAttempt(
+    starId: Id,
+    position: Integer,
+  ): Promise<RestResponse<StoryAttemptDto>>
+  registerStoryAttemptIncorrectAnswer(
+    starId: Id,
+    questionPosition: Integer,
+  ): Promise<RestResponse<StoryAttemptDto>>
+  registerStoryAttemptApprovedAnswer(
+    starId: Id,
+    questionPosition: Integer,
+    answer: UserAnswer,
+  ): Promise<RestResponse<StoryAttemptDto>>
+  restartStoryAttempt(starId: Id): Promise<RestResponse>
+  completeStoryAttempt(starId: Id): Promise<RestResponse<StoryAttemptCompletionDto>>
 }
