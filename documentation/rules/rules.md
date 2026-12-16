@@ -321,7 +321,7 @@ papéis, artefatos, sensores e critérios de conclusão.
 **Quando consultar:**
 
 - Ao criar ou editar frames, componentes ou tokens no canvas Doop `StarDust`.
-- Para decidir qual página (Desktop, Mobile, Components ou Design System) é dona de um frame.
+- Para decidir qual página (a do módulo de negócio, Global ou Design System) é dona de um frame.
 - Para nomear telas, diálogos, componentes e propriedades de variantes.
 - Ao extrair um elemento repetido para um componente ou atualizar a página Design System.
 - Ao criar ou atualizar um registro de revisão de design em `documentation/design-reviews/`.
