@@ -24,7 +24,8 @@ PRD (+ RP-*/JN-* in scope)
 
 - The canonical PRD (`documentation/prds/<module>/<slug>-prd.md`) and the `RP-*`/`JN-*`
   in scope, or a change request for existing frames with the PRD it belongs to.
-- The pages to work on (`🖥️ Desktop`, `📱 Mobile`, `🧩 Components`).
+- The canvas page of the business module to work on (for example `📖 Lição`), and
+  `🌐 Global` when a frame reused across modules changes.
 
 Without a PRD, ask for one or for the user's explicit decision to proceed without it;
 then the review covers only the critique and `design.md`.
@@ -102,7 +103,7 @@ reviewed_at: <YYYY-MM-DD>
 doop_updated_at: <newest updatedAt of the reviewed frames, from get_frame>
 verdict: pass
 frames:
-  - page: Desktop
+  - page: <module page, for example Lição>
     frame: <frame name>
     updated_at: <the frame's updatedAt, from get_frame>
 ---
