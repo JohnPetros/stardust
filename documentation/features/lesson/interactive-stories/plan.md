@@ -173,6 +173,7 @@ updated_at: 2026-12-15
 | Path | Change | Task | RF/CA | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
 | `apps/web/src/ui/lesson/stores/LessonStore/index.ts` | Modify | T2 | RF-04, RF-09, RF-11, CA-15, CA-18, CA-31 | completed | none |
+| `apps/web/src/ui/lesson/stores/LessonStore/getCurrentStoryItem.ts` | Create | T2 | RF-04, RF-09, CA-18 | completed | Extraído de `useLessonPage` (revisão do PR #722) |
 | `apps/web/src/ui/lesson/stores/LessonStore/types/LessonState.ts` | Modify | T2 | RF-04, RF-09, RF-11, CA-15, CA-18, CA-31 | completed | none |
 | `apps/web/src/ui/lesson/stores/LessonStore/types/LessonActions.ts` | Modify | T2 | RF-04, RF-09, RF-11, CA-15, CA-18, CA-31 | completed | none |
 | `apps/web/src/ui/lesson/stores/LessonStore/constants/initial-lesson-state.ts` | Modify | T2 | RF-04, RF-09, RF-11, CA-15, CA-18, CA-31 | completed | none |

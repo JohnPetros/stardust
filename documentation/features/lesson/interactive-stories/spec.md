@@ -520,6 +520,7 @@ apps/web/
             ├── stores/
             │   ├── LessonStore/
             │   │   ├── index.ts                                           [M]
+            │   │   ├── getCurrentStoryItem.ts                             [N]
             │   │   ├── constants/initial-lesson-state.ts                  [M]
             │   │   └── types/
             │   │       ├── LessonState.ts                                 [M]
@@ -836,6 +837,7 @@ documentation/
 | Path | Change | Declaration | Contract | Tests |
 | --- | --- | --- | --- | --- |
 | `apps/web/src/ui/lesson/stores/LessonStore/index.ts` | Modify | `useLessonStore`, `lessonStore` | Fatias `getSequenceSlice`, `getAttemptSlice`, `getUserAnswerSlice`, `resetStore` (conceito "Store da lição") | AV-08 |
+| `apps/web/src/ui/lesson/stores/LessonStore/getCurrentStoryItem.ts` | Create | `getCurrentStoryItem`, `isAnswerApproved` | Item atual da história, compartilhado pelo `useLessonPage` e pelos widgets `StoryFooter`, `StoryHistory` e `StoryQuestion`; uma questão aprovada continua atual até "Continuar" | AV-08 |
 | `apps/web/src/ui/lesson/stores/LessonStore/types/LessonState.ts` | Modify | `LessonState` | `{ sequence: StorySequence \| null; attempt: StoryAttempt \| null; userAnswer: UserAnswer }` | — |
 | `apps/web/src/ui/lesson/stores/LessonStore/types/LessonActions.ts` | Modify | `LessonActions` | `setSequence`, `setAttempt`, `setUserAnswer` | — |
 | `apps/web/src/ui/lesson/stores/LessonStore/constants/initial-lesson-state.ts` | Modify | `INITIAL_LESSON_STATE` | `sequence` e `attempt` nulos; `userAnswer` vazio | — |
@@ -1211,7 +1213,7 @@ sem loop (CA-40) e o banco do arrastar e soltar sem `<li>` aninhado (CA-41).
 
 **Criteria:** CA-15, CA-16, CA-18–CA-23, CA-29, CA-31, CA-37
 **Target / boundary:** `apps/web/tests/lesson/pages/lesson.page.test.ts`
-**Command:** `pnpm --filter @stardust/web run test:integration tests/lesson/pages/lesson.page.test.ts`
+**Command:** `pnpm --filter @stardust/web run test:integration tests/lesson/pages/lesson.page.test.ts`; as capturas só são feitas com `CAPTURE_STORY_SCREENSHOTS=1`, para que a troca de viewport não interfira nas jornadas do CI
 **Approval condition:** Passam a navegação pelo mapa e o redirecionamento sem sessão, e as jornadas:
 leitura; erro com energia de 10 para 9 seguido de aprovação; retomada com `StudentAnswer`; diálogo
 com "Recomeçar história" e "Sair"; "Recomeçar história" do cabeçalho com confirmação e com cancelamento (CA-37, captura sem frame, D13; cancelar sem `DELETE` e confirmar com `DELETE`, energia 10 e "0 de N", com o diálogo real); conclusão até `/rewarding/star`; saída direta para a Galáxia. Sem
