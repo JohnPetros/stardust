@@ -88,7 +88,7 @@ var inimigo = falso`,
     picture: 'panda-segurando-bambu-de-pe.jpg',
   },
   {
-    content: `var armas = nulo`,
+    content: 'var armas = nulo',
     type: 'code',
     isRunnable: false,
   },

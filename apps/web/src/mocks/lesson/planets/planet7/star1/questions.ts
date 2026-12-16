@@ -41,7 +41,7 @@ mostrePeso(72,  9.8)`,
   {
     code: `funcao mostrePlanetaGrande(diametro)
   se (diametro > 25000) {
-    escreva(\"Planeta grande\")
+    escreva("Planeta grande")
   }
 }
 mostrePlanetaGrande(400000)
