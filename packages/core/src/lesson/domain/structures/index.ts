@@ -1,3 +1,6 @@
+export { Quiz } from './Quiz'
+export { Story } from './Story'
+export { LessonProgress } from './LessonProgress'
 export { DragAndDrop } from './DragAndDrop'
 export { DropZone } from './DropZone'
 export { DraggableItem } from './DraggableItem'
