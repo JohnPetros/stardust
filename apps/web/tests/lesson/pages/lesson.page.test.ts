@@ -266,16 +266,42 @@ function waitForWrite(page: Page, method: string, path: string) {
   )
 }
 
-/** Both viewports of the current state, for the comparison with the design frames. */
+/** Waits for the footer icon, drawn frame by frame outside the browser animations. */
+async function waitForStillFooter(page: Page) {
+  let previous = ''
+
+  await expect
+    .poll(
+      async () => {
+        const current = await page.locator('footer').innerHTML()
+        const isStill = current === previous
+        previous = current
+
+        return isStill
+      },
+      { intervals: [200] },
+    )
+    .toBe(true)
+}
+
+/**
+ * Both viewports of the current state, for the comparison with the design frames. Off by
+ * default: resizing changes the layout in the middle of the journey under test.
+ */
 async function capture(page: Page, testInfo: TestInfo, name: string) {
+  if (!process.env.CAPTURE_STORY_SCREENSHOTS) return
+
   for (const [device, viewport] of [
     ['desktop', DESKTOP],
     ['mobile', MOBILE],
   ] as const) {
     await page.setViewportSize(viewport)
     await expect(page.getByTestId('page transition')).toHaveCount(0)
-    await page.waitForTimeout(600)
-    await page.screenshot({ path: testInfo.outputPath(`${name}-${device}.png`) })
+    await waitForStillFooter(page)
+    await page.screenshot({
+      path: testInfo.outputPath(`${name}-${device}.png`),
+      animations: 'disabled',
+    })
   }
 
   await page.setViewportSize(DESKTOP)
