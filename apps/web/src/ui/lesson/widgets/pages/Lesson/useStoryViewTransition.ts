@@ -23,7 +23,10 @@ export function useStoryViewTransition() {
       root.setAttribute(STORY_TRANSITION_ATTRIBUTE, '')
       flushSync(update)
     })
-    transition.finished.finally(() => root.removeAttribute(STORY_TRANSITION_ATTRIBUTE))
+    // A callback that throws rejects `finished`; the browser has already reported the error.
+    transition.finished
+      .finally(() => root.removeAttribute(STORY_TRANSITION_ATTRIBUTE))
+      .catch(() => {})
   }
 
   return {

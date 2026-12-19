@@ -15,6 +15,7 @@ import type { StorageService } from '@stardust/core/storage/interfaces'
 
 import { COOKIES, ROUTES } from '@/constants'
 import { lessonStore } from '@/ui/lesson/stores/LessonStore'
+import { useZustandLessonStore } from '@/ui/lesson/stores/zustand/useZustandLessonStore'
 import { INITIAL_LESSON_STATE } from '@/ui/lesson/stores/LessonStore/constants'
 import { getStorySecondsKey, useLessonPage } from '../useLessonPage'
 
@@ -241,6 +242,29 @@ describe('useLessonPage', () => {
       expect(lessonService.advanceStoryAttempt).toHaveBeenCalledTimes(1)
       await act(() => result.current.handleContinue())
       expect(result.current.currentItem?.position.value).toBe(2)
+    })
+
+    it('should accept another continue after a step that fails to apply', async () => {
+      lessonService.advanceStoryAttempt.mockResolvedValue(failWith(500))
+      Object.assign(document, {
+        startViewTransition: jest.fn((update: () => void) => {
+          // The browser reports the error itself and never throws it at the caller.
+          try {
+            update()
+          } catch {}
+          return { finished: Promise.resolve() }
+        }),
+      })
+      const { result } = HighlightHook()
+      const unsubscribe = useZustandLessonStore.subscribe(() => {
+        unsubscribe()
+        throw new Error('failed to apply')
+      })
+
+      await act(() => result.current.handleContinue())
+      await act(() => result.current.handleContinue())
+
+      expect(lessonService.advanceStoryAttempt).toHaveBeenCalledTimes(2)
     })
 
     it('should run a view transition when one scene replaces another', async () => {

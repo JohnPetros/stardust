@@ -77,6 +77,21 @@ describe('useStoryViewTransition', () => {
     expect(update).not.toHaveBeenCalled()
   })
 
+  it('should unmark the page when the transition fails', async () => {
+    mockReducedMotion(false)
+    Object.assign(document, {
+      startViewTransition: jest.fn((update: () => void) => {
+        update()
+        return { finished: Promise.reject(new Error('failed')) }
+      }),
+    })
+    const { result } = renderHook(() => useStoryViewTransition())
+
+    await act(async () => result.current.runViewTransition(jest.fn()))
+
+    expect(document.documentElement).not.toHaveAttribute(STORY_TRANSITION_ATTRIBUTE)
+  })
+
   it('should name each scene after its block', () => {
     expect(getSceneTransitionName(3)).toBe('story-scene-3')
   })

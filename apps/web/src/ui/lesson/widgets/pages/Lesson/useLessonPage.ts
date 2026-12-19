@@ -495,8 +495,11 @@ function useStoryContinuation({
       // The browser applies the step a frame later: a second press must not repeat it.
       isBusyRef.current = true
       runViewTransition(() => {
-        setAttempt(nextAttempt)
-        isBusyRef.current = false
+        try {
+          setAttempt(nextAttempt)
+        } finally {
+          isBusyRef.current = false
+        }
       })
     } else {
       setAttempt(nextAttempt)
