@@ -62,6 +62,8 @@ export function useMdx() {
           return `<User key={'${key}'} ${props} hasAnimation={false}>${content}</User>`
         case 'code':
           return `<Code key={'${key}'} ${props} hasAnimation={false} isRunnable={${textBlock.isRunnable.value}}>${content}</Code>`
+        case 'lottie':
+          return `<Text key={'${key}'} ${props} hasAnimation={false}>${formatSpecialCharacters(content, 'encode')}</Text>`
         default:
           return `<Text key={'${key}'} ${props} hasAnimation={false}>${content}</Text>`
       }

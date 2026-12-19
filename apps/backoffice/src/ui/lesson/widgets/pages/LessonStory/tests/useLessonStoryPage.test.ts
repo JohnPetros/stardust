@@ -394,4 +394,81 @@ describe('useLessonStoryPage', () => {
     expect(result.current.isRemovingAudioByBlockId(blockId)).toBe(false)
     expect(toastProvider.showError).toHaveBeenCalledWith('Erro ao remover áudio')
   })
+
+  it('should keep the lottie data when another block is edited and the story is saved', async () => {
+    const lottie = {
+      type: 'lottie',
+      content: 'Um foguete decolando',
+      lottie: {
+        fileName: 'rocket.json',
+        caption: 'Decolagem',
+        highlightedBlocksCount: 1,
+      },
+    }
+    const text = { type: 'user', content: 'conteúdo inicial' }
+    mockTextBlocksFetch.data = [lottie, text]
+
+    const { result } = Hook()
+
+    await waitFor(() => expect(result.current.textBlocks).toHaveLength(2))
+
+    expect(result.current.isBlocked).toBe(false)
+
+    act(() => {
+      result.current.onContentChange(
+        result.current.textBlocks[1].id,
+        'conteúdo atualizado',
+      )
+    })
+    await waitFor(() => expect(result.current.isSaveDisabled).toBe(false))
+    await act(async () => {
+      await result.current.onSave()
+    })
+
+    const [, body] = lessonService.updateTextBlocks.mock.calls[0]
+    expect(JSON.parse(JSON.stringify(body))).toEqual([
+      lottie,
+      { type: 'user', content: 'conteúdo atualizado' },
+    ])
+  })
+
+  it('should move and remove a lottie block', async () => {
+    const lottie = {
+      type: 'lottie',
+      content: 'Um foguete decolando',
+      lottie: { fileName: 'rocket.json', highlightedBlocksCount: 0 },
+    }
+    const text = { type: 'user', content: 'conteúdo inicial' }
+    mockTextBlocksFetch.data = [lottie, text]
+    lessonService.updateTextBlocks.mockResolvedValue(
+      new RestResponse({ statusCode: 200, body: [text, lottie] }),
+    )
+
+    const { result } = Hook()
+
+    await waitFor(() => expect(result.current.textBlocks).toHaveLength(2))
+
+    act(() => {
+      result.current.onReorder([...result.current.textBlocks].reverse())
+    })
+    await waitFor(() => expect(result.current.isSaveDisabled).toBe(false))
+    await act(async () => {
+      await result.current.onSave()
+    })
+
+    const [, body] = lessonService.updateTextBlocks.mock.calls[0]
+    expect(JSON.parse(JSON.stringify(body))).toEqual([text, lottie])
+    expect(result.current.textBlocks[0].lottie).toBeUndefined()
+
+    act(() => {
+      result.current.onRemoveBlock(result.current.textBlocks[1].id)
+    })
+    await waitFor(() => expect(result.current.isSaveDisabled).toBe(false))
+    await act(async () => {
+      await result.current.onSave()
+    })
+
+    const [, bodyAfterRemoval] = lessonService.updateTextBlocks.mock.calls[1]
+    expect(JSON.parse(JSON.stringify(bodyAfterRemoval))).toEqual([text])
+  })
 })
