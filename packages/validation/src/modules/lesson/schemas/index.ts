@@ -1,5 +1,6 @@
 export { textBlockSchema } from './textBlockSchema'
 export { textBlockAudioSchema } from './textBlockAudioSchema'
+export { textBlockLottieSchema } from './textBlockLottieSchema'
 export { audioVoiceSchema } from './audioVoiceSchema'
 export { requestTextBlockAudioGenerationSchema } from './requestTextBlockAudioGenerationSchema'
 export { removeTextBlockAudioSchema } from './removeTextBlockAudioSchema'
