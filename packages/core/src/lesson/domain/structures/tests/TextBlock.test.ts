@@ -1,3 +1,4 @@
+import { ValidationError } from '#global/domain/errors/ValidationError'
 import type { TextBlockDto } from '#global/domain/entities/dtos/TextBlockDto'
 
 import { TextBlock } from '../TextBlock'
@@ -78,5 +79,69 @@ describe('TextBlock Structure', () => {
 
     expect(imageBlock.canHaveAudio.value).toBe(true)
     expect(userBlock.canHaveAudio.value).toBe(false)
+  })
+
+  const makeLottie = () => ({
+    fileName: 'provisional-hangar.json',
+    caption: 'Hangar da nave',
+    highlightedBlocksCount: 2,
+  })
+
+  const makeLottieDto = (overrides: Partial<TextBlockDto> = {}): TextBlockDto =>
+    makeDto({
+      type: 'lottie',
+      content: 'O Panda entra no hangar',
+      picture: undefined,
+      lottie: makeLottie(),
+      ...overrides,
+    })
+
+  it('should preserve the lottie data when creating, cloning and serializing', () => {
+    const textBlock = TextBlock.create(makeLottieDto())
+
+    expect(textBlock.isLottie.isTrue).toBe(true)
+    expect(textBlock.canHaveAudio.isFalse).toBe(true)
+    expect(textBlock.dto).toEqual(makeLottieDto())
+    expect(textBlock.setTitle('Outro').dto.lottie).toEqual(makeLottie())
+    expect(textBlock.setIsRunnable(true).dto.lottie).toEqual(makeLottie())
+    expect(textBlock.removeAudio().dto.lottie).toEqual(makeLottie())
+  })
+
+  it('should not serialize a lottie caption that was not given', () => {
+    const lottie = { fileName: 'a.json', highlightedBlocksCount: 0 }
+
+    const textBlock = TextBlock.create(makeLottieDto({ lottie }))
+
+    expect(textBlock.dto.lottie).toEqual(lottie)
+    expect(textBlock.dto.lottie).not.toHaveProperty('caption')
+  })
+
+  it('should not treat other types as lottie', () => {
+    const textBlock = TextBlock.create(makeDto())
+
+    expect(textBlock.isLottie.isFalse).toBe(true)
+    expect(textBlock.dto).not.toHaveProperty('lottie')
+  })
+
+  it.each([
+    ['a lottie block without lottie data', makeLottieDto({ lottie: undefined })],
+    ['an empty description', makeLottieDto({ content: '' })],
+    ['a blank description', makeLottieDto({ content: '   ' })],
+    ['lottie data in another type', makeDto({ lottie: makeLottie() })],
+    [
+      'an invalid file name',
+      makeLottieDto({ lottie: { ...makeLottie(), fileName: 'Hangar.png' } }),
+    ],
+    [
+      'a negative count',
+      makeLottieDto({ lottie: { ...makeLottie(), highlightedBlocksCount: -1 } }),
+    ],
+    [
+      'a decimal count',
+      makeLottieDto({ lottie: { ...makeLottie(), highlightedBlocksCount: 1.5 } }),
+    ],
+    ['an empty caption', makeLottieDto({ lottie: { ...makeLottie(), caption: '' } })],
+  ])('should reject %s', (_, dto) => {
+    expect(() => TextBlock.create(dto)).toThrow(ValidationError)
   })
 })

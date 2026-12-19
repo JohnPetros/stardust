@@ -53,6 +53,26 @@ export class StorySequence {
     return item
   }
 
+  getHighlightedItem(position: Integer): StorySequenceItem | null {
+    if (position.value >= this.items.length) return null
+
+    for (let index = position.value; index >= 0; index -= 1) {
+      const textBlock = this.items[index]?.textBlock
+
+      // A question has no text block and ends the highlight.
+      if (!textBlock) return null
+
+      if (textBlock.lottie) {
+        const isWithinReach =
+          position.value - index <= textBlock.lottie.highlightedBlocksCount.value
+
+        return isWithinReach ? (this.items[index] ?? null) : null
+      }
+    }
+
+    return null
+  }
+
   isQuestionAt(position: Integer): Logical {
     const item = this.items[position.value]
 

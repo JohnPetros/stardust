@@ -12,7 +12,11 @@ import { useFetch } from '@/ui/global/hooks/useFetch'
 import { useActionButtonStore } from '@/ui/global/stores/ActionButtonStore'
 import { useMdx } from '@/ui/global/widgets/components/Mdx/useMdx'
 import type { SortableItem } from '@/ui/global/widgets/components/SortableList/types'
-import type { SupportedTextBlockType, TextBlockEditorItem } from './types'
+import type {
+  AddableTextBlockType,
+  SupportedTextBlockType,
+  TextBlockEditorItem,
+} from './types'
 import { useAudioGenerationPolling } from './useAudioGenerationPolling'
 
 const SUPPORTED_TEXT_BLOCK_TYPES: SupportedTextBlockType[] = [
@@ -22,9 +26,10 @@ const SUPPORTED_TEXT_BLOCK_TYPES: SupportedTextBlockType[] = [
   'quote',
   'code',
   'image',
+  'lottie',
 ]
 
-const DEFAULT_BLOCK_CONTENT: Record<SupportedTextBlockType, string> = {
+const DEFAULT_BLOCK_CONTENT: Record<AddableTextBlockType, string> = {
   default: 'Insira seu texto aqui',
   alert: 'Insira seu texto de alerta aqui',
   quote: 'Insira seu texto de reflexão aqui',
@@ -56,6 +61,7 @@ function toEditorItem(textBlock: TextBlockDto): TextBlockEditorItem {
     picture: textBlock.picture,
     isRunnable: textBlock.isRunnable,
     audio: textBlock.audio,
+    lottie: textBlock.lottie,
   }
 }
 
@@ -69,6 +75,7 @@ function toPersistedTextBlock(textBlock: TextBlockEditorItem): TextBlockDto {
       : undefined,
     isRunnable: textBlock.type === 'code' ? Boolean(textBlock.isRunnable) : undefined,
     audio: textBlock.audio,
+    lottie: textBlock.lottie,
   }
 }
 
@@ -253,10 +260,11 @@ export function useLessonStoryPage({ lessonService, toastProvider, starId }: Par
       ...persistedBlocks[index],
       type: persistedBlocks[index].type as SupportedTextBlockType,
       audio: persistedBlocks[index].audio,
+      lottie: persistedBlocks[index].lottie,
     }))
   }
 
-  function handleAddBlock(type: SupportedTextBlockType) {
+  function handleAddBlock(type: AddableTextBlockType) {
     const newTextBlock: TextBlockEditorItem = {
       id: createEditorId(),
       type,

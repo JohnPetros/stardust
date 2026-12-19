@@ -5,6 +5,7 @@ import type { TextBlockEditorItem } from '../../types'
 import { BlockActions } from './BlockActions'
 import { BlockAudioControls } from './BlockAudioControls'
 import { BlockContentField } from './BlockContentField'
+import { BlockLottieDetails } from './BlockLottieDetails'
 import { BlockPictureField } from './BlockPictureField'
 import { BlockPreview } from './BlockPreview'
 import { BlockRunnableField } from './BlockRunnableField'
@@ -14,6 +15,7 @@ type Props = {
   item: TextBlockEditorItem
   isExpanded: boolean
   previewContent: string
+  isLottie: boolean
   canShowPictureField: boolean
   canShowRunnableField: boolean
   canHaveAudio: boolean
@@ -34,10 +36,17 @@ type Props = {
   onRemoveAudio: (blockId: string) => void
 }
 
+function getCardClassName(isGeneratingAudio: boolean) {
+  return isGeneratingAudio
+    ? 'w-full rounded-2xl border border-amber-400/70 bg-zinc-950/60 pl-10'
+    : 'w-full rounded-2xl border border-zinc-800 bg-zinc-950/60 pl-10'
+}
+
 export const TextBlockCardView = ({
   item,
   isExpanded,
   previewContent,
+  isLottie,
   canShowPictureField,
   canShowRunnableField,
   canHaveAudio,
@@ -57,12 +66,8 @@ export const TextBlockCardView = ({
   onCancelAudio,
   onRemoveAudio,
 }: Props) => {
-  const cardClassName = isGeneratingAudio
-    ? 'w-full rounded-2xl border border-amber-400/70 bg-zinc-950/60 pl-10'
-    : 'w-full rounded-2xl border border-zinc-800 bg-zinc-950/60 pl-10'
-
   return (
-    <Collapsible open={isExpanded} className={cardClassName}>
+    <Collapsible open={isExpanded} className={getCardClassName(isGeneratingAudio)}>
       <div className='flex items-start justify-between gap-4 p-4'>
         <button
           type='button'
@@ -84,11 +89,17 @@ export const TextBlockCardView = ({
 
       <CollapsibleContent className='border-t border-zinc-800 px-4 py-4'>
         <div className='space-y-4'>
-          <BlockContentField
-            label={contentLabel}
-            value={item.content}
-            onChange={(content) => onContentChange(item.id, content)}
-          />
+          {isLottie ? (
+            item.lottie && (
+              <BlockLottieDetails description={item.content} lottie={item.lottie} />
+            )
+          ) : (
+            <BlockContentField
+              label={contentLabel}
+              value={item.content}
+              onChange={(content) => onContentChange(item.id, content)}
+            />
+          )}
           {canHaveAudio ? (
             <BlockAudioControls
               item={item}

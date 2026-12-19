@@ -31,3 +31,23 @@ Content-Type: application/json
 ### Cancel text blocks audio generation in batch
 DELETE {{URL}}/star/{{STAR_ID}}/audio/batch
 Authorization: Bearer {{JWT}}
+
+### Update text blocks
+PUT {{URL}}/star/{{STAR_ID}}
+Authorization: Bearer {{JWT}}
+Content-Type: application/json
+
+{
+  "textBlocks": [
+    { "type": "default", "content": "O hangar está aberto." },
+    {
+      "type": "lottie",
+      "content": "A porta do hangar se abre e revela a nave.",
+      "lottie": {
+        "fileName": "provisional-hangar.json",
+        "caption": "Hangar da nave",
+        "highlightedBlocksCount": 1
+      }
+    }
+  ]
+}

@@ -8,6 +8,12 @@ describe('FileStorageFolderPath Structure', () => {
     )
   })
 
+  it('should create the story lotties folder path', () => {
+    expect(FileStorageFolderPath.createAsLottiesStory().value).toBe('lotties/story')
+    expect(FileStorageFolderPath.create('lotties/story').value).toBe('lotties/story')
+    expect(FileStorageFolderPath.createAsLottiesStory().isStory.isFalse).toBe(true)
+  })
+
   it('should create the catalog videos folder paths', () => {
     expect(FileStorageFolderPath.createAsVideosPlanets().value).toBe('videos/planets')
     expect(FileStorageFolderPath.createAsVideosGalaxies().value).toBe('videos/galaxies')

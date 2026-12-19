@@ -60,7 +60,6 @@ type Props = {
   chunkIndex: number
   audioFile?: string
   isActive: boolean
-  isHighlighted: boolean
 }
 
 type AvatarProps = Pick<Props, 'pictureUrl' | 'student' | 'isImage'>
@@ -98,7 +97,6 @@ export const StoryBlockView = ({
   chunkIndex,
   audioFile,
   isActive,
-  isHighlighted,
 }: Props) => {
   const styles = TONE_STYLES[tone]
   const lessonCodeExplanation = { source: 'story' as const, chunkIndex }
@@ -112,9 +110,7 @@ export const StoryBlockView = ({
         animate={{ opacity: 1, y: 0 }}
         transition={ENTRANCE_TRANSITION}
       >
-        {!isHighlighted && (
-          <Avatar pictureUrl={pictureUrl} student={student} isImage={isImage} />
-        )}
+        <Avatar pictureUrl={pictureUrl} student={student} isImage={isImage} />
 
         {isCode ? (
           <div className='min-w-0 flex-1'>

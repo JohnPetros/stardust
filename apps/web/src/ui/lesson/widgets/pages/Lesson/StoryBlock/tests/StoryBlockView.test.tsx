@@ -44,7 +44,6 @@ describe('StoryBlockView', () => {
         isRunnable={false}
         chunkIndex={0}
         isActive={false}
-        isHighlighted={false}
         {...props}
       />,
     )
@@ -92,9 +91,9 @@ describe('StoryBlockView', () => {
     expect(container.querySelector('img')).toHaveAttribute('width', '180')
   })
 
-  it('should drop the avatar of the highlighted block', () => {
-    const { container } = View({ isHighlighted: true })
+  it('should always show the avatar beside the balloon', () => {
+    const { container } = View({ tone: 'info', label: 'Informação' })
 
-    expect(container.querySelector('img')).not.toBeInTheDocument()
+    expect(container.querySelector('img')).toBeInTheDocument()
   })
 })

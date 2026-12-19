@@ -27,8 +27,17 @@ jest.mock('../StoryHistory', () => ({
   ),
 }))
 
+const mountHighlight = jest.fn()
+
 jest.mock('../StoryHighlight', () => ({
-  StoryHighlight: () => <div data-testid='story-highlight' />,
+  StoryHighlight: () => {
+    const { useEffect } = jest.requireActual<typeof import('react')>('react')
+    useEffect(() => {
+      mountHighlight()
+    }, [])
+
+    return <div data-testid='story-highlight' />
+  },
 }))
 
 jest.mock('../StoryQuestion', () => ({
@@ -91,11 +100,47 @@ describe('LessonPageView', () => {
 
   it('should show the highlight layout when the current block is highlighted', () => {
     View({
-      highlight: { textBlock: TextBlock.create({ type: 'default', content: 'A' }) },
+      highlight: {
+        key: 'attempt:1',
+        transitionName: 'story-scene-1',
+        textBlock: TextBlock.create({ type: 'default', content: 'A' }),
+      },
     })
 
     expect(screen.getByTestId('story-highlight')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /Estrela/ })).toBeInTheDocument()
+  })
+
+  it('should remount the highlight only when its key changes', () => {
+    mountHighlight.mockClear()
+    const textBlock = TextBlock.create({ type: 'default', content: 'A' })
+    const view = (key: string) => (
+      <LessonPageView
+        starName='Tipo número'
+        starNumber={3}
+        planet={null}
+        audioFiles={{}}
+        highlight={{ key, transitionName: 'story-scene-1', textBlock }}
+        feedbackMessage=''
+        isQuestionCurrent={false}
+        isTransitionVisible={false}
+        isEnergyDialogOpen={false}
+        isRestarting={false}
+        isCompleting={false}
+        onContinue={jest.fn()}
+        onVerify={jest.fn()}
+        onRetry={jest.fn()}
+        onRestart={jest.fn()}
+        onLeave={jest.fn()}
+      />
+    )
+    const { rerender } = render(view('attempt:1'))
+
+    rerender(view('attempt:1'))
+    expect(mountHighlight).toHaveBeenCalledTimes(1)
+
+    rerender(view('attempt:4'))
+    expect(mountHighlight).toHaveBeenCalledTimes(2)
   })
 
   it('should announce the verification feedback politely', () => {

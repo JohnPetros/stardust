@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 
 import { LottieAnimationView } from '../LottieAnimationView'
 
@@ -10,9 +11,12 @@ jest.mock(
       style: Record<string, unknown>
       autoplay: boolean
       loop: boolean
+      onDOMLoaded?: () => void
     }) {
       return (
-        <div
+        <button
+          type='button'
+          onClick={props.onDOMLoaded}
           data-testid='lottie'
           data-autoplay={String(props.autoplay)}
           data-loop={String(props.loop)}
@@ -67,6 +71,32 @@ describe('LottieAnimationView', () => {
     const style = JSON.parse(screen.getByTestId('lottie').dataset.style as string)
     expect(style).toMatchObject({ width: 900, top: 0, left: 0 })
   })
+
+  it('should keep a box that fills its parent while the data is not available', () => {
+    const { container } = View({ lottieData: null, size: 'fill' })
+
+    expect(container.firstElementChild).toHaveStyle({ width: '100%', height: '100%' })
+    expect(screen.queryByTestId('lottie')).not.toBeInTheDocument()
+  })
+
+  it('should render the animation filling its box for the fill size', () => {
+    View({ size: 'fill' })
+
+    const style = JSON.parse(screen.getByTestId('lottie').dataset.style as string)
+    expect(style).toEqual({ width: '100%', height: '100%' })
+  })
+
+  it.each([200, 'full', 'fill'] as const)(
+    'should forward the DOM loaded handler for the size %s',
+    async (size) => {
+      const onDOMLoaded = jest.fn()
+      View({ size, onDOMLoaded })
+
+      await userEvent.click(screen.getByTestId('lottie'))
+
+      expect(onDOMLoaded).toHaveBeenCalledTimes(1)
+    },
+  )
 
   it('should forward the autoplay and loop flags', () => {
     View({ autoplay: false, loop: false })

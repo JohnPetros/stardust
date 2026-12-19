@@ -19,6 +19,7 @@ export function useTextBlockCard({ item, hasStoredAudioFile }: Params) {
 
   return {
     previewContent,
+    isLottie: item.type === 'lottie',
     canShowPictureField: ['default', 'alert', 'quote', 'image'].includes(item.type),
     canShowRunnableField: item.type === 'code',
     canHaveAudio,

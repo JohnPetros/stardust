@@ -13,18 +13,23 @@ export const LottieAnimation = ({
   size,
   hasLoop = true,
   isStatic = false,
+  staticFrame = 'first',
+  onLoad,
   onLoadError,
 }: AnimationProps) => {
   const lottieRef = useRef(null)
-  const { lottieData, windowWidth, shouldAutoplay, shouldLoop } = useLottieAnimation({
-    ref,
-    lottieRef,
-    name,
-    src,
-    hasLoop,
-    isStatic,
-    onLoadError,
-  })
+  const { lottieData, windowWidth, shouldAutoplay, shouldLoop, handleDomLoaded } =
+    useLottieAnimation({
+      ref,
+      lottieRef,
+      name,
+      src,
+      hasLoop,
+      isStatic,
+      staticFrame,
+      onLoad,
+      onLoadError,
+    })
 
   return (
     <LottieAnimationView
@@ -34,6 +39,7 @@ export const LottieAnimation = ({
       windowWidth={windowWidth}
       autoplay={shouldAutoplay}
       loop={shouldLoop}
+      onDOMLoaded={handleDomLoaded}
     />
   )
 }

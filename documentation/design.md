@@ -150,7 +150,7 @@ frozen Open Pencil source of this migration and is no longer edited.
 | Backdrop frame `Autenticação · Social account confirmation` | Desktop | `Autenticação / Desktop / Social account confirmation · Conectando conta`, `Social account confirmation · Criando perfil` and `Social account confirmation · Perfil criado` |
 | Backdrop frames `Autenticação · Sign-in (mobile)`, `Sign-up (mobile)`, `Reset password (mobile)` and `Account confirmation (mobile)` | Mobile | `Autenticação / Mobile / Sign-in`, `Sign-up`, `Reset password`, `Reset password · Pronto para redefinir`, `Account confirmation · Criando perfil` and `Account confirmation · Perfil criado` at 390 × 844 |
 | `AuthTitle`, `PageTitle`, `TextField`, `SocialButton`, `OptionDivider` and `TextLink` | Components | Auth components using the refined tokens, 8 px radius and 44 px controls |
-| `Button` (default tone) and `FormField` (`default`, `error`) | Components | Shared `Button` and `Input`; the other `Button` tones (`outline`, `danger`) are not implementation targets yet |
+| `Button` (default and `outline` tones) and `FormField` (`default`, `error`) | Components | Shared `Button` and `Input`; `outline` is an implementation target for secondary recovery actions; `danger` is not one yet |
 | `Toast` (`danger`, `success`) | Components | Shared Web Toast, 360 px wide, with a 4 px timed progress bar |
 | `Dialog` and `AlertDialog` | Components | Shared Web `Dialog` header and surface and the `AlertDialog`, 512 px wide |
 

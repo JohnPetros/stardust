@@ -30,6 +30,15 @@ export class TextBlocksFaker {
         : undefined,
       isRunnable:
         type === 'code' ? (baseDto?.isRunnable ?? faker.datatype.boolean()) : undefined,
+      ...(type === 'lottie'
+        ? {
+            lottie: baseDto?.lottie ?? {
+              fileName: `${faker.lorem.slug(2)}.json`,
+              caption: faker.lorem.words(3),
+              highlightedBlocksCount: faker.number.int({ min: 0, max: 3 }),
+            },
+          }
+        : {}),
     }
   }
 

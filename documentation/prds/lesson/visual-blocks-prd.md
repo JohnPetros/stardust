@@ -8,7 +8,9 @@ source:
     ref: Destaque somente com Lotties e sem controles de reprodução aprovado em 2026-10-31
   - type: direct-request
     ref: Efeito sonoro opcional do Lottie e vídeos de planeta fora dos blocos visuais aprovados em 2026-11-13
-last_updated_at: 2026-11-14
+  - type: direct-request
+    ref: Último quadro como estado do Lottie fora do destaque, mesmo após avanço antecipado, aprovado em 2026-12-16
+last_updated_at: 2026-12-16
 ---
 
 # PRD — Blocos visuais — imagens e Lotties
@@ -46,6 +48,7 @@ Este documento é prospectivo e não afirma que todas as regras já estejam impl
 | S5 | [Seleção e Gestão de Imagens de Lição](lesson-image-selection-and-management-prd.md) | Contexto de seleção e gerenciamento de arquivos; autoria e infraestrutura não pertencem ao consumo definido neste PRD. |
 | S6 | Decisão de produto aprovada em 2026-10-31 | Define que todo visual em destaque é um Lottie, reproduzido uma única vez e sem controles de pausa e reprodução. |
 | S7 | Decisões de produto aprovadas em 2026-11-13 | Definem o efeito sonoro opcional de um Lottie, mantêm as cenas por evento onde já existem e situam os vídeos de planeta em Trilha e Galáxia. |
+| S8 | Decisão de produto aprovada em 2026-12-16 | Define que, fora do destaque, o Lottie fica no último quadro mesmo quando o aluno avançou antes do término. |
 
 ## 3. Público-alvo
 
@@ -77,7 +80,7 @@ Jobs to Be Done:
 | --- | --- |
 | Reprodução narrativa e cena de atividade possuem gatilhos diferentes. | Não iniciar uma cena por evento como se fosse apenas uma animação narrativa automática. |
 | A animação não determina a conclusão de um bloco. | Não exigir seu término para liberar o avanço da leitura. |
-| O histórico deve preservar o último estado apresentado. | Validar consulta estática e retomada sem exigir sincronização do instante exato de reprodução. |
+| O histórico deve apresentar o último quadro da animação. | Validar consulta estática e retomada sem exigir sincronização do instante exato de reprodução. |
 | Movimento reduzido altera a apresentação padrão. | Validar estado estático, descrição e transições adaptadas. |
 | Todo visual em destaque é um Lottie. | Validar que o destaque não apresenta imagens estáticas e que nenhum Lottie oferece controles de reprodução. |
 | Uma questão pode depender de seu visual. | Quando o visual estiver indisponível e for indispensável, aguardar recuperação antes de avaliar, sem consumir vidas. |
@@ -178,13 +181,13 @@ Necessidades do usuário:
 
 - Como aluno, quero consultar o visual já apresentado, para recuperar o contexto de um trecho anterior.
 
-Resultado: o visual integra o histórico; animações permanecem paradas no último estado apresentado.
+Resultado: o visual integra o histórico; animações permanecem paradas no último quadro.
 
 Atores: aluno autenticado.
 
 ##### Regras de Negócio
 
-- Ao sair do destaque, a animação deve ficar parada no último estado apresentado.
+- Ao sair do destaque, a animação deve ficar parada no último quadro, mesmo que o aluno tenha avançado antes do término.
 - A entrada no histórico não deve iniciar nova reprodução automática, da animação ou de seu efeito sonoro.
 - O histórico não deve oferecer ação de reproduzir novamente.
 - A consulta deve seguir as regras de leitura do histórico, sem criar uma nova tentativa de avaliação.
@@ -317,7 +320,7 @@ O grafo identifica responsabilidades de produto, não uma ordem de implementaç�
 1. Um Lottie narrativo aparece e começa a reproduzir automaticamente, salvo preferência por movimento reduzido.
 2. A animação é reproduzida uma única vez e para no último quadro, sem controles de pausa ou reprodução.
 3. O aluno pode continuar a história sem esperar o término da animação.
-4. Ao sair do destaque, a animação fica parada no último estado apresentado no histórico.
+4. Ao sair do destaque, a animação fica parada no último quadro no histórico, mesmo que o aluno tenha avançado antes do término.
 
 #### JN-03 — Executar uma atividade com cena
 
@@ -330,7 +333,7 @@ O grafo identifica responsabilidades de produto, não uma ordem de implementaç�
 #### JN-04 — Consultar e retomar o histórico
 
 1. O aluno consulta um visual que já saiu do destaque.
-2. Encontra a animação parada no estado apresentado, sem ação de nova reprodução.
+2. Encontra a animação parada no último quadro, sem ação de nova reprodução.
 3. Ao recarregar ou retomar em outro dispositivo, encontra o estado visual de consulta preservado na tentativa da conta.
 4. O sistema não exige retomada no segundo exato da reprodução e não inicia automaticamente os visuais do histórico.
 
@@ -372,7 +375,7 @@ O grafo identifica responsabilidades de produto, não uma ordem de implementaç�
 | Alternativa considerada | Regra final |
 | --- | --- |
 | Exigir término da animação para avançar | Permitir continuar sem esperar sua conclusão. |
-| Manter animações reproduzindo automaticamente no histórico | Apresentar o último estado parado, sem nova reprodução. |
+| Manter animações reproduzindo automaticamente no histórico | Apresentar o último quadro parado, sem nova reprodução. |
 | Oferecer controles de pausa e reprodução | Sem controles; o Lottie reproduz automaticamente uma única vez. |
 | Repetir a animação conforme configuração do bloco | Reproduzir uma única vez e parar no último quadro. |
 | Usar imagens estáticas no destaque | Todo visual em destaque é um Lottie; imagens estáticas ficam nas cenas de atividades. |
