@@ -140,6 +140,7 @@ Lines are the whole file. No changed View has effects, services or contexts.
 | EV-17, AV-08 after ACH-15: `check:web-quality --route lesson`, local attempt set to position 1 (Lottie highlighted) for the run and restored after | Passed | Mobile: 76, 96, 96, LCP 2292 ms, TBT 733 ms, CLS 0.000. Desktop: 97, 96, 100, LCP 629 ms, TBT 47 ms, CLS 0.059 (limit 0.1). Replaces EV-14 |
 | EV-18, after ACH-17 (2026-12-19): Web unit of Lesson and Lottie folders; `check:code`, `check:types`, `check:complexity` (web); lesson browser journeys | Passed | 48 suites, 309 tests; 17/17. EV-17 retained: the change is in the click path, not in the load |
 | EV-19, Visual Reviewer on the current tree; captures in `…/scratchpad/captures-final/` | Passed | 10 of 10 rows; the settled states match the frames. Replaces the earlier captures, which no longer exist on disk |
+| EV-20, after ACH-18 (2026-12-19): Web unit of Lesson and Lottie folders; `check:code`, `check:types`, `check:complexity`, `check:architecture`; lesson browser journeys | Passed | 48 suites, 311 tests; 17/17. MV and VV evidence retained: only the failure path changed |
 | EV-11, MV-02: Chromium, Backoffice editor and student view | Passed | Card read-only with file, description, caption and notice; no lottie add button; PUT 200 carries the lottie data unchanged; student saw the edit; original text restored by a second PUT 200. Run with a temporary Vite alias for `lottie-react`, deleted afterwards (ACH-05) |
 
 ## Warnings and findings
@@ -167,6 +168,8 @@ Lines are the whole file. No changed View has effects, services or contexts.
 
 - ACH-16 — resolved, was blocking (Implementation Reviewer, 2026-12-19): the transitions of ACH-14/15 change the visual intent and interfaces, so the Spec needs revision 2. Drafted and `clear` with the Spec Reviewer; approved by the user (2026-12-19); Plan reconciled.
 - ACH-17 — resolved: a second Continue before the deferred view-transition callback repeated the step (now ignored), a replaced transition could lose its mark, and replacement, completion and the entrance keyframes lacked tests. The unreachable question-path branch was removed. Not reproduced, left open as non-blocking: history scenes may paint over the header during the 600 ms.
+
+- ACH-18 — resolved (PR review, P3): a step that threw inside the view transition would have left Continue locked. The lock is released in `finally` and a rejected transition is handled.
 
 ## Preventive analysis of findings
 
@@ -198,7 +201,7 @@ Product delivery against `visual-blocks-prd.md`:
 | RP-07 / JN-05 | RF-06 | EV-04, EV-05 | implemented for Lotties |
 | RP-08 / JN-06 | RF-07 | EV-04, EV-05 | partially_implemented: visuals required to answer a question are out of scope |
 
-- Publication: not requested. Nothing is committed, pushed or opened as a PR, so no CI has run on this candidate. CI still has to cover changed-line coverage of Core and Web.
+- Publication: authorized by the user on 2026-12-19. Branch `feat/story-lottie-blocks`, commits `e55ee1109`..`aa24f1749` plus the review fix, PR https://github.com/JohnPetros/stardust/pull/726.
 - When a PR is opened: state ACH-05 in it, and confirm the staging upload after the staging workflows.
 - Issue #614 text still describes controls and images in the highlight, which the PRD dropped.
 
