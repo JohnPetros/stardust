@@ -1,24 +1,39 @@
 'use client'
 
-import { useCallback, useEffect, useImperativeHandle, useState, type Ref } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type Ref,
+} from 'react'
 import type { LottieRef } from 'lottie-react'
 
 import { AppError } from '@stardust/core/global/errors'
 
-import type { AnimationName, AnimationRef } from '../types'
+import type { AnimationName, AnimationProps, AnimationRef } from '../types'
 import type { AnimationSpeed } from '../types/AnimationSpeed'
 import { LOTTIE_PATHS } from './lotties'
 
 const lottieDataCache = new Map<string, unknown>()
 
+type StaticFrame = NonNullable<AnimationProps['staticFrame']>
+
 export type Params = {
   ref?: Ref<AnimationRef>
   lottieRef: LottieRef
-  name: AnimationName
+  name?: AnimationName
   src?: string
   hasLoop: boolean
   isStatic: boolean
+  staticFrame?: StaticFrame
+  onLoad?: () => void
   onLoadError?: () => void
+}
+
+function hasLayers(animationData: unknown) {
+  return Array.isArray((animationData as { layers?: unknown } | null)?.layers)
 }
 
 async function loadLottieData(
@@ -35,6 +50,11 @@ async function loadLottieData(
     }
 
     const animationData = await response.json()
+
+    if (!hasLayers(animationData)) {
+      throw new AppError(`Invalid animation data: ${lottieUrl}`)
+    }
+
     lottieDataCache.set(lottieUrl, animationData)
     setLottieData(animationData)
   } catch {
@@ -100,6 +120,45 @@ function useLottieControls(lottieRef: LottieRef) {
   return { restart, stopAt, setSpeed }
 }
 
+function useLoadNotification(lottieData: unknown, onLoad?: () => void) {
+  const hasNotified = useRef(false)
+
+  useEffect(() => {
+    if (!lottieData || hasNotified.current) return
+
+    hasNotified.current = true
+    onLoad?.()
+  }, [lottieData, onLoad])
+}
+
+function useStaticFrame(
+  lottieRef: LottieRef,
+  lottieData: unknown,
+  isStatic: boolean,
+  staticFrame: StaticFrame,
+) {
+  const applyStaticFrame = useCallback(() => {
+    if (!isStatic) return
+
+    if (staticFrame === 'first') {
+      lottieRef.current?.goToAndStop(0, true)
+      return
+    }
+
+    const framesCount = lottieRef.current?.getDuration(true)
+
+    if (framesCount) {
+      lottieRef.current?.goToAndStop(framesCount - 1, true)
+    }
+  }, [isStatic, staticFrame, lottieRef])
+
+  useEffect(() => {
+    if (lottieData) applyStaticFrame()
+  }, [lottieData, applyStaticFrame])
+
+  return applyStaticFrame
+}
+
 export function useLottieAnimation({
   ref,
   lottieRef,
@@ -107,10 +166,16 @@ export function useLottieAnimation({
   src,
   hasLoop,
   isStatic,
+  staticFrame = 'first',
+  onLoad,
   onLoadError,
 }: Params) {
   const [windowWidth, setWindowWidth] = useState(0)
-  const lottieData = useLottieData(src ?? LOTTIE_PATHS[name], onLoadError)
+  // AnimationProps guarantees that `name` is given whenever `src` is not
+  const lottieData = useLottieData(
+    src ?? LOTTIE_PATHS[name as AnimationName],
+    onLoadError,
+  )
   const { restart, stopAt, setSpeed } = useLottieControls(lottieRef)
 
   useEffect(() => {
@@ -119,11 +184,8 @@ export function useLottieAnimation({
     }
   }, [])
 
-  useEffect(() => {
-    if (isStatic && lottieData) {
-      lottieRef.current?.goToAndStop(0, true)
-    }
-  }, [isStatic, lottieData, lottieRef])
+  useLoadNotification(lottieData, onLoad)
+  const handleDomLoaded = useStaticFrame(lottieRef, lottieData, isStatic, staticFrame)
 
   useImperativeHandle(ref, () => {
     return {
@@ -141,5 +203,6 @@ export function useLottieAnimation({
     stopAt,
     setSpeed,
     restart,
+    handleDomLoaded,
   }
 }
