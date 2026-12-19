@@ -706,16 +706,19 @@ seed, atualize esse texto e o `SOUL.md` do agente no VPS. Não rode localmente c
 `videos/galaxies/galaxy-provisional-closing.mp4`, `Content-Type: video/mp4`) e uma Lottie por
 animação distinta de galáxia do catálogo (`lotties/galaxies/<animation>`, `Content-Type:
 application/json`, lida de `packages/studio/public/projects/galaxies/<animation sem .json>/lottie.json`,
-a pasta é a do nome da animação, não a do slug, então galáxias que compartilham uma animação enviam um só arquivo), e
+a pasta é a do nome da animação, não a do slug, então galáxias que compartilham uma animação enviam um só arquivo), e uma
+Lottie por arquivo distinto de bloco `lottie` das histórias (`lotties/story/<arquivo>`, `application/json`, lida de
+`packages/studio/public/projects/story/<arquivo sem .json>/lottie.json`), e
 confirma a leitura pública de cada arquivo em `CDN_URL`. Escreve sempre no bucket
 `stardust-bucket-staging`, fixado no script como `STAGING_ASSETS_BUCKET` e não lido do ambiente, de modo que
 nenhuma configuração aponta o envio para um bucket de produção. Lê `S3_ACCOUNT_ID`, `S3_ACCESS_KEY_ID`,
 `S3_SECRET_ACCESS_KEY` (secrets) e `CDN_URL` (variável do environment `staging`). Recusa, antes de qualquer chamada ao R2,
 credenciais ausentes, `MODE=production`, catálogo, imagem ou vídeo ausente, vídeo que
-não seja MP4, catálogo sem galáxias e Lottie de galáxia ausente, com nome de animação inválido ou sem `layers`. Nunca lista,
+não seja MP4, catálogo sem galáxias ou sem estrelas e Lottie de galáxia ou de história ausente, com nome inválido, JSON
+inválido ou sem `layers`. Um catálogo sem nenhum bloco `lottie` é aceito. Nunca lista,
 apaga nem altera policy, e não imprime credenciais. O teste, sem rede, é
 `node --test scripts/tests/seed-staging-assets.test.mjs`. Produção não tem script:
-o envio das dez imagens, dos três vídeos e das Lotties de galáxia ao R2 de produção são passos manuais do release
+o envio das dez imagens, dos três vídeos e das Lotties de galáxia e de história ao R2 de produção são passos manuais do release
 (`documentation/infrastructure.md`).
 
 O snapshot contém 55 avatares, 10 foguetes, 2 insígnias, 6 tiers, 17 conquistas,
@@ -745,16 +748,19 @@ local. O comando usa o `.env.local` da raiz, exige endpoint HTTP em
 e `.webp`), incluindo as que não são referenciadas pelo catálogo. Confirma por HTTP anônimo os 102 arquivos
 referenciados pelos dez planetas, pelas 17 conquistas, pelos 55 avatares, pelos seis tiers e pelos 10 foguetes. Não altera o banco; pode ser executado novamente para atualizar os
 arquivos. Remove do bucket os objetos em `images/planets/`, `images/achievements/`,
-`images/avatars/`, `images/rankings/`, `images/rockets/`, `lotties/galaxies/`,
+`images/avatars/`, `images/rankings/`, `images/rockets/`, `lotties/galaxies/`, `lotties/story/`,
 `videos/planets/` e `videos/galaxies/` que não
 existem mais no repositório; outras pastas, como uploads, não são tocadas. A policy existente é preservada e recebe permissão de leitura pública
-somente para `images/planets/*`, `images/achievements/*`, `images/avatars/*`, `images/rankings/*`, `images/rockets/*`, `lotties/galaxies/*`, `videos/planets/*` e `videos/galaxies/*`. Uploads e outras pastas não recebem permissões.
+somente para `images/planets/*`, `images/achievements/*`, `images/avatars/*`, `images/rankings/*`, `images/rockets/*`, `lotties/galaxies/*`, `lotties/story/*`, `videos/planets/*` e `videos/galaxies/*`. Uploads e outras pastas não recebem permissões.
 
 O mesmo comando envia, para cada galáxia do catálogo, a cena
 `packages/studio/public/projects/galaxies/<slug>/lottie.json` como
 `lotties/galaxies/<animation>` com `Content-Type: application/json`, exigindo JSON com
 `layers`, e confirma a leitura anônima de cada arquivo. As cenas são editadas e
 visualizadas com `pnpm run dev:studio`.
+
+Da mesma forma, cada arquivo distinto de bloco `lottie` das histórias do catálogo é enviado de
+`packages/studio/public/projects/story/<arquivo sem .json>/lottie.json` para `lotties/story/<arquivo>`.
 
 O comando envia ainda os vídeos do catálogo, versionados em
 `apps/server/src/database/seeders/assets/videos/`, como `video/mp4`:
