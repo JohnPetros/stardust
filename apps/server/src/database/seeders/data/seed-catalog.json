@@ -13079,6 +13079,23 @@
           {
             "type": "default",
             "content": "Conteúdo desta estrela em produção."
+          },
+          {
+            "type": "lottie",
+            "content": "A porta do hangar se abre devagar e revela a nave de exploração diante do céu estrelado. Os motores acendem e a nave começa a subir.",
+            "lottie": {
+              "fileName": "provisional-hangar.json",
+              "caption": "Hangar da nave",
+              "highlightedBlocksCount": 1
+            }
+          },
+          {
+            "type": "default",
+            "content": "O hangar está aberto e a nave espera pelo seu primeiro comando."
+          },
+          {
+            "type": "default",
+            "content": "Respire fundo, recruta. A exploração está só começando."
           }
         ],
         "number": 1,
