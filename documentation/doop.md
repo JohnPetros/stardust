@@ -12,19 +12,25 @@ O canvas `StarDust` organiza os frames em páginas, cada uma com uma função. C
 cada frame na página que é dona dele e consulte os IDs das páginas pelo Doop MCP
 (`get_canvas`) em vez de fixá-los.
 
-| Página     | Contém                                                           | Nome dos frames                                                                                                                         |
-| ---------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Desktop    | Telas desktop completas, 1440 de largura (1440 × 900 por padrão) | `<Módulo> / <Página> / <Componente> / <Estado ou variante> / Desktop`                                                                   |
-| Mobile     | A versão mobile das telas do Desktop, 390 × 844                  | `<Módulo> / <Página> / <Componente> / <Estado ou variante> / Mobile`                                                                    |
-| Components | Somente os componentes principais (mains)                        | Um frame por componente, com o nome do componente, como `LessonHeader` e `Button`, mais frames de catálogo como `Blocos de programação` |
+| Página                                                                                                  | Contém                                                                                                                 | Nome dos frames                                                                                                                              |
+| ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Uma por módulo de negócio: `🔐 Autenticação`, `🪐 Espaço`, `📖 Lição`, `👤 Perfil` e `🛍️ Loja`           | As telas Desktop e Mobile do módulo, com todos os seus estados, e os componentes principais (mains) que só ele usa     | Telas: `<Módulo> / <Página> / <Componente> / <Estado ou variante> / <Desktop\|Mobile>`. Componentes: o nome do componente, como `LessonHeader` |
+| `🌐 Global`                                                                                             | Todo frame reutilizado por dois ou mais módulos, inclusive a navegação do app, e os componentes primitivos genéricos   | Um frame por componente, com o nome do componente, como `Button` e `Sidebar`                                                                 |
+| `🎨 Design System`                                                                                      | A referência visual dos tokens                                                                                         | `StarDust / Tokens · Dark & Light`                                                                                                           |
+
+As telas Desktop têm 1440 de largura (1440 × 900 por padrão) e as Mobile, 390 × 844.
+As telas `Resultado / …` ficam na página `📖 Lição` e as telas `Conquistas / …`, na
+página `👤 Perfil`, exceto `Conquistas / Mobile / Gaveta lateral`, o menu mobile do app,
+que fica em `🌐 Global`. Frames de catálogo, como `Blocos de programação`, ficam junto dos
+componentes do módulo.
 
 O frame `StarDust / Tokens · Dark & Light` é a referência visual dos tokens de
 `documentation/design.md`.
 
 ## Nome dos frames de tela
 
-O nome de um frame das páginas Desktop e Mobile tem até cinco segmentos, nesta
-ordem, separados por `/`:
+O nome de um frame de tela tem até cinco segmentos, nesta ordem, separados por
+`/`:
 
 1. **Módulo:** o nome em português do módulo do produto (`Espaço`, `Lição`,
    `Autenticação`).
@@ -47,11 +53,13 @@ ordem, separados por `/`:
 
 ## Regras por página
 
-- **Desktop e Mobile** contêm apenas telas. Monte-as com instâncias dos
-  componentes (`<doop-use>`) listados por `list_components` e desenhe um elemento
-  como HTML simples somente quando nenhum componente servir. As telas de
-  autenticação ficam agrupadas sobre um frame de fundo `Autenticação · <Tela>`,
-  nas duas páginas.
+- **Páginas de módulo** reúnem as telas, os estados e os componentes próprios do
+  módulo. Coloque os componentes em uma área separada das telas, fora dos frames de
+  fundo. Monte as telas com instâncias dos componentes (`<doop-use>`) listados por
+  `list_components` e desenhe um elemento como HTML simples somente quando nenhum
+  componente servir. As telas de
+  autenticação ficam agrupadas sobre um frame de fundo `Autenticação · <Tela>`, com
+  o sufixo `(mobile)` nas versões Mobile.
 - **Agrupamento.** Um frame de fundo (`<Área> · <Tópico>`, com
   `background: var(--color-neutral-700)`) agrupa as telas de um tópico. Crie-o
   antes das telas que ele agrupa, porque um frame criado depois renderiza por cima.
@@ -70,11 +78,14 @@ ordem, separados por `/`:
   próprio diálogo e o corpo transparente (por exemplo
   `Lição / Desktop / Diálogo · Energia esgotada`), nunca como uma tela inteira
   com backdrop.
-- **Components** contém elementos reutilizáveis e nada além disso: nunca coloque
-  uma tela ou um exemplo avulso nela. Extraia um elemento para um componente
-  quando ele se repetir, com o mesmo propósito, três ou mais vezes nas telas, e
-  nunca redesenhe um elemento que já está em `list_components`. Use nomes em
-  PascalCase em inglês, como os componentes existentes (`LessonHeader`,
+- **Global** contém os frames reutilizados entre módulos e nada além disso: nunca
+  coloque nela uma tela de um só módulo ou um exemplo avulso. Um componente usado
+  por um só módulo fica na página desse módulo; mova-o para Global com
+  `update_frame`, sem recriá-lo, quando um segundo módulo passar a usá-lo. Depois de
+  criar um componente, confira em que página o Doop o colocou e mova-o para Global
+  ou para a página do módulo. Extraia um elemento para um componente quando ele se
+  repetir, com o mesmo propósito, três ou mais vezes nas telas, e nunca redesenhe um
+  elemento que já está em `list_components`. Use nomes em PascalCase em inglês, como os componentes existentes (`LessonHeader`,
   `TrailCard`), e props e valores de variantes em minúsculas (`state`, `tone`,
   `size`). Edite o componente principal com `update_component`, nunca uma
   instância em uma tela. Antes de editar um componente com muitas instâncias,
@@ -93,8 +104,8 @@ ordem, separados por `/`:
   têm o prefixo `--theme-` (`--color-<papel>` vira `--theme-<papel>`,
   `--spacing-control-height` vira `--theme-control-height`); a tabela de
   correspondência está em `documentation/design.md`, seção 10.
-- Não crie páginas novas sem perguntar ao usuário. Uma tela sem página
-  correspondente continua pertencendo a Desktop ou Mobile.
+- Não crie páginas novas sem perguntar ao usuário. Quando uma tela for de um módulo
+  que ainda não tem página, pergunte antes de criá-la.
 
 ## Registros de revisão de design
 

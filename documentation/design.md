@@ -143,16 +143,16 @@ frozen Open Pencil source of this migration and is no longer edited.
 
 | Doop canvas `StarDust` reference | Page | Role |
 | --- | --- | --- |
-| Backdrop frame `Autenticação · Sign-in` | Desktop | `Autenticação / Desktop / Sign-in` and `Sign-in · Erro de validação` |
-| Backdrop frame `Autenticação · Sign-up` | Desktop | `Autenticação / Desktop / Sign-up`, `Sign-up · Nome em uso` and `Sign-up · Confirme seu e-mail` |
-| Backdrop frame `Autenticação · Reset password` | Desktop | `Autenticação / Desktop / Reset password`, `Reset password · E-mail inválido` and `Reset password · Pronto para redefinir`, plus the standalone dialogs `Reset password · Diálogo Nova senha`, `Reset password · Diálogo Senhas diferentes` and `Reset password · Diálogo Senha redefinida` |
-| Backdrop frame `Autenticação · Account confirmation` | Desktop | `Autenticação / Desktop / Account confirmation · Criando perfil` and `Account confirmation · Perfil criado` |
-| Backdrop frame `Autenticação · Social account confirmation` | Desktop | `Autenticação / Desktop / Social account confirmation · Conectando conta`, `Social account confirmation · Criando perfil` and `Social account confirmation · Perfil criado` |
-| Backdrop frames `Autenticação · Sign-in (mobile)`, `Sign-up (mobile)`, `Reset password (mobile)` and `Account confirmation (mobile)` | Mobile | `Autenticação / Mobile / Sign-in`, `Sign-up`, `Reset password`, `Reset password · Pronto para redefinir`, `Account confirmation · Criando perfil` and `Account confirmation · Perfil criado` at 390 × 844 |
-| `AuthTitle`, `PageTitle`, `TextField`, `SocialButton`, `OptionDivider` and `TextLink` | Components | Auth components using the refined tokens, 8 px radius and 44 px controls |
-| `Button` (default and `outline` tones) and `FormField` (`default`, `error`) | Components | Shared `Button` and `Input`; `outline` is an implementation target for secondary recovery actions; `danger` is not one yet |
-| `Toast` (`danger`, `success`) | Components | Shared Web Toast, 360 px wide, with a 4 px timed progress bar |
-| `Dialog` and `AlertDialog` | Components | Shared Web `Dialog` header and surface and the `AlertDialog`, 512 px wide |
+| Backdrop frame `Autenticação · Sign-in` | Autenticação | `Autenticação / Desktop / Sign-in` and `Sign-in · Erro de validação` |
+| Backdrop frame `Autenticação · Sign-up` | Autenticação | `Autenticação / Desktop / Sign-up`, `Sign-up · Nome em uso` and `Sign-up · Confirme seu e-mail` |
+| Backdrop frame `Autenticação · Reset password` | Autenticação | `Autenticação / Desktop / Reset password`, `Reset password · E-mail inválido` and `Reset password · Pronto para redefinir`, plus the standalone dialogs `Reset password · Diálogo Nova senha`, `Reset password · Diálogo Senhas diferentes` and `Reset password · Diálogo Senha redefinida` |
+| Backdrop frame `Autenticação · Account confirmation` | Autenticação | `Autenticação / Desktop / Account confirmation · Criando perfil` and `Account confirmation · Perfil criado` |
+| Backdrop frame `Autenticação · Social account confirmation` | Autenticação | `Autenticação / Desktop / Social account confirmation · Conectando conta`, `Social account confirmation · Criando perfil` and `Social account confirmation · Perfil criado` |
+| Backdrop frames `Autenticação · Sign-in (mobile)`, `Sign-up (mobile)`, `Reset password (mobile)` and `Account confirmation (mobile)` | Autenticação | `Autenticação / Mobile / Sign-in`, `Sign-up`, `Reset password`, `Reset password · Pronto para redefinir`, `Account confirmation · Criando perfil` and `Account confirmation · Perfil criado` at 390 × 844 |
+| `AuthTitle`, `PageTitle`, `TextField`, `SocialButton`, `OptionDivider` and `TextLink` | Autenticação | Auth components using the refined tokens, 8 px radius and 44 px controls |
+| `Button` (default and `outline` tones) and `FormField` (`default`, `error`) | Global | Shared `Button` and `Input`; `outline` is an implementation target for secondary recovery actions; `danger` is not one yet |
+| `Toast` (`danger`, `success`) | Global | Shared Web Toast, 360 px wide, with a 4 px timed progress bar |
+| `Dialog` and `AlertDialog` | Global | Shared Web `Dialog` header and surface and the `AlertDialog`, 512 px wide |
 
 The auth references use the `stardust-dark` variant. Desktop frames are
 1440 × 900 and mobile frames are 390 × 844. Mobile frames are not drawn for auth
