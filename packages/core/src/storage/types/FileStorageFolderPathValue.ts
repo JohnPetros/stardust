@@ -11,6 +11,7 @@ export type FileStorageFolderPathValue =
   | `images/feedback-messages/${string}/${string}`
   | 'database-backups'
   | 'lotties/galaxies'
+  | 'lotties/story'
   | 'videos/planets'
   | 'videos/galaxies'
 

@@ -78,6 +78,10 @@ export class FileStorageFolderPath {
     return FileStorageFolderPath.create('lotties/galaxies')
   }
 
+  static createAsLottiesStory(): FileStorageFolderPath {
+    return FileStorageFolderPath.create('lotties/story')
+  }
+
   static createAsVideosPlanets(): FileStorageFolderPath {
     return FileStorageFolderPath.create('videos/planets')
   }
@@ -133,6 +137,7 @@ export class FileStorageFolderPath {
         'images/feedback-reports',
         'database-backups',
         'lotties/galaxies',
+        'lotties/story',
         'videos/planets',
         'videos/galaxies',
       ])
