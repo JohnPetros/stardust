@@ -27,8 +27,8 @@ type Params = {
 }
 
 /**
- * The current block closes the history only when it is plain text: the current question
- * and the highlighted block are rendered apart.
+ * The current block closes the history only when it is a text block: the current question
+ * is rendered apart, and so is the highlighted block, wherever it is.
  */
 function getEntries(
   sequence: StorySequence,
@@ -36,10 +36,14 @@ function getEntries(
   currentItem: StorySequenceItem | null,
 ): StoryHistoryEntry[] {
   const currentPosition = currentItem?.position.value ?? sequence.items.length
-  const isCurrentListed = currentItem?.textBlock && currentItem.isHighlighted.isFalse
+  const isCurrentListed = Boolean(currentItem?.textBlock)
+  const highlightedItem = currentItem
+    ? sequence.getHighlightedItem(currentItem.position)
+    : null
 
   return sequence.items
     .slice(0, isCurrentListed ? currentPosition + 1 : currentPosition)
+    .filter((item) => item !== highlightedItem)
     .map((item) => ({
       position: item.position.value,
       textBlock: item.textBlock,

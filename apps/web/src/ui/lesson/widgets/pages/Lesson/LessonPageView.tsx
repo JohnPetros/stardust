@@ -14,7 +14,7 @@ type Props = {
   starNumber: number
   planet: { name: string; image: string; concept: string | null } | null
   audioFiles: Record<string, boolean>
-  highlight: { textBlock: TextBlock; audioFile?: string } | null
+  highlight: { key: string; transitionName: string; textBlock: TextBlock } | null
   feedbackMessage: string
   isQuestionCurrent: boolean
   isTransitionVisible: boolean
@@ -30,10 +30,6 @@ type Props = {
 
 const STAGE_STYLES =
   'flex min-h-0 flex-1 flex-col bg-[linear-gradient(180deg,var(--theme-background),color-mix(in_srgb,var(--theme-surface)_45%,var(--theme-background)))]'
-
-// The history loses its title beside a highlight, so the column draws the top fade.
-const HIGHLIGHT_FADE_STYLES =
-  'pointer-events-none sticky top-0 z-10 -mb-14 h-14 flex-none bg-gradient-to-b from-theme-background to-transparent lg:-mb-28 lg:h-28'
 
 export const LessonPageView = ({
   starName,
@@ -78,14 +74,14 @@ export const LessonPageView = ({
           >
             {highlight && (
               <StoryHighlight
+                key={highlight.key}
                 textBlock={highlight.textBlock}
-                audioFile={highlight.audioFile}
+                transitionName={highlight.transitionName}
               />
             )}
             <div
               className={`flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden ${highlight ? 'lg:w-[578px] lg:flex-none lg:pr-3' : ''}`}
             >
-              {highlight && <div aria-hidden='true' className={HIGHLIGHT_FADE_STYLES} />}
               <StoryHistory
                 hasHeading={!highlight}
                 starName={starName}

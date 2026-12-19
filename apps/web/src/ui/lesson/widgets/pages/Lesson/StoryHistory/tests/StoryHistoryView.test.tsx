@@ -15,6 +15,14 @@ jest.mock('../../StoryBlock', () => ({
   ),
 }))
 
+jest.mock('../../StoryLottie', () => ({
+  StoryLottie: (props: { textBlock: { content: string }; isHighlighted?: boolean }) => (
+    <div data-testid='story-lottie' data-highlighted={Boolean(props.isHighlighted)}>
+      {props.textBlock.content}
+    </div>
+  ),
+}))
+
 jest.mock('../StudentAnswer', () => ({
   StudentAnswer: ({ answer }: { answer: { value: string } }) => (
     <div data-testid='student-answer'>{answer.value}</div>
@@ -81,6 +89,38 @@ describe('StoryHistoryView', () => {
     expect(screen.getByTestId('story-block')).not.toHaveTextContent('bloco.mp3')
   })
 
+  it('should show a passed Lottie in its own position, without a balloon', () => {
+    const lottie = TextBlock.create({
+      type: 'lottie',
+      content: 'O foguete sobe.',
+      lottie: { fileName: 'hangar.json', highlightedBlocksCount: 0 },
+    })
+    View({
+      entries: [
+        entries[0],
+        {
+          position: 1,
+          textBlock: lottie,
+          question: null,
+          answer: null,
+          isCurrent: false,
+        },
+        { ...entries[1], position: 2 },
+      ],
+    })
+
+    const block = screen.getByTestId('story-block')
+    const visual = screen.getByTestId('story-lottie')
+
+    expect(screen.getAllByTestId('story-block')).toHaveLength(1)
+    expect(visual).toHaveTextContent('O foguete sobe.')
+    expect(visual).toHaveAttribute('data-highlighted', 'false')
+    expect(block.compareDocumentPosition(visual)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(visual.compareDocumentPosition(screen.getByTestId('student-answer'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
+  })
+
   describe('title fade', () => {
     const currentEntries: Props['entries'] = [
       { position: 0, textBlock, question: null, answer: null, isCurrent: true },
@@ -106,6 +146,21 @@ describe('StoryHistoryView', () => {
       )
 
       expect(container.innerHTML).toContain('after:bg-gradient-to-b')
+    })
+
+    it('should fade the top of a history without title only while it is scrolled', () => {
+      const atTop = View({ hasHeading: false, entries: currentEntries })
+
+      expect(atTop.container.innerHTML).not.toContain('bg-gradient-to-b')
+      atTop.unmount()
+
+      const scrolled = View({
+        hasHeading: false,
+        entries: currentEntries,
+        isScrolled: true,
+      })
+
+      expect(scrolled.container.innerHTML).toContain('bg-gradient-to-b')
     })
 
     it('should render the marker that the hook watches at the top', () => {

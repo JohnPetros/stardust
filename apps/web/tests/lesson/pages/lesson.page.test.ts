@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import type { BrowserContext, Page, TestInfo } from '@playwright/test'
 import { expect, test } from '@/app/tests/shared/fixtures/BrowserErrorsFixture'
 
@@ -99,7 +100,10 @@ function makeAttempt(attempt: Attempt = {}) {
   }
 }
 
-function createLessonRoutes(attempt: Attempt = {}): ServerMockRoute[] {
+function createLessonRoutes(
+  attempt: Attempt = {},
+  textBlocks: readonly object[] = TEXT_BLOCKS,
+): ServerMockRoute[] {
   const account = AccountsFaker.fakeDto({
     id: USER_ID,
     name: 'Explorador da lição',
@@ -176,7 +180,7 @@ function createLessonRoutes(attempt: Attempt = {}): ServerMockRoute[] {
       method: 'GET',
       path: `/lesson/text-blocks/star/${STAR_ID}`,
       status: 200,
-      body: TEXT_BLOCKS,
+      body: textBlocks,
     },
     { method: 'GET', path: ATTEMPT_PATH, status: 200, body: attemptBody },
     { method: 'DELETE', path: ATTEMPT_PATH, status: 204 },
@@ -239,6 +243,7 @@ async function registerLessonScenario(
   context: BrowserContext,
   token: string,
   attempt: Attempt = {},
+  textBlocks: readonly object[] = TEXT_BLOCKS,
 ) {
   await context.clearCookies()
   await context.addCookies([
@@ -250,12 +255,16 @@ async function registerLessonScenario(
     },
   ])
   await ServerMock(page).reset()
-  await ServerMock(page).register(createLessonRoutes(attempt))
+  await ServerMock(page).register(createLessonRoutes(attempt, textBlocks))
 }
 
 /** The mock is stateless: the next write answers with the state it should produce. */
-async function expectNextState(page: Page, attempt: Attempt) {
-  await ServerMock(page).register(createLessonRoutes(attempt))
+async function expectNextState(
+  page: Page,
+  attempt: Attempt,
+  textBlocks: readonly object[] = TEXT_BLOCKS,
+) {
+  await ServerMock(page).register(createLessonRoutes(attempt, textBlocks))
 }
 
 function waitForWrite(page: Page, method: string, path: string) {
@@ -595,5 +604,476 @@ test.describe('/lesson/[starSlug]', () => {
     await expect(page).toHaveURL(
       new RegExp(`/auth/sign-in\\?nextRoute=%2Flesson%2F${STAR_SLUG}$`),
     )
+  })
+})
+
+const LOTTIE_BODY = readFileSync(
+  '../../packages/studio/public/projects/story/provisional-hangar/lottie.json',
+  'utf8',
+)
+const SCENE_DESCRIPTION =
+  'A porta do hangar se abre devagar e revela a nave de exploração diante do céu estrelado.'
+const LONG_DESCRIPTION = `${SCENE_DESCRIPTION} ${'Os motores acendem, as luzes piscam e a nave começa a subir diante da tripulação. '.repeat(4)}`
+const SCENE_CAPTION = 'Hangar da nave'
+const NEXT_CAPTION = 'Partida da nave'
+const NEXT_DESCRIPTION = 'A nave deixa o hangar e segue rumo às estrelas.'
+const FAILURE_TITLE = 'Não foi possível carregar a animação'
+const AFTER_SCENE_TEXT = 'O hangar está aberto.'
+const LAST_SCENE_TEXT = 'A exploração está só começando.'
+const HIGHLIGHT = 'Conteúdo em destaque'
+
+function makeLottieBlock(fileName: string, description: string, caption: string) {
+  return {
+    type: 'lottie',
+    content: description,
+    lottie: { fileName, caption, highlightedBlocksCount: 1 },
+  }
+}
+
+// The scene at 1 is highlighted at positions 1 and 2; the next one at 4 and 5.
+function makeSceneBlocks(description = SCENE_DESCRIPTION) {
+  return [
+    { type: 'default', content: FIRST_TEXT, picture: 'panda.jpg' },
+    makeLottieBlock('hangar.json', description, SCENE_CAPTION),
+    { type: 'default', content: AFTER_SCENE_TEXT, picture: 'panda.jpg' },
+    { type: 'default', content: LAST_SCENE_TEXT, picture: 'panda.jpg' },
+    makeLottieBlock('departure.json', NEXT_DESCRIPTION, NEXT_CAPTION),
+    { type: 'default', content: SECOND_TEXT, picture: 'panda.jpg' },
+  ]
+}
+
+/** Answers the story files of the CDN, which does not exist in the tests. */
+async function mockSceneFiles(page: Page) {
+  const files = {
+    requests: [] as string[],
+    failing: new Set<string>(),
+    held: null as Promise<void> | null,
+  }
+
+  await page.route('**/lotties/story/**', async (route) => {
+    const fileName = route.request().url().split('/').pop() ?? ''
+    files.requests.push(fileName)
+    await files.held
+    if (files.failing.has(fileName)) return route.fulfill({ status: 404 })
+
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: LOTTIE_BODY,
+    })
+  })
+
+  return files
+}
+
+function sceneBox(page: Page, description = SCENE_DESCRIPTION) {
+  return page.getByRole('img', { name: description })
+}
+
+/**
+ * The drawing as comparable text, empty before the player draws. Attribute order, float
+ * noise and the ids generated per instance differ between a played and a static frame.
+ */
+async function drawing(page: Page, description = SCENE_DESCRIPTION) {
+  const svg = sceneBox(page, description).locator('svg')
+  if ((await svg.count()) === 0) return ''
+
+  return svg.evaluate((root) =>
+    Array.from(root.querySelectorAll('*'), (element) => {
+      const attributes = Array.from(element.attributes, ({ name, value }) => {
+        const stable = value
+          .replace(/__lottie_element_\d+/g, '__lottie')
+          .replace(/-?\d+\.\d+/g, (number) =>
+            String(Math.round(Number(number) * 100) / 100),
+          )
+        return `${name}=${stable}`
+      })
+      return `${element.tagName} ${attributes.sort().join(' ')}`
+    }).join('\n'),
+  )
+}
+
+/** Plays the scene to its end: the provisional one lasts three seconds. */
+async function playToTheEnd(page: Page, description = SCENE_DESCRIPTION) {
+  await expect.poll(() => drawing(page, description)).not.toBe('')
+  const start = await drawing(page, description)
+  await page.waitForTimeout(3800)
+  const end = await drawing(page, description)
+
+  expect(end).not.toBe(start)
+  return { start, end }
+}
+
+/** The last frame at once: the scene lasts three seconds, so playing it cannot pass. */
+async function expectStillAt(page: Page, end: string) {
+  await expect.poll(() => drawing(page)).not.toBe('')
+  await expect.poll(() => drawing(page), { timeout: 1000 }).toBe(end)
+}
+
+/** Waits for the highlight to finish fading in, so measures and captures are final. */
+async function expectHighlightShown(page: Page) {
+  await expect(page.getByRole('region', { name: HIGHLIGHT })).toHaveCSS('opacity', '1')
+}
+
+async function continueTo(page: Page, position: number, blocks: readonly object[]) {
+  await expectNextState(page, { continuationPosition: position }, blocks)
+  const write = waitForWrite(page, 'PATCH', '/continuation')
+  await footerButton(page, 'Continuar').click()
+
+  expect((await write).request().postDataJSON()).toEqual({ position })
+}
+
+test.describe('/lesson/[starSlug] with story scenes', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize(DESKTOP)
+    await page.route('**/_next/image**', (route) =>
+      route.fulfill({ path: 'public/images/apollo-mendigo.jpg' }),
+    )
+  })
+
+  test.afterEach(async ({ page }) => {
+    await ServerMock(page).reset()
+  })
+
+  test('highlights the scene, plays it once and moves it to the history', async ({
+    page,
+    context,
+  }, testInfo) => {
+    const blocks = makeSceneBlocks()
+    const files = await mockSceneFiles(page)
+    await registerLessonScenario(page, context, 'scene', {}, blocks)
+    await page.goto(LESSON_PATH)
+    const highlight = page.getByRole('region', { name: HIGHLIGHT })
+    await expect(page.getByText(FIRST_TEXT)).toBeVisible()
+    await expect(highlight).toHaveCount(0)
+
+    await continueTo(page, 1, blocks)
+    await expect(highlight.getByText(SCENE_CAPTION)).toBeVisible()
+    const { end } = await playToTheEnd(page)
+
+    await continueTo(page, 2, blocks)
+    await expect(page.getByText(AFTER_SCENE_TEXT)).toBeVisible()
+    await expect(highlight).toBeVisible()
+    await expect(sceneBox(page)).toHaveCount(1)
+    expect(await drawing(page)).toBe(end)
+    await capture(page, testInfo, 'vv-01-highlight')
+
+    await continueTo(page, 3, blocks)
+    await expect(highlight).toHaveCount(0)
+    await expect(sceneBox(page)).toHaveCount(1)
+    await expect(page.getByText(SCENE_CAPTION)).toBeVisible()
+    await expectStillAt(page, end)
+    await capture(page, testInfo, 'vv-02-history')
+    expect(new Set(files.requests)).toEqual(new Set(['hangar.json']))
+
+    // The history keeps the reading order: previous block, scene, next block.
+    const before = await page.getByText(FIRST_TEXT).boundingBox()
+    const scene = await sceneBox(page).boundingBox()
+    const after = await page.getByText(AFTER_SCENE_TEXT).boundingBox()
+    expect(scene?.y).toBeGreaterThan(before?.y ?? 0)
+    expect(after?.y).toBeGreaterThan(scene?.y ?? 0)
+  })
+
+  test('continues before the end and restores the scene after a reload', async ({
+    page,
+    context,
+  }) => {
+    const blocks = makeSceneBlocks()
+    await mockSceneFiles(page)
+    await registerLessonScenario(page, context, 'scene-reload', {}, blocks)
+    await page.goto(LESSON_PATH)
+    await continueTo(page, 1, blocks)
+    await expect.poll(() => drawing(page)).not.toBe('')
+
+    await continueTo(page, 2, blocks)
+    const { end } = await playToTheEnd(page)
+
+    await page.reload()
+    await expect(page.getByRole('region', { name: HIGHLIGHT })).toBeVisible()
+    expect((await playToTheEnd(page)).end).toBe(end)
+
+    await continueTo(page, 3, blocks)
+    await page.reload()
+    await expect(page.getByRole('region', { name: HIGHLIGHT })).toHaveCount(0)
+    await expectStillAt(page, end)
+    await page.waitForTimeout(1000)
+    expect(await drawing(page)).toBe(end)
+  })
+
+  test('shows the last frame without playing when motion is reduced', async ({
+    page,
+    context,
+  }) => {
+    const blocks = makeSceneBlocks()
+    await mockSceneFiles(page)
+    await registerLessonScenario(
+      page,
+      context,
+      'scene-motion',
+      { continuationPosition: 1 },
+      blocks,
+    )
+    await page.goto(LESSON_PATH)
+    const { end } = await playToTheEnd(page)
+
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.reload()
+
+    await expectStillAt(page, end)
+    await page.waitForTimeout(1000)
+    expect(await drawing(page)).toBe(end)
+  })
+
+  test('keeps reading after a failure and recovers with a retry, without writes', async ({
+    page,
+    context,
+    browserErrors,
+  }, testInfo) => {
+    browserErrors.allow(/404|lotties\/story/)
+    const blocks = makeSceneBlocks()
+    const files = await mockSceneFiles(page)
+    files.failing.add('hangar.json')
+    const writes: string[] = []
+    page.on('request', (request) => {
+      if (request.url().includes(ATTEMPT_PATH) && request.method() !== 'GET')
+        writes.push(request.method())
+    })
+    await registerLessonScenario(
+      page,
+      context,
+      'scene-failure',
+      { continuationPosition: 1 },
+      blocks,
+    )
+    await page.goto(LESSON_PATH)
+    const failure = page.getByRole('group').filter({ hasText: FAILURE_TITLE })
+    await expect(failure).toContainText(SCENE_DESCRIPTION)
+    await expectHighlightShown(page)
+    await expect(page.getByText(SCENE_CAPTION)).toBeVisible()
+    await expect(page.getByRole('banner')).toContainText('10')
+    await capture(page, testInfo, 'vv-04-highlight-failure')
+
+    await failure.getByRole('button', { name: 'Tentar novamente' }).click()
+    await expect.poll(() => files.requests.length).toBeGreaterThan(1)
+    await expect(failure).toBeVisible()
+    expect(writes).toEqual([])
+
+    await continueTo(page, 2, blocks)
+    const requestsInHighlight = files.requests.length
+    await continueTo(page, 3, blocks)
+    await expect.poll(() => files.requests.length).toBe(requestsInHighlight + 1)
+    await expect(failure).toBeVisible()
+    await capture(page, testInfo, 'vv-05-history-failure')
+
+    await continueTo(page, 4, blocks)
+    const highlight = page.getByRole('region', { name: HIGHLIGHT })
+    await expect(highlight.getByRole('img', { name: NEXT_DESCRIPTION })).toBeVisible()
+    await expect(highlight.getByText(SCENE_CAPTION)).toHaveCount(0)
+    await playToTheEnd(page, NEXT_DESCRIPTION)
+    files.failing.clear()
+    const requestsBeforeRetry = files.requests.length
+    const writesBeforeRetry = writes.length
+    await failure.getByRole('button', { name: 'Tentar novamente' }).click()
+
+    await expect(sceneBox(page).locator('svg')).toBeVisible()
+    await expect(sceneBox(page)).toBeFocused()
+    await expect(failure).toHaveCount(0)
+    expect(files.requests.slice(requestsBeforeRetry)).toEqual(['hangar.json'])
+    expect(writes.length).toBe(writesBeforeRetry)
+    await expect(page.getByRole('banner')).toContainText('10')
+  })
+
+  test('keeps the empty box busy while the scene loads', async ({
+    page,
+    context,
+  }, testInfo) => {
+    const blocks = makeSceneBlocks()
+    const files = await mockSceneFiles(page)
+    let release = () => {}
+    files.held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await registerLessonScenario(
+      page,
+      context,
+      'scene-loading',
+      { continuationPosition: 1 },
+      blocks,
+    )
+    await page.goto(LESSON_PATH)
+
+    await expect(sceneBox(page)).toHaveAttribute('aria-busy', 'true')
+    await expectHighlightShown(page)
+    await expect(page.getByText(SCENE_CAPTION)).toBeVisible()
+    const loadingBox = await sceneBox(page).boundingBox()
+    await capture(page, testInfo, 'vv-03-loading')
+    await expect.poll(() => sceneBox(page).boundingBox()).toEqual(loadingBox)
+
+    release()
+    await expect(sceneBox(page).locator('svg')).toBeVisible()
+    await expect(sceneBox(page)).not.toHaveAttribute('aria-busy', 'true')
+    expect(await sceneBox(page).boundingBox()).toEqual(loadingBox)
+  })
+
+  test('scrolls a long description by keyboard on mobile with the button in view', async ({
+    page,
+    context,
+    browserErrors,
+  }, testInfo) => {
+    browserErrors.allow(/404|lotties\/story/)
+    await page.setViewportSize(MOBILE)
+    const blocks = makeSceneBlocks(LONG_DESCRIPTION)
+    const files = await mockSceneFiles(page)
+    files.failing.add('hangar.json')
+    await registerLessonScenario(
+      page,
+      context,
+      'scene-long',
+      { continuationPosition: 1 },
+      blocks,
+    )
+    await page.goto(LESSON_PATH)
+    const failure = page.getByRole('group').filter({ hasText: FAILURE_TITLE })
+    const description = failure.locator('p[tabindex="0"]')
+    const retry = failure.getByRole('button', { name: 'Tentar novamente' })
+    await expect(description).toBeVisible()
+    await expectHighlightShown(page)
+    await capture(page, testInfo, 'vv-04-highlight-failure-long')
+    await page.setViewportSize(MOBILE)
+
+    await expect(description).toHaveClass(/mask-image/)
+    await description.focus()
+    await page.keyboard.press('End')
+    await expect
+      .poll(() => description.evaluate((element) => element.scrollTop))
+      .toBeGreaterThan(0)
+    await expect(description).not.toHaveClass(/mask-image/)
+
+    const button = await retry.boundingBox()
+    const group = await failure.boundingBox()
+    expect(button?.height).toBeGreaterThanOrEqual(44)
+    expect((button?.y ?? 0) + (button?.height ?? 0)).toBeLessThanOrEqual(
+      (group?.y ?? 0) + (group?.height ?? 0),
+    )
+    await expect(retry).toBeInViewport({ ratio: 1 })
+
+    files.failing.clear()
+    await retry.click()
+    await playToTheEnd(page, LONG_DESCRIPTION)
+  })
+
+  test('shrinks the highlighted box keeping its ratio on smaller windows', async ({
+    page,
+    context,
+  }) => {
+    const blocks = makeSceneBlocks()
+    await mockSceneFiles(page)
+    await registerLessonScenario(
+      page,
+      context,
+      'scene-window',
+      { continuationPosition: 1 },
+      blocks,
+    )
+    await page.goto(LESSON_PATH)
+    await expect(sceneBox(page).locator('svg')).toBeVisible()
+    await expectHighlightShown(page)
+
+    for (const viewport of [
+      { width: 1024, height: 768 },
+      { width: 1280, height: 720 },
+    ]) {
+      await page.setViewportSize(viewport)
+
+      await expect
+        .poll(async () => {
+          const box = await sceneBox(page).boundingBox()
+          return Math.abs((box?.width ?? 0) / (box?.height ?? 1) - 752 / 441)
+        })
+        .toBeLessThan(0.02)
+      await expect(sceneBox(page)).toBeInViewport({ ratio: 1 })
+      await expect(page.getByText(SCENE_CAPTION)).toBeInViewport({ ratio: 1 })
+      const caption = await page.getByText(SCENE_CAPTION).boundingBox()
+      const footer = await page.getByRole('contentinfo').boundingBox()
+      expect((caption?.y ?? 0) + (caption?.height ?? 0)).toBeLessThanOrEqual(
+        footer?.y ?? 0,
+      )
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      ).toBe(true)
+    }
+  })
+
+  test('fades the top of the history beside the scene only while it is scrolled', async ({
+    page,
+    context,
+  }, testInfo) => {
+    const [first, scene] = makeSceneBlocks()
+    const blocks = [...Array.from({ length: 8 }, () => first), scene]
+    await mockSceneFiles(page)
+    await registerLessonScenario(
+      page,
+      context,
+      'scene-scrolled',
+      { continuationPosition: 8 },
+      blocks,
+    )
+    await page.goto(LESSON_PATH)
+    const fade = page.locator('main div[aria-hidden="true"][class*="bg-gradient-to-b"]')
+    await expect(sceneBox(page).locator('svg')).toBeVisible()
+    await expect(fade).toHaveCount(1)
+    await expectHighlightShown(page)
+    await capture(page, testInfo, 'vv-01-highlight-scrolled')
+    await page.setViewportSize(DESKTOP)
+
+    await page.getByText(FIRST_TEXT).first().scrollIntoViewIfNeeded()
+
+    await expect(fade).toHaveCount(0)
+  })
+
+  test('runs a view transition as the scene enters and leaves the highlight', async ({
+    page,
+    context,
+  }) => {
+    const blocks = makeSceneBlocks()
+    await mockSceneFiles(page)
+    await registerLessonScenario(page, context, 'scene-transition', {}, blocks)
+    await page.addInitScript(() => {
+      const seen = new Set<string>()
+      Object.assign(window, { seenTransitions: seen })
+      const watch = () => {
+        for (const animation of document.getAnimations()) {
+          const effect = animation.effect as KeyframeEffect
+          if (effect.pseudoElement?.includes('story-scene')) {
+            const { animationName } = animation as CSSAnimation
+            seen.add(`${effect.pseudoElement} ${effect.getTiming().duration}`)
+            seen.add(`${effect.pseudoElement} ${animationName}`)
+          }
+        }
+        requestAnimationFrame(watch)
+      }
+      requestAnimationFrame(watch)
+    })
+    await page.goto(LESSON_PATH)
+    const seen = () =>
+      page.evaluate(() =>
+        Array.from(
+          (window as unknown as { seenTransitions: Set<string> }).seenTransitions,
+        ),
+      )
+
+    await continueTo(page, 1, blocks)
+    await expect.poll(seen).toContain('::view-transition-new(story-scene-1) 600')
+
+    await expect
+      .poll(seen)
+      .toContain('::view-transition-new(story-scene-1) story-scene-enter')
+
+    await continueTo(page, 2, blocks)
+    await continueTo(page, 3, blocks)
+    await expect.poll(seen).toContain('::view-transition-group(story-scene-1) 600')
   })
 })

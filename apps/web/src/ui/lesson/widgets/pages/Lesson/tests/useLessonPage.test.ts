@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import { mock, type Mock } from 'ts-jest-mocker'
 
 import { RestResponse } from '@stardust/core/global/responses'
-import { Integer, UserAnswer } from '@stardust/core/global/structures'
+import { UserAnswer } from '@stardust/core/global/structures'
 import {
   CheckboxQuestionsFaker,
   SelectionQuestionsFaker,
@@ -11,11 +11,6 @@ import {
 } from '@stardust/core/lesson/entities/fakers'
 import type { StoryAttemptDto } from '@stardust/core/lesson/entities/dtos'
 import type { LessonService } from '@stardust/core/lesson/interfaces'
-import {
-  StorySequence,
-  StorySequenceItem,
-  TextBlock,
-} from '@stardust/core/lesson/structures'
 import type { StorageService } from '@stardust/core/storage/interfaces'
 
 import { COOKIES, ROUTES } from '@/constants'
@@ -152,30 +147,160 @@ describe('useLessonPage', () => {
     expect(result.current.isEnergyDialogOpen).toBe(false)
   })
 
-  it('should offer the current block to the highlight layout only when it asks for it', () => {
-    const { result } = Hook()
-    const textBlock = TextBlock.create({
-      type: 'default',
-      content: 'Hangar da nave',
-      audio: { fileName: 'hangar.mp3', voice: 'panda', status: 'done' },
-    })
+  describe('highlight', () => {
+    // A text, a Lottie that follows one block, its companion and a last text.
+    const textsBlocksDto = [
+      TextBlocksFaker.fakeDto({ type: 'default' }),
+      TextBlocksFaker.fakeDto({
+        type: 'lottie',
+        content: 'Hangar da nave',
+        lottie: { fileName: 'hangar.json', highlightedBlocksCount: 1 },
+      }),
+      TextBlocksFaker.fakeDto({ type: 'default' }),
+      TextBlocksFaker.fakeDto({ type: 'default' }),
+    ]
 
-    expect(result.current.highlight).toBeNull()
-
-    act(() => {
-      lessonStore.setState({
-        ...lessonStore.getState(),
-        sequence: StorySequence.create([
-          StorySequenceItem.create({
-            position: Integer.create(0),
-            content: textBlock,
-            isHighlighted: true,
-          }),
-        ]),
+    function mockViewTransition() {
+      const start = jest.fn((update: () => void) => {
+        update()
+        return { finished: Promise.resolve() }
       })
+      Object.assign(document, { startViewTransition: start })
+
+      return start
+    }
+
+    afterEach(() => {
+      Reflect.deleteProperty(document, 'startViewTransition')
     })
 
-    expect(result.current.highlight).toEqual({ textBlock, audioFile: undefined })
+    function HighlightHook(attemptDto?: Partial<StoryAttemptDto>) {
+      const params = { ...makeParams(attemptDto, []), textsBlocksDto }
+
+      return renderHook(() => useLessonPage(params))
+    }
+
+    it('should offer no highlight on a block before the Lottie', () => {
+      const { result } = HighlightHook()
+
+      expect(result.current.highlight).toBeNull()
+    })
+
+    it('should offer the Lottie of the current block, keyed by attempt and position', () => {
+      const { result } = HighlightHook({ continuationPosition: 1 })
+
+      expect(result.current.highlight?.textBlock.content).toBe('Hangar da nave')
+      expect(result.current.highlight?.key).toBe(`${getAttempt().id.value}:1`)
+    })
+
+    it('should keep the key while advancing within the reach and drop it after', async () => {
+      lessonService.advanceStoryAttempt.mockResolvedValue(failWith(500))
+      const { result } = HighlightHook({ continuationPosition: 1 })
+      const key = result.current.highlight?.key
+
+      await act(() => result.current.handleContinue())
+
+      expect(result.current.currentItem?.position.value).toBe(2)
+      expect(result.current.highlight?.key).toBe(key)
+
+      await act(() => result.current.handleContinue())
+
+      expect(result.current.highlight).toBeNull()
+    })
+
+    it('should run a view transition only when the highlight changes', async () => {
+      lessonService.advanceStoryAttempt.mockResolvedValue(failWith(500))
+      const startViewTransition = mockViewTransition()
+      const { result } = HighlightHook()
+
+      // Entering, staying within the reach and leaving.
+      await act(() => result.current.handleContinue())
+      expect(startViewTransition).toHaveBeenCalledTimes(1)
+      await act(() => result.current.handleContinue())
+      expect(startViewTransition).toHaveBeenCalledTimes(1)
+      await act(() => result.current.handleContinue())
+      expect(startViewTransition).toHaveBeenCalledTimes(2)
+      expect(result.current.highlight).toBeNull()
+    })
+
+    it('should ignore a second continue while the browser has not applied the step', async () => {
+      lessonService.advanceStoryAttempt.mockResolvedValue(failWith(500))
+      let applyStep = () => {}
+      Object.assign(document, {
+        startViewTransition: jest.fn((update: () => void) => {
+          applyStep = update
+          return { finished: Promise.resolve() }
+        }),
+      })
+      const { result } = HighlightHook()
+
+      await act(() => result.current.handleContinue())
+      await act(() => result.current.handleContinue())
+      await act(async () => applyStep())
+
+      expect(lessonService.advanceStoryAttempt).toHaveBeenCalledTimes(1)
+      await act(() => result.current.handleContinue())
+      expect(result.current.currentItem?.position.value).toBe(2)
+    })
+
+    it('should run a view transition when one scene replaces another', async () => {
+      lessonService.advanceStoryAttempt.mockResolvedValue(failWith(500))
+      const startViewTransition = mockViewTransition()
+      const scene = TextBlocksFaker.fakeDto({
+        type: 'lottie',
+        lottie: { fileName: 'hangar.json', highlightedBlocksCount: 1 },
+      })
+      const params = {
+        ...makeParams({ continuationPosition: 0 }, []),
+        textsBlocksDto: [scene, scene, TextBlocksFaker.fakeDto({ type: 'default' })],
+      }
+      const { result } = renderHook(() => useLessonPage(params))
+
+      await act(() => result.current.handleContinue())
+
+      expect(startViewTransition).toHaveBeenCalledTimes(1)
+      expect(result.current.highlight?.transitionName).toBe('story-scene-1')
+    })
+
+    it('should not animate the step that finishes the story', async () => {
+      lessonService.advanceStoryAttempt.mockResolvedValue(failWith(500))
+      const startViewTransition = mockViewTransition()
+      const params = {
+        ...makeParams({ continuationPosition: 0 }, []),
+        textsBlocksDto: [
+          TextBlocksFaker.fakeDto({
+            type: 'lottie',
+            lottie: { fileName: 'hangar.json', highlightedBlocksCount: 1 },
+          }),
+        ],
+      }
+      const last = renderHook(() => useLessonPage(params))
+
+      await act(() => last.result.current.handleContinue())
+
+      expect(startViewTransition).not.toHaveBeenCalled()
+    })
+
+    it('should give the highlight a new key after restarting the story', async () => {
+      lessonService.restartStoryAttempt.mockResolvedValue(new RestResponse())
+      lessonService.fetchStoryAttempt.mockResolvedValue(
+        respondWith({ continuationPosition: 1 }),
+      )
+      const { result } = HighlightHook({ continuationPosition: 1 })
+      const key = result.current.highlight?.key
+
+      await act(() => result.current.handleRestart())
+
+      expect(result.current.highlight?.key).toBe(`${getAttempt().id.value}:1`)
+      expect(result.current.highlight?.key).not.toBe(key)
+    })
+
+    it('should offer no highlight without a current block', () => {
+      const { result } = HighlightHook({ continuationPosition: textsBlocksDto.length })
+
+      expect(result.current.currentItem).toBeNull()
+      expect(result.current.highlight).toBeNull()
+    })
   })
 
   it('should hide the page transition after one second', () => {
