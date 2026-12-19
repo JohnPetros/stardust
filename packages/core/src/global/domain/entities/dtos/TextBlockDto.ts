@@ -1,4 +1,5 @@
 import type { TextBlockAudioDto } from './TextBlockAudioDto'
+import type { TextBlockLottieDto } from './TextBlockLottieDto'
 
 export type TextBlockDto = {
   type: string
@@ -7,4 +8,5 @@ export type TextBlockDto = {
   picture?: string
   isRunnable?: boolean
   audio?: TextBlockAudioDto
+  lottie?: TextBlockLottieDto
 }

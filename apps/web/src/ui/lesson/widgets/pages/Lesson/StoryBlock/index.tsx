@@ -14,7 +14,6 @@ type Props = {
   textBlock?: TextBlock
   question?: Question
   audioFile?: string
-  isHighlighted?: boolean
   isActive?: boolean
 }
 
@@ -22,7 +21,6 @@ export const StoryBlock = ({
   textBlock,
   question,
   audioFile,
-  isHighlighted = false,
   isActive = false,
 }: Props) => {
   const { user } = useAuthContext()
@@ -43,7 +41,6 @@ export const StoryBlock = ({
       pictureUrl={picture ? pictureUrl : null}
       audioFile={hasAudio ? audioFile : undefined}
       isActive={isActive}
-      isHighlighted={isHighlighted}
     />
   )
 }

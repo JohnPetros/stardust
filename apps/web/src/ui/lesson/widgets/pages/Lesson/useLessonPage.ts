@@ -30,6 +30,7 @@ import {
 } from '@/ui/lesson/stores/LessonStore/getCurrentStoryItem'
 import { INITIAL_LESSON_STATE } from '@/ui/lesson/stores/LessonStore/constants'
 import { useStoryAudioFiles } from './useStoryAudioFiles'
+import { getSceneTransitionName, useStoryViewTransition } from './useStoryViewTransition'
 
 const SAVE_ERROR_MESSAGE = 'Não foi possível salvar seu progresso.'
 const TRANSITION_DURATION_IN_MS = 1000
@@ -62,22 +63,42 @@ type Params = QueueParams & {
   }) => void
 }
 
-/** The current block when it takes the highlight layout instead of closing the history. */
+/**
+ * The Lottie that follows the reading at the current position. Its key changes with the
+ * Lottie and with a new attempt, never by just advancing.
+ */
 function getHighlight(
+  sequence: StorySequence | null,
+  attempt: StoryAttempt | null,
   currentItem: StorySequenceItem | null,
-  audioFiles: Record<string, boolean>,
 ) {
-  const textBlock = currentItem?.isHighlighted.isTrue ? currentItem.textBlock : null
-  if (!textBlock) return null
+  if (!sequence || !attempt || !currentItem) return null
 
-  const fileName = textBlock.audio?.fileName.value
+  const item = sequence.getHighlightedItem(currentItem.position)
+  if (!item?.textBlock) return null
 
   return {
-    textBlock,
-    audioFile: fileName && audioFiles[fileName] ? fileName : undefined,
+    key: `${attempt.id.value}:${item.position.value}`,
+    textBlock: item.textBlock,
+    transitionName: getSceneTransitionName(item.position.value),
   }
 }
 
+/** The last step leaves the page, so it is never animated. */
+function changesHighlight(
+  sequence: StorySequence,
+  attempt: StoryAttempt,
+  nextAttempt: StoryAttempt,
+  userAnswer: UserAnswer,
+) {
+  if (nextAttempt.continuationPosition.isEqualTo(sequence.blocksCount).isTrue)
+    return false
+
+  const getKey = (step: StoryAttempt) =>
+    getHighlight(sequence, step, getCurrentStoryItem(sequence, step, userAnswer))?.key
+
+  return getKey(attempt) !== getKey(nextAttempt)
+}
 function getFeedbackMessage(userAnswer: UserAnswer) {
   if (userAnswer.isVerified.isFalse) return ''
 
@@ -463,12 +484,26 @@ function useStoryContinuation({
   const { getAttemptSlice, getUserAnswerSlice } = useLessonStore()
   const { setAttempt } = getAttemptSlice()
   const { setUserAnswer } = getUserAnswerSlice()
+  const { runViewTransition } = useStoryViewTransition()
 
   function advanceReading(sequence: StorySequence, attempt: StoryAttempt) {
     const position = attempt.continuationPosition.increment()
     const nextAttempt = StoryAttempt.create(attempt.dto)
     nextAttempt.advance(position, sequence)
-    setAttempt(nextAttempt)
+    const { userAnswer } = lessonStore.getState()
+    if (changesHighlight(sequence, attempt, nextAttempt, userAnswer)) {
+      // The browser applies the step a frame later: a second press must not repeat it.
+      isBusyRef.current = true
+      runViewTransition(() => {
+        try {
+          setAttempt(nextAttempt)
+        } finally {
+          isBusyRef.current = false
+        }
+      })
+    } else {
+      setAttempt(nextAttempt)
+    }
     queue.enqueueWrite(() =>
       lessonService.advanceStoryAttempt(Id.create(starId), position),
     )
@@ -561,7 +596,7 @@ export function useLessonPage(params: Params) {
     ...actions,
     currentItem,
     audioFiles,
-    highlight: getHighlight(currentItem, audioFiles),
+    highlight: getHighlight(sequence, attempt, currentItem),
     feedbackMessage: getFeedbackMessage(userAnswer),
     isTransitionVisible,
     isEnergyDialogOpen: attempt?.hasEnergy.isFalse ?? false,

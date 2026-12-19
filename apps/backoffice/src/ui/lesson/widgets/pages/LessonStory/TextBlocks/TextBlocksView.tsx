@@ -5,14 +5,14 @@ import type { SortableItem } from '@/ui/global/widgets/components/SortableList/t
 import { Icon } from '@/ui/global/widgets/components/Icon'
 import { Button } from '@/ui/shadcn/components/button'
 import { Input } from '@/ui/shadcn/components/input'
-import type { TextBlockEditorItem, SupportedTextBlockType } from '../types'
+import type { TextBlockEditorItem, AddableTextBlockType } from '../types'
 import { TextBlockCard } from './TextBlockCard'
 
 type Props = {
   textBlocks: TextBlockEditorItem[]
   expandedBlockId: string | null
   sortableItems: SortableItem<TextBlockEditorItem>[]
-  onAddBlock: (type: SupportedTextBlockType) => void
+  onAddBlock: (type: AddableTextBlockType) => void
   onExpandBlock: (blockId: string) => void
   onRemoveBlock: (blockId: string) => void
   onContentChange: (blockId: string, content: string) => void
@@ -41,7 +41,7 @@ type Props = {
   onReorder: (reorderedTextBlocks: TextBlockEditorItem[]) => void
 }
 
-const BLOCK_TYPES: Array<{ type: SupportedTextBlockType; label: string }> = [
+const BLOCK_TYPES: Array<{ type: AddableTextBlockType; label: string }> = [
   { type: 'default', label: 'default' },
   { type: 'user', label: 'user' },
   { type: 'alert', label: 'alert' },

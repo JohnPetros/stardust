@@ -2,8 +2,17 @@ import z from 'zod'
 
 import { booleanSchema, stringSchema } from '../../global/schemas'
 import { textBlockAudioSchema } from './textBlockAudioSchema'
+import { textBlockLottieSchema } from './textBlockLottieSchema'
 
-const TEXT_BLOCK_TYPES = ['default', 'user', 'alert', 'quote', 'code', 'image'] as const
+const TEXT_BLOCK_TYPES = [
+  'default',
+  'user',
+  'alert',
+  'quote',
+  'code',
+  'image',
+  'lottie',
+] as const
 
 const textBlockTypeSchema = z.enum(TEXT_BLOCK_TYPES)
 
@@ -15,6 +24,7 @@ export const textBlockSchema = z
     picture: z.string().optional(),
     isRunnable: booleanSchema.optional(),
     audio: textBlockAudioSchema.optional(),
+    lottie: textBlockLottieSchema.optional(),
   })
   .superRefine((textBlock, context) => {
     const canHavePicture = ['default', 'alert', 'quote', 'image'].includes(textBlock.type)
@@ -41,5 +51,22 @@ export const textBlockSchema = z
         path: ['isRunnable'],
         message: 'isRunnable só pode ser usado em blocos code',
       })
+    }
+  })
+  .superRefine((textBlock, context) => {
+    const isLottie = textBlock.type === 'lottie'
+    const addIssue = (field: string, message: string) =>
+      context.addIssue({ code: z.ZodIssueCode.custom, path: [field], message })
+
+    if (!isLottie && textBlock.lottie !== undefined) {
+      addIssue('lottie', 'lottie só pode ser usado em blocos lottie')
+    }
+
+    if (isLottie && !textBlock.lottie) {
+      addIssue('lottie', 'lottie é obrigatório em blocos lottie')
+    }
+
+    if (isLottie && !textBlock.content.trim()) {
+      addIssue('content', 'Descrição do Lottie não pode ser vazia')
     }
   })

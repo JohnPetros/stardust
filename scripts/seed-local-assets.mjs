@@ -57,6 +57,22 @@ async function seedAssets() {
     references.add(`lotties/galaxies/${galaxy.animation}`)
   }
 
+  const stars = catalog.tables.stars
+  if (!Array.isArray(stars)) throw new Error('Star catalog required')
+  const storyAnimations = new Set()
+  for (const block of stars.flatMap((star) => star.texts ?? [])) {
+    if (block.type !== 'lottie') continue
+    const fileName = block.lottie?.fileName
+    const animationMatch = /^([a-z0-9-]+)\.json$/.exec(fileName ?? '')
+    if (!animationMatch) throw new Error('Invalid story animation')
+    if (storyAnimations.has(fileName)) continue
+    storyAnimations.add(fileName)
+    const body = await readFile(new URL(`../packages/studio/public/projects/story/${animationMatch[1]}/lottie.json`, import.meta.url))
+    if (!Array.isArray(JSON.parse(body.toString()).layers)) throw new Error('Invalid story Lottie')
+    assets.push({ key: `lotties/story/${fileName}`, body, contentType: 'application/json' })
+    references.add(`lotties/story/${fileName}`)
+  }
+
   // The shared provisional clip is uploaded under both provisional catalog names.
   const videos = [
     { key: 'videos/planets/planet-aurora-presentation.mp4', file: 'planets/planet-aurora-presentation.mp4' },
@@ -84,7 +100,7 @@ async function seedAssets() {
     }
     const seededKeys = new Set(assets.map((asset) => asset.key))
     const staleKeys = []
-    for (const prefix of [...folders.map((folder) => `images/${folder}/`), 'lotties/galaxies/', 'videos/planets/', 'videos/galaxies/']) {
+    for (const prefix of [...folders.map((folder) => `images/${folder}/`), 'lotties/galaxies/', 'lotties/story/', 'videos/planets/', 'videos/galaxies/']) {
       let ContinuationToken
       do {
         const page = await client.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken }))
@@ -99,7 +115,7 @@ async function seedAssets() {
     }
     const sid = 'StardustLocalSeedPlanetsRead'
     policy.Statement = policy.Statement.filter((statement) => statement.Sid !== sid)
-    policy.Statement.push({ Sid: sid, Effect: 'Allow', Principal: { AWS: ['*'] }, Action: ['s3:GetObject'], Resource: [...folders.map((folder) => `arn:aws:s3:::${bucket}/images/${folder}/*`), `arn:aws:s3:::${bucket}/lotties/galaxies/*`, `arn:aws:s3:::${bucket}/videos/planets/*`, `arn:aws:s3:::${bucket}/videos/galaxies/*`] })
+    policy.Statement.push({ Sid: sid, Effect: 'Allow', Principal: { AWS: ['*'] }, Action: ['s3:GetObject'], Resource: [...folders.map((folder) => `arn:aws:s3:::${bucket}/images/${folder}/*`), `arn:aws:s3:::${bucket}/lotties/galaxies/*`, `arn:aws:s3:::${bucket}/lotties/story/*`, `arn:aws:s3:::${bucket}/videos/planets/*`, `arn:aws:s3:::${bucket}/videos/galaxies/*`] })
     await client.send(new PutBucketPolicyCommand({ Bucket: bucket, Policy: JSON.stringify(policy) }))
     for (const file of references) {
       const response = await fetch(`${endpoint.origin}/${bucket}/${file}`)

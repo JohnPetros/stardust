@@ -2,7 +2,11 @@ import { asc, eq } from 'drizzle-orm'
 import request from 'supertest'
 import type { TextBlockDto } from '@stardust/core/global/entities/dtos'
 import { HTTP_STATUS_CODE } from '@stardust/core/global/constants'
-import { AuthError, NotGodAccountError } from '@stardust/core/global/errors'
+import {
+  AuthError,
+  NotGodAccountError,
+  ValidationError,
+} from '@stardust/core/global/errors'
 import { ENV } from '@/constants'
 import { DrizzleClient } from '@/database/drizzle/DrizzleClient'
 import { starModel } from '@/database/drizzle/schema'
@@ -89,6 +93,124 @@ describe('[PUT] /lesson/text-blocks/star/:starId', () => {
     expect(response.body).toEqual(expected)
     expect(await database.select().from(starModel).orderBy(asc(starModel.id))).toEqual(
       before.map((row) => (row.id === stars[0].id ? { ...row, texts: expected } : row)),
+    )
+  })
+
+  const lottieBlock: TextBlockDto = {
+    type: 'lottie',
+    content: 'A nave parada no hangar',
+    lottie: {
+      fileName: 'provisional-hangar.json',
+      caption: 'Hangar da nave',
+      highlightedBlocksCount: 2,
+    },
+  }
+
+  it.each([
+    ['with', lottieBlock],
+    [
+      'without',
+      {
+        ...lottieBlock,
+        lottie: { fileName: 'provisional-hangar.json', highlightedBlocksCount: 0 },
+      },
+    ],
+  ])('should persist a lottie block %s caption', async (_, block) => {
+    ENV.godAccountIds = [auth.getAccountId()]
+
+    const response = await request(hono.server)
+      .put(`/lesson/text-blocks/star/${stars[0].id}`)
+      .set(auth.getAuthorizationHeader())
+      .send({ textBlocks: [block] })
+
+    const expected = [{ ...block, isRunnable: false }]
+    expect(response.status).toBe(HTTP_STATUS_CODE.ok)
+    expect(response.body).toEqual(expected)
+    const [star] = await database
+      .select({ texts: starModel.texts })
+      .from(starModel)
+      .where(eq(starModel.id, stars[0].id))
+    expect(star.texts).toEqual(expected)
+  })
+
+  const { lottie, ...blockWithoutLottie } = lottieBlock
+
+  it.each([
+    [
+      'lottie block without lottie data',
+      blockWithoutLottie,
+      'lottie',
+      'lottie é obrigatório em blocos lottie',
+    ],
+    [
+      'blank description',
+      { ...lottieBlock, content: '   ' },
+      'content',
+      'Descrição do Lottie não pode ser vazia',
+    ],
+    [
+      'lottie data on another block type',
+      { ...lottieBlock, type: 'default' },
+      'lottie',
+      'lottie só pode ser usado em blocos lottie',
+    ],
+    [
+      'invalid file name',
+      { ...lottieBlock, lottie: { ...lottie, fileName: '../Hangar.json' } },
+      'fileName',
+      'Arquivo do Lottie deve ser um nome de arquivo .json válido',
+    ],
+    [
+      'negative highlighted blocks count',
+      { ...lottieBlock, lottie: { ...lottie, highlightedBlocksCount: -1 } },
+      'highlightedBlocksCount',
+      'Blocos acompanhados não pode ser negativo',
+    ],
+    [
+      'decimal highlighted blocks count',
+      { ...lottieBlock, lottie: { ...lottie, highlightedBlocksCount: 1.5 } },
+      'highlightedBlocksCount',
+      'Blocos acompanhados deve ser um número inteiro',
+    ],
+    [
+      'blank caption',
+      { ...lottieBlock, lottie: { ...lottie, caption: '   ' } },
+      'caption',
+      'Legenda do Lottie não pode ser vazia',
+    ],
+    [
+      'picture on a lottie block',
+      { ...lottieBlock, picture: 'first.jpg' },
+      'picture',
+      'picture só pode ser usada em blocos default, alert, quote e image',
+    ],
+    [
+      'isRunnable on a lottie block',
+      { ...lottieBlock, isRunnable: false },
+      'isRunnable',
+      'isRunnable só pode ser usado em blocos code',
+    ],
+  ])('should reject %s and keep the content', async (_, block, name, message) => {
+    ENV.godAccountIds = [auth.getAccountId()]
+    await database
+      .update(starModel)
+      .set({ texts: blocks })
+      .where(eq(starModel.id, stars[0].id))
+    const before = await database.select().from(starModel).orderBy(asc(starModel.id))
+
+    const response = await request(hono.server)
+      .put(`/lesson/text-blocks/star/${stars[0].id}`)
+      .set(auth.getAuthorizationHeader())
+      .send({ textBlocks: [block] })
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.badRequest)
+    expect(response.body).toEqual(
+      expect.objectContaining({
+        ...new ValidationError([{ name, messages: [message] }]),
+      }),
+    )
+    expect(await database.select().from(starModel).orderBy(asc(starModel.id))).toEqual(
+      before,
     )
   })
 })

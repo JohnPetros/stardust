@@ -84,23 +84,45 @@ describe('useStoryHistory', () => {
     expect(hook.result.current.entries[questionPosition].answer?.value).toBe('A')
   })
 
-  it('should keep the highlighted block apart until it is passed', () => {
+  describe('highlighted block', () => {
+    // A text, a Lottie that follows one block and two texts after it.
     const highlighted = StorySequence.create(
-      sequence.items.map((item) =>
-        item.position.value === 1 && item.textBlock
-          ? StorySequenceItem.create({
-              position: item.position,
-              content: item.textBlock,
-              isHighlighted: true,
-            })
-          : item,
+      [
+        TextBlocksFaker.fake({ type: 'default' }),
+        TextBlocksFaker.fake({
+          type: 'lottie',
+          lottie: { fileName: 'hangar.json', highlightedBlocksCount: 1 },
+        }),
+        TextBlocksFaker.fake({ type: 'default' }),
+        TextBlocksFaker.fake({ type: 'default' }),
+      ].map((content, position) =>
+        StorySequenceItem.create({ position: Integer.create(position), content }),
       ),
     )
-    const current = Hook({ continuationPosition: 1 }, UserAnswer.create(), highlighted)
-    const passed = Hook({ continuationPosition: 2 }, UserAnswer.create(), highlighted)
+    const at = (continuationPosition: number) =>
+      Hook({ continuationPosition }, UserAnswer.create(), highlighted)
 
-    expect(positions(current)).toEqual([0])
-    expect(positions(passed)).toEqual([0, 1, 2])
+    it('should keep it apart while it is the current block', () => {
+      expect(positions(at(1))).toEqual([0])
+    })
+
+    it('should keep it apart while it follows a later current block', () => {
+      const hook = at(2)
+
+      expect(positions(hook)).toEqual([0, 2])
+      expect(hook.result.current.entries.at(-1)?.isCurrent).toBe(true)
+    })
+
+    it('should list it in its own position once its reach is over', () => {
+      expect(positions(at(3))).toEqual([0, 1, 2, 3])
+    })
+
+    it('should list it when the story is over, even within its reach', () => {
+      const shortStory = StorySequence.create(highlighted.items.slice(0, 3))
+      const hook = Hook({ continuationPosition: 3 }, UserAnswer.create(), shortStory)
+
+      expect(positions(hook)).toEqual([0, 1, 2])
+    })
   })
 
   it('should scroll to each new position', () => {

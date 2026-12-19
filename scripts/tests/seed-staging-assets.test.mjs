@@ -19,6 +19,8 @@ const videoKeys = [
   'videos/galaxies/galaxy-provisional-closing.mp4',
 ]
 const lottieKeys = ['lotties/galaxies/first-galaxy.json', 'lotties/galaxies/second-galaxy.json']
+const storyLottieKeys = ['lotties/story/first-scene.json', 'lotties/story/second-scene.json']
+const storyBlock = (fileName) => ({ type: 'lottie', content: 'Cena', lottie: { fileName, highlightedBlocksCount: 1 } })
 const lottie = (name) => Buffer.from(JSON.stringify({ nm: name, layers: [] }))
 const stagingEnv = {
   S3_ACCOUNT_ID: 'abc123',
@@ -41,9 +43,13 @@ before(async () => {
     'planets/planet-aurora-presentation.mp4': auroraVideo,
     'provisional.mp4': provisionalVideo,
   })
-  const galaxiesDirectory = await createGalaxiesDirectory('galaxies', {
+  const galaxiesDirectory = await createLottiesDirectory('galaxies', {
     'first-galaxy': lottie('first'),
     'second-galaxy': lottie('second'),
+  })
+  const storiesDirectory = await createLottiesDirectory('stories', {
+    'first-scene': lottie('first scene'),
+    'second-scene': lottie('second scene'),
   })
   await writeFile(
     join(directory, 'catalog.json'),
@@ -56,6 +62,12 @@ before(async () => {
           { slug: 'second-galaxy', animation: 'second-galaxy.json' },
           { slug: 'previous-trail', animation: 'first-galaxy.json' },
         ],
+        // Two stars share the first scene, which must be uploaded once.
+        stars: [
+          { texts: [{ type: 'default', content: 'Fala' }, storyBlock('first-scene.json')] },
+          { texts: null },
+          { texts: [storyBlock('second-scene.json'), storyBlock('first-scene.json')] },
+        ],
       },
     }),
   )
@@ -64,22 +76,23 @@ before(async () => {
     imagesDirectory: pathToFileURL(`${images}/`),
     videosDirectory: videos,
     galaxiesDirectory,
+    storiesDirectory,
   }
 })
 
-async function createGalaxiesDirectory(name, files) {
-  const galaxies = join(directory, name)
+async function createLottiesDirectory(name, files) {
+  const lotties = join(directory, name)
   for (const [slug, body] of Object.entries(files)) {
-    await mkdir(join(galaxies, slug), { recursive: true })
-    await writeFile(join(galaxies, slug, 'lottie.json'), body)
+    await mkdir(join(lotties, slug), { recursive: true })
+    await writeFile(join(lotties, slug, 'lottie.json'), body)
   }
-  return pathToFileURL(`${galaxies}/`)
+  return pathToFileURL(`${lotties}/`)
 }
 
-async function writeCatalog(name, galaxies) {
+async function writeCatalog(name, galaxies, overrides = {}) {
   const catalog = JSON.parse(await readFile(join(directory, 'catalog.json'), 'utf8'))
   const path = join(directory, name)
-  await writeFile(path, JSON.stringify({ tables: { ...catalog.tables, galaxies } }))
+  await writeFile(path, JSON.stringify({ tables: { ...catalog.tables, galaxies, ...overrides } }))
   return pathToFileURL(path)
 }
 
@@ -92,12 +105,13 @@ async function createVideosDirectory(name, files) {
 
 after(() => rm(directory, { recursive: true, force: true }))
 
-test('the upload plan has exactly the ten planet WebP keys, the three video keys and one Lottie per distinct galaxy animation', async () => {
+test('the upload plan has exactly the ten planet WebP keys, the three video keys and one Lottie per distinct galaxy animation and story file', async () => {
   const plan = await buildStagingUploadPlan(stagingEnv, sources)
   assert.deepEqual(plan.items.map((item) => item.key), [
     ...fileNames.map((name) => `images/planets/${name}`),
     ...videoKeys,
     ...lottieKeys,
+    ...storyLottieKeys,
   ])
   assert.ok(plan.items.slice(0, 10).every((item) => item.contentType === 'image/webp' && item.body.equals(webp)))
   const videos = plan.items.slice(10, 13)
@@ -106,7 +120,7 @@ test('the upload plan has exactly the ten planet WebP keys, the three video keys
   assert.deepEqual(videos.map((item) => item.body), [auroraVideo, provisionalVideo, provisionalVideo])
   const lotties = plan.items.slice(13)
   assert.ok(lotties.every((item) => item.contentType === 'application/json'))
-  assert.deepEqual(lotties.map((item) => item.body), [lottie('first'), lottie('second')])
+  assert.deepEqual(lotties.map((item) => item.body), [lottie('first'), lottie('second'), lottie('first scene'), lottie('second scene')])
   assert.equal(plan.endpoint, 'https://abc123.r2.cloudflarestorage.com')
   assert.equal(plan.cdnBase, 'https://cdn-staging.example.test')
   assert.equal(plan.bucket, 'stardust-bucket-staging')
@@ -188,19 +202,56 @@ test('a missing galaxy catalog, a bad animation name or a missing or invalid Lot
     [
       'not-json',
       [first],
-      await createGalaxiesDirectory('galaxies-not-json', { 'first-galaxy': Buffer.from('not json') }),
+      await createLottiesDirectory('galaxies-not-json', { 'first-galaxy': Buffer.from('not json') }),
       /Invalid galaxy Lottie: first-galaxy\.json/,
     ],
     [
       'no-layers',
       [first],
-      await createGalaxiesDirectory('galaxies-no-layers', { 'first-galaxy': Buffer.from('{"nm":"x"}') }),
+      await createLottiesDirectory('galaxies-no-layers', { 'first-galaxy': Buffer.from('{"nm":"x"}') }),
       /Invalid galaxy Lottie: first-galaxy\.json/,
     ],
   ]
   for (const [name, galaxies, galaxiesDirectory, refusal] of cases) {
     const catalogUrl = await writeCatalog(`catalog-${name}.json`, galaxies)
     await assert.rejects(buildStagingUploadPlan(stagingEnv, { ...sources, catalogUrl, galaxiesDirectory }), refusal, name)
+  }
+})
+
+test('a catalog without story Lotties adds no story item', async () => {
+  const catalog = JSON.parse(await readFile(join(directory, 'catalog.json'), 'utf8'))
+  const catalogUrl = await writeCatalog('catalog-without-story-lotties.json', catalog.tables.galaxies, {
+    stars: [{ texts: [{ type: 'default', content: 'Fala' }] }, { texts: null }],
+  })
+  const plan = await buildStagingUploadPlan(stagingEnv, { ...sources, catalogUrl })
+  assert.ok(plan.items.every((item) => !item.key.startsWith('lotties/story/')))
+})
+
+test('a missing star catalog, a bad story file name or a missing or invalid story Lottie refuses before a plan exists', async () => {
+  const stars = (...fileNames) => [{ texts: fileNames.map(storyBlock) }]
+  const cases = [
+    ['without-stars', undefined, sources.storiesDirectory, /Star catalog required/],
+    ['empty-stars', [], sources.storiesDirectory, /Star catalog required/],
+    ['bad-story-name', stars('../escape.json'), sources.storiesDirectory, /Invalid story animation/],
+    ['missing-story-data', [{ texts: [{ type: 'lottie', content: 'Cena' }] }], sources.storiesDirectory, /Invalid story animation/],
+    ['missing-story-file', stars('first-scene.json', 'third-scene.json'), sources.storiesDirectory, /Missing story Lottie: third-scene\.json/],
+    [
+      'story-not-json',
+      stars('first-scene.json'),
+      await createLottiesDirectory('stories-not-json', { 'first-scene': Buffer.from('not json') }),
+      /Invalid story Lottie: first-scene\.json/,
+    ],
+    [
+      'story-no-layers',
+      stars('first-scene.json'),
+      await createLottiesDirectory('stories-no-layers', { 'first-scene': Buffer.from('{"nm":"x"}') }),
+      /Invalid story Lottie: first-scene\.json/,
+    ],
+  ]
+  const { galaxies } = JSON.parse(await readFile(join(directory, 'catalog.json'), 'utf8')).tables
+  for (const [name, starRecords, storiesDirectory, refusal] of cases) {
+    const catalogUrl = await writeCatalog(`catalog-${name}.json`, galaxies, { stars: starRecords })
+    await assert.rejects(buildStagingUploadPlan(stagingEnv, { ...sources, catalogUrl, storiesDirectory }), refusal, name)
   }
 })
 

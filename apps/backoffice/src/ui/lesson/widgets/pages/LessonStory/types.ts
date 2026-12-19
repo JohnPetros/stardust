@@ -7,6 +7,9 @@ export type SupportedTextBlockType =
   | 'quote'
   | 'code'
   | 'image'
+  | 'lottie'
+
+export type AddableTextBlockType = Exclude<SupportedTextBlockType, 'lottie'>
 
 export type TextBlockEditorItem = TextBlockDto & {
   id: string
