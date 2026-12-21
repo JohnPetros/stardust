@@ -6,7 +6,11 @@ source:
     ref: Questões e exemplos de programação em blocos aprovados em 2026-10-11
   - type: design-decision
     ref: Banners de feedback de acerto e erro no rodapé, aprovados no design em 2026-10-31
-last_updated_at: 2026-10-31
+  - type: design-decision
+    ref: Exemplos de blocos como blocos do histórico, sem destaque, e cena reativa apenas em questões de execução, decididos no design em 2026-12-19
+  - type: design-decision
+    ref: Montagem bloqueada após a aprovação, mantendo Executar nas questões de execução, decidida no design em 2026-12-19
+last_updated_at: 2026-12-19
 ---
 
 # PRD — Programação em blocos
@@ -54,7 +58,7 @@ Jobs to Be Done:
 
 - Quando estiver praticando um conceito, quero montar uma solução com os blocos disponíveis, para exercitar a lógica e a organização do programa.
 - Quando consultar um exemplo em blocos, quero visualizar seu código Delégua, para relacionar as duas representações.
-- Quando experimentar uma montagem executável, quero observar sua saída e a cena associada, para entender seu comportamento.
+- Quando experimentar uma montagem executável, quero observar sua saída e, nas questões de execução, a cena associada, para entender seu comportamento.
 - Quando interromper uma atividade, quero retomar minha montagem em andamento, para continuar sem refazer o trabalho.
 
 ## 4. Objetivos e Métricas de Sucesso
@@ -93,7 +97,7 @@ Jobs to Be Done:
 | Exemplo executável | Apresenta blocos e código gerado somente para leitura, com execução opcional e sem avaliação. |
 | Código gerado | Representação Delégua da montagem atual, disponível somente para leitura. |
 | Feedback de avaliação | Estado curto no cabeçalho da atividade e banner no rodapé da página, indicando acerto ou erro; distinto da saída do programa. |
-| Cena | Imagem ou Lottie associada à atividade, que pode reagir aos eventos de execução. |
+| Cena | Imagem ou Lottie associada a uma questão; nas questões de execução, pode reagir aos eventos da execução. |
 
 ### Catálogo de blocos desta versão
 
@@ -135,7 +139,7 @@ Atores: aluno autenticado.
 
 - As ações devem refletir a modalidade, sem controles de verificação em exemplos.
 - Questões devem mostrar o enunciado como bloco de texto acima da atividade, sem histórico simultâneo.
-- Exemplos devem seguir as regras de destaque e histórico de Histórias interativas.
+- Exemplos devem aparecer como blocos do histórico de Histórias interativas, sem ocupar o destaque, reservado ao Lottie da narrativa.
 
 #### RP-02 — Disponibilizar o catálogo selecionado por atividade
 
@@ -250,6 +254,7 @@ Atores: aluno autenticado.
 - Definições de funções separadas devem poder ser avaliadas por suas estruturas e relações com chamadas ou pelo resultado da execução, conforme a modalidade.
 - Durante a verificação, alterações da montagem devem ficar bloqueadas temporariamente, mantendo a navegação pelas abas.
 - A resposta aprovada deve liberar Continuar conforme Histórias interativas, sem avanço automático.
+- Após a aprovação, a montagem deve ficar bloqueada para alterações, mantendo as abas e, nas questões de execução, Executar para repetir o programa aprovado; o histórico deve apresentar exatamente a montagem aprovada.
 
 ##### Regras de Experiência
 
@@ -347,8 +352,8 @@ Atores: aluno autenticado.
 
 ##### Regras de Negócio
 
-- A atividade pode possuir uma imagem ou um Lottie associado.
-- Nas modalidades executáveis, a cena pode reagir aos eventos definidos pela atividade.
+- A questão pode possuir uma imagem ou um Lottie associado; exemplos não possuem cena.
+- Apenas questões de execução podem ter cena reativa aos eventos definidos pela atividade; exemplos executáveis apresentam somente a seção Saída.
 - Cada execução, inclusive a realizada ao verificar uma questão de execução, deve começar com a cena restaurada ao estado inicial.
 - A reação visual deve corresponder à montagem executada e não substituir a avaliação determinística.
 - A atividade deve fornecer sua configuração de eventos; não deve ser necessário oferecer comandos de animação ao aluno.
@@ -357,7 +362,7 @@ Atores: aluno autenticado.
 
 - Em questões no desktop, a imagem ou cena deve ficar à esquerda da área de programação.
 - Em questões no mobile, a ordem deve ser enunciado, imagem ou cena e editor.
-- Exemplos de leitura devem seguir a composição e o destaque sticky de Histórias interativas.
+- Exemplos devem ocupar a largura da coluna do histórico, sem cena e sem destaque sticky.
 - Os controles do cabeçalho da atividade devem ter altura de 32 e usar os tokens canônicos do projeto.
 - Banco de blocos, abas, terminal e controles devem permanecer utilizáveis em telas estreitas.
 
@@ -379,7 +384,7 @@ O grafo descreve responsabilidades de produto, não uma ordem de implementação
 
 #### JN-01 — Consultar um exemplo de montagem
 
-1. A história apresenta o exemplo como bloco de leitura, podendo colocá-lo em destaque.
+1. A história apresenta o exemplo como bloco do histórico, sem destaque.
 2. O aluno consulta a montagem sem poder alterar blocos ou campos.
 3. Pode alternar para Código e consultar o Delégua gerado.
 4. A atividade não oferece Executar nem Verificar resposta.
@@ -389,8 +394,8 @@ O grafo descreve responsabilidades de produto, não uma ordem de implementação
 
 1. A história apresenta um exemplo executável somente leitura.
 2. O aluno consulta as abas Blocos e Código.
-3. Se escolher Executar, a cena é restaurada ao estado inicial e a montagem é executada.
-4. A seção Saída apresenta o retorno ou erro contextualizado; a cena reage aos eventos definidos.
+3. Se escolher Executar, a montagem é executada.
+4. A seção Saída apresenta o retorno ou erro contextualizado.
 5. Não há avaliação nem perda de vida. A execução não é obrigatória para continuar a história.
 
 #### JN-03 — Responder uma questão de montagem
@@ -468,4 +473,5 @@ O grafo descreve responsabilidades de produto, não uma ordem de implementação
 | Descartar alterações imediatamente ao restaurar | Solicitar confirmação quando houver alterações. |
 | Preservar apenas respostas já aprovadas | Preservar também a montagem em andamento, vinculada à tentativa e à conta. |
 | Adiar cenas por evento | Incluir cenas reativas nesta versão, restaurando o estado inicial a cada execução. |
+| Colocar exemplos no destaque, com cena reativa | Exemplos ficam no histórico, sem destaque nem cena; o destaque é reservado ao Lottie da narrativa e a cena reativa, às questões de execução. |
 | Edição bidirecional entre blocos e código | Código Delégua gerado somente leitura, sem conversão de volta para blocos. |
