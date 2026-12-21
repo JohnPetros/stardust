@@ -18,7 +18,7 @@
     "doctor": "hyperframes doctor"
   },
   "devDependencies": {
-    "hyperframes": "0.10.2"
+    "hyperframes": "0.10.46"
   },
   "license": "MIT"
 }
