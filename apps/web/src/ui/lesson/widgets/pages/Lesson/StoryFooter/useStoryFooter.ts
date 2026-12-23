@@ -8,8 +8,9 @@ import { useEventListener } from '@/ui/global/hooks/useEventListener'
 export type StoryFooterState = 'continue' | 'check' | 'disabled' | 'success' | 'danger'
 
 // Enter already activates these elements, or belongs to the dialog holding them.
+// The field editors of the blocks are mounted outside their workspace.
 const OWN_ENTER_SELECTOR =
-  'a[href], button, textarea, select, summary, [contenteditable="true"], [role="button"], [role="dialog"], [role="alertdialog"]'
+  'a[href], button, textarea, select, summary, [contenteditable="true"], [role="button"], [role="dialog"], [role="alertdialog"], [data-block-workspace], .blocklyWidgetDiv, .blocklyDropDownDiv'
 
 type Params = {
   currentItem: StorySequenceItem | null
@@ -21,6 +22,10 @@ type Params = {
   playAudio: (fileName: string) => void
 }
 
+function isBlockQuestion(currentItem: StorySequenceItem | null) {
+  return currentItem?.question?.type.startsWith('block-') ?? false
+}
+
 function getFooterState(
   currentItem: StorySequenceItem | null,
   userAnswer: UserAnswer,
@@ -29,7 +34,9 @@ function getFooterState(
   if (!question) return 'continue'
 
   if (userAnswer.isVerified.isFalse) {
-    return userAnswer.isAnswered.isTrue ? 'check' : 'disabled'
+    // A block question is verified by the action of its activity.
+    const canCheck = userAnswer.isAnswered.isTrue && !isBlockQuestion(currentItem)
+    return canCheck ? 'check' : 'disabled'
   }
 
   if (userAnswer.isCorrect.isTrue) return 'success'
@@ -91,6 +98,7 @@ export function useStoryFooter({
 
   return {
     state,
+    isBlockQuestion: isBlockQuestion(currentItem),
     handleAction,
   }
 }

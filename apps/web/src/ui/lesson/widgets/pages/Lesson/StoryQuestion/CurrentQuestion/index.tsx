@@ -1,12 +1,14 @@
 'use client'
 
-import type { Question } from '@stardust/core/lesson/abstracts'
-
 import { StoryQuestionView } from '../StoryQuestionView'
-import { useStoryQuestion } from '../useStoryQuestion'
+import { type QuestionWidgetProps, useStoryQuestion } from '../useStoryQuestion'
 
-export const CurrentQuestion = ({ question }: { question: Question }) => {
+type Props = Pick<QuestionWidgetProps, 'question' | 'onVerify' | 'onAttemptConflict'>
+
+export const CurrentQuestion = ({ question, ...handlers }: Props) => {
   const { Widget, code } = useStoryQuestion({ question })
 
-  return <StoryQuestionView question={question} code={code} Widget={Widget} />
+  return (
+    <StoryQuestionView {...handlers} question={question} code={code} Widget={Widget} />
+  )
 }

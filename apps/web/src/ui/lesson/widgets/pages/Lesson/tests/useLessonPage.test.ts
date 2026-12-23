@@ -4,6 +4,8 @@ import { mock, type Mock } from 'ts-jest-mocker'
 import { RestResponse } from '@stardust/core/global/responses'
 import { UserAnswer } from '@stardust/core/global/structures'
 import {
+  BlockAssembliesFaker,
+  BlockAssemblyQuestionsFaker,
   CheckboxQuestionsFaker,
   SelectionQuestionsFaker,
   StoryAttemptsFaker,
@@ -675,5 +677,88 @@ describe('useLessonPage', () => {
     act(() => jest.advanceTimersByTime(2000))
 
     expect(localStorage.getItem(getStorySecondsKey(STAR_ID))).toBe(JSON.stringify('32'))
+  })
+
+  describe('block questions', () => {
+    const BLOCKS = BlockAssemblyQuestionsFaker.fakeDto({
+      feedback: { approved: 'Isso!', incorrect: 'Confira a soma.' },
+    })
+
+    function BlockHook(questionsDto = [BLOCKS]) {
+      lessonService.registerStoryAttemptApprovedAnswer.mockResolvedValue(
+        respondWith({ continuationPosition: 3 }),
+      )
+      lessonService.registerStoryAttemptIncorrectAnswer.mockResolvedValue(
+        respondWith({ continuationPosition: 2, livesCount: 9 }),
+      )
+
+      return Hook({ continuationPosition: 2 }, questionsDto as never)
+    }
+
+    it('should have no explanation before the verification', () => {
+      const { result } = BlockHook()
+
+      answer({ assembly: BlockAssembliesFaker.fakeDto() })
+
+      expect(result.current.feedbackDetail).toBeNull()
+    })
+
+    it('should approve a block answer and explain it', async () => {
+      const { result } = BlockHook()
+      answer({ assembly: BlockAssembliesFaker.fakeDto() })
+
+      act(() => result.current.handleVerify())
+      await flush()
+
+      expect(result.current.feedbackDetail).toBe('Isso!')
+      expect(lessonService.registerStoryAttemptApprovedAnswer).toHaveBeenCalledTimes(1)
+    })
+
+    it('should explain a wrong block answer and its cost', async () => {
+      const { result } = BlockHook()
+      answer({ assembly: { stacks: [] } })
+
+      act(() => result.current.handleVerify())
+      await flush()
+
+      expect(result.current.feedbackDetail).toBe(
+        'Confira a soma. A nave perdeu 1 de energia.',
+      )
+      expect(lessonService.registerStoryAttemptIncorrectAnswer).toHaveBeenCalledTimes(1)
+    })
+
+    it('should write the explanation without the highlight marks', async () => {
+      const { result } = BlockHook([
+        BlockAssemblyQuestionsFaker.fakeDto({
+          feedback: { approved: 'A soma vai em *total*.', incorrect: 'Confira.' },
+        }),
+      ])
+      answer({ assembly: BlockAssembliesFaker.fakeDto() })
+
+      act(() => result.current.handleVerify())
+      await flush()
+
+      expect(result.current.feedbackDetail).toBe('A soma vai em total.')
+    })
+
+    it('should have no explanation for the other questions', () => {
+      const { result } = BlockHook([SELECTION] as never)
+      answer('B')
+
+      act(() => result.current.handleVerify())
+
+      expect(result.current.feedbackDetail).toBeNull()
+    })
+
+    it('should read the attempt again when a draft meets a conflict', async () => {
+      lessonService.fetchStoryAttempt.mockResolvedValue(
+        respondWith({ continuationPosition: 3 }),
+      )
+      const { result } = BlockHook()
+
+      await act(() => result.current.handleAttemptConflict())
+
+      expect(getAttempt().continuationPosition.value).toBe(3)
+    })
   })
 })

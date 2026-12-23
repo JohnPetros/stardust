@@ -11,15 +11,22 @@ type Props = {
   onVerify: () => void
   onRetry: () => void
   isBusy: boolean
+  feedbackDetail?: string | null
 }
 
-export const StoryFooter = ({ onContinue, onVerify, onRetry, isBusy }: Props) => {
+export const StoryFooter = ({
+  onContinue,
+  onVerify,
+  onRetry,
+  isBusy,
+  feedbackDetail = null,
+}: Props) => {
   const { getSequenceSlice, getAttemptSlice, getUserAnswerSlice } = useLessonStore()
   const { sequence } = getSequenceSlice()
   const { attempt } = getAttemptSlice()
   const { userAnswer } = getUserAnswerSlice()
   const { playAudio } = useAudioContext()
-  const { state, handleAction } = useStoryFooter({
+  const { state, isBlockQuestion, handleAction } = useStoryFooter({
     currentItem:
       sequence && attempt ? getCurrentStoryItem(sequence, attempt, userAnswer) : null,
     userAnswer,
@@ -30,5 +37,13 @@ export const StoryFooter = ({ onContinue, onVerify, onRetry, isBusy }: Props) =>
     playAudio,
   })
 
-  return <StoryFooterView state={state} isBusy={isBusy} onAction={handleAction} />
+  return (
+    <StoryFooterView
+      state={state}
+      isBusy={isBusy}
+      isBlockQuestion={isBlockQuestion}
+      feedbackDetail={feedbackDetail}
+      onAction={handleAction}
+    />
+  )
 }
