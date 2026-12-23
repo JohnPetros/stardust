@@ -12,6 +12,8 @@ const sharedConfig: Config = {
     '^@/(.*)$': '<rootDir>/src/$1',
     '^@stardust/core/([^/]+)/([^/]+)/fakers$':
       '<rootDir>/../../packages/core/src/$1/domain/$2/fakers/index.ts',
+    // @mastra/core requires this ESM file from CommonJS, which Jest cannot load.
+    '^zod/v4/locales/en\\.js$': 'zod/v4/locales/en.cjs',
   },
   transform: {
     '^.+\\.ts$': [
