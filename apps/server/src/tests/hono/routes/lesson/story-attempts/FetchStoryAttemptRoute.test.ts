@@ -77,6 +77,7 @@ describe('[GET] /lesson/attempts/star/:starId', () => {
       livesCount: 10,
       approvedAnswers: [],
       incorrectQuestionPositions: [],
+      blockDrafts: [],
       version: 0,
     }
   }
@@ -147,6 +148,22 @@ describe('[GET] /lesson/attempts/star/:starId', () => {
     expect(response.body).toEqual(newAttempt(otherAuthFixture.getAccountId()))
     expect(response.body.id).not.toBe(attempt.id)
     expect(await findAttempt()).toEqual(attempt)
+  })
+
+  it('should return the drafts saved for the attempt', async () => {
+    const assembly = {
+      stacks: [[{ id: 'show', type: 'show-text', fields: { text: 'Oi' } }]],
+    }
+    const attempt = await createAttempt({ continuationPosition: 3 })
+    await lessonFixture.saveBlockDraft(attempt, 3, assembly)
+
+    const response = await fetchAttempt()
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.ok)
+    expect(response.body).toEqual({
+      ...attempt,
+      blockDrafts: [{ questionPosition: 3, assembly }],
+    })
   })
 
   it.each([

@@ -3,6 +3,7 @@ import z from 'zod'
 
 import {
   storyAttemptApprovedAnswerSchema,
+  storyAttemptBlockDraftSchema,
   storyAttemptContinuationSchema,
   storyAttemptQuestionPositionSchema,
 } from '@stardust/validation/lesson/schemas'
@@ -20,6 +21,7 @@ import {
   RegisterStoryAttemptApprovedAnswerController,
   RegisterStoryAttemptIncorrectAnswerController,
   RestartStoryAttemptController,
+  SaveStoryAttemptBlockDraftController,
 } from '@/rest/controllers/lesson'
 import {
   AuthMiddleware,
@@ -31,6 +33,9 @@ import { HonoRouter } from '../../HonoRouter'
 import { HonoHttp } from '../../HonoHttp'
 
 const starParamSchema = z.object({ starId: idSchema })
+const blockDraftParamSchema = starParamSchema.extend({
+  questionPosition: z.coerce.number().int().min(0),
+})
 
 export class StoryAttemptsRouter extends HonoRouter {
   private readonly router = new Hono().basePath('/attempts')
@@ -135,6 +140,27 @@ export class StoryAttemptsRouter extends HonoRouter {
     )
   }
 
+  private saveStoryAttemptBlockDraftRoute(): void {
+    this.router.put(
+      '/star/:starId/block-drafts/:questionPosition',
+      this.authMiddleware.verifyAuthentication,
+      this.validationMiddleware.validate('param', blockDraftParamSchema),
+      this.validationMiddleware.validate('json', storyAttemptBlockDraftSchema),
+      this.spaceMiddleware.verifyStarExists,
+      async (context) => {
+        const http = new HonoHttp(context)
+        const repositories = this.createRepositories(context)
+        const controller = new SaveStoryAttemptBlockDraftController(
+          repositories.attemptsRepository,
+          repositories.textBlocksRepository,
+          repositories.questionsRepository,
+        )
+        const response = await controller.handle(http)
+        return http.sendResponse(response)
+      },
+    )
+  }
+
   private restartStoryAttemptRoute(): void {
     this.router.delete(
       '/star/:starId',
@@ -175,6 +201,7 @@ export class StoryAttemptsRouter extends HonoRouter {
     this.advanceStoryAttemptRoute()
     this.registerStoryAttemptIncorrectAnswerRoute()
     this.registerStoryAttemptApprovedAnswerRoute()
+    this.saveStoryAttemptBlockDraftRoute()
     this.restartStoryAttemptRoute()
     this.completeStoryAttemptRoute()
     return this.router
