@@ -248,6 +248,42 @@ describe('useChallengeEditorPage', () => {
     jest.useRealTimers()
   })
 
+  it('clears the success state when a field changes after a successful update', async () => {
+    jest.useFakeTimers()
+    params.service.updateChallenge.mockResolvedValue({
+      isFailure: false,
+      isSuccessful: true,
+    })
+    const currentChallenge = ChallengesFaker.fake({
+      categories: [ChallengeCategoriesFaker.fakeDto()],
+    })
+    const { result } = renderHook(() =>
+      useChallengeEditorPage({ ...params, currentChallenge }),
+    )
+
+    act(() => {
+      result.current.form.setValue('title', 'titulo atualizado', { shouldDirty: true })
+      result.current.form.setValue('description', 'descricao valida')
+      result.current.form.setValue('initialCode', 'funcao soma(a) {}')
+      result.current.form.setValue('function.name', 'soma')
+    })
+    await act(async () => {
+      await result.current.handleFormSubmit({
+        preventDefault: jest.fn(),
+        persist: jest.fn(),
+      } as any)
+    })
+    expect(result.current.isActionSuccess).toBe(true)
+
+    act(() => {
+      result.current.form.setValue('title', 'outro titulo', { shouldDirty: true })
+    })
+
+    expect(result.current.isActionSuccess).toBe(false)
+    act(() => jest.runOnlyPendingTimers())
+    jest.useRealTimers()
+  })
+
   it('resets a newly created form before scheduling the redirect', async () => {
     jest.useFakeTimers()
     params.service.postChallenge.mockResolvedValue({
