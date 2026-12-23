@@ -188,6 +188,17 @@ describe('useBlocklyCanvas', () => {
     expect(labelEmptySockets).toHaveBeenCalled()
   })
 
+  it('should label the sockets of the bank when it opens, telling no change', async () => {
+    Hook()
+    await act(async () => {})
+    jest.mocked(labelEmptySockets).mockClear()
+
+    await act(async () => listener({ type: 'toolbox_item_select', isUiEvent: true }))
+
+    expect(labelEmptySockets).toHaveBeenCalled()
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
   it('should tell the change of a block dropped where it appeared', () => {
     Hook()
     jest.mocked(Blockly.serialization.workspaces.save).mockReturnValue(createState(5))
