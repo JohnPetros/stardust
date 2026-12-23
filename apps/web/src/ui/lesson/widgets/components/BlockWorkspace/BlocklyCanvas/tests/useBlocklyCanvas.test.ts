@@ -5,7 +5,7 @@ import * as Blockly from 'blockly/core'
 import { BlockAssembliesFaker } from '@stardust/core/lesson/entities/fakers'
 import { BlockActivity, BlockAssembly } from '@stardust/core/lesson/structures'
 
-import { isCompactViewport } from '../blockly/blockShapes'
+import { isCompactViewport, labelEmptySockets } from '../blockly/blockShapes'
 import { BlocklyCanvasView } from '../BlocklyCanvasView'
 import { type BlocklyCanvasParams, useBlocklyCanvas } from '../useBlocklyCanvas'
 
@@ -174,6 +174,18 @@ describe('useBlocklyCanvas', () => {
     expect(onChange).toHaveBeenCalledWith({
       stacks: [[{ id: 'number-1', type: 'number', fields: { value: 5 }, x: 16, y: 16 }]],
     })
+  })
+
+  it('should label the sockets again only when the blocks may have changed', async () => {
+    Hook()
+    await act(async () => {})
+    jest.mocked(labelEmptySockets).mockClear()
+
+    await act(async () => listener({ type: 'click', isUiEvent: true }))
+    expect(labelEmptySockets).not.toHaveBeenCalled()
+    await act(async () => listener({ type: 'change', isUiEvent: false }))
+
+    expect(labelEmptySockets).toHaveBeenCalled()
   })
 
   it('should tell the change of a block dropped where it appeared', () => {

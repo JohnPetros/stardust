@@ -188,11 +188,13 @@ function useWorkspace(
       const workspace = workspaceRef.current
       // A workspace that failed to load holds only part of the assembly.
       if (!workspace || savedRef.current === null) return
-      labelSockets(workspace)
-      if (event.type === Blockly.Events.TOOLBOX_ITEM_SELECT) onToolboxSelect()
+      const opensBank = event.type === Blockly.Events.TOOLBOX_ITEM_SELECT
+      if (opensBank) onToolboxSelect()
       // The end of a drag counts: a new block dropped where it appeared has no other
       // event after the drag.
       const isUiOnly = event.isUiEvent && event.type !== Blockly.Events.BLOCK_DRAG
+      // Labelling forces a layout: hovering and selecting change no socket.
+      if (!isUiOnly || opensBank) labelSockets(workspace)
       if (isUiOnly || workspace.isDragging()) return
 
       const dto = readAssembly(workspace)

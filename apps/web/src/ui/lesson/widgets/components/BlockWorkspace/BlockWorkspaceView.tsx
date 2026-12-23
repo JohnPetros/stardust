@@ -324,13 +324,22 @@ const Body = (props: Props) => {
 
 // The Console panel is as tall as this asks, and 60% of it shows when open.
 const CONSOLE_HEIGHT = 150
+// A loop can write thousands of lines, too many to draw at once.
+const CONSOLE_LINES_LIMIT = 200
 
 function getConsoleOutputs({ output, isRunning }: Props) {
   if (isRunning) return ['Executando a montagem atual…']
 
   const lines = output?.lines ?? []
+  const shownLines =
+    lines.length > CONSOLE_LINES_LIMIT
+      ? [
+          `Mostrando as últimas ${CONSOLE_LINES_LIMIT} linhas.`,
+          ...lines.slice(-CONSOLE_LINES_LIMIT),
+        ]
+      : lines
   // The error comes first, so that a long output does not push it out of sight.
-  return output?.errorMessage ? [output.errorMessage, ...lines] : lines
+  return output?.errorMessage ? [output.errorMessage, ...shownLines] : shownLines
 }
 
 export const BlockWorkspaceView = (props: Props) => {

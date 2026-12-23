@@ -164,6 +164,19 @@ describe('BlockWorkspaceView', () => {
     expect(items).toEqual(['Bloco mostrar: erro', '10'])
   })
 
+  it('should list only the last lines of a long output, after its error', () => {
+    const lines = Array.from({ length: 250 }, (_, index) => `linha ${index + 1}`)
+    View({ output: { lines, errorMessage: 'Programa interrompido' } })
+
+    const items = screen.getAllByRole('listitem').map((item) => item.textContent)
+
+    expect(items).toEqual([
+      'Programa interrompido',
+      'Mostrando as últimas 200 linhas.',
+      ...lines.slice(50),
+    ])
+  })
+
   it('should show the tabs and the code', () => {
     const onTabChange = jest.fn()
     View({ activeTab: 'code', onTabChange })
