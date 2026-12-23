@@ -35,11 +35,21 @@ const FEEDBACKS = {
 type Props = {
   state: StoryFooterState
   isBusy: boolean
+  /** The activity of a block question holds the verification, not the footer. */
+  isBlockQuestion?: boolean
+  feedbackDetail?: string | null
   onAction: () => void
 }
 
-const Feedback = ({ tone }: { tone: keyof typeof FEEDBACKS }) => {
-  const { title, text, animation, color } = FEEDBACKS[tone]
+const Feedback = ({
+  tone,
+  detail,
+}: {
+  tone: keyof typeof FEEDBACKS
+  detail: string | null
+}) => {
+  const { title, animation, color, ...feedback } = FEEDBACKS[tone]
+  const text = detail ?? feedback.text
 
   return (
     <div className='flex w-full items-start gap-3 lg:w-[720px] lg:items-center lg:gap-4'>
@@ -54,7 +64,13 @@ const Feedback = ({ tone }: { tone: keyof typeof FEEDBACKS }) => {
   )
 }
 
-export const StoryFooterView = ({ state, isBusy, onAction }: Props) => {
+export const StoryFooterView = ({
+  state,
+  isBusy,
+  isBlockQuestion = false,
+  feedbackDetail = null,
+  onAction,
+}: Props) => {
   const tone = state === 'success' || state === 'danger' ? state : null
   const containerStyles = tone
     ? `flex-col items-stretch gap-3 p-4 lg:items-center lg:px-10 ${FEEDBACKS[tone].surface}`
@@ -62,14 +78,14 @@ export const StoryFooterView = ({ state, isBusy, onAction }: Props) => {
 
   return (
     <footer data-state={state} className={`flex w-full flex-none ${containerStyles}`}>
-      {tone && <Feedback tone={tone} />}
+      {tone && <Feedback tone={tone} detail={feedbackDetail} />}
       <Button
         onClick={onAction}
         disabled={state === 'disabled'}
         isLoading={isBusy}
         className={`${BUTTON_STYLES} ${tone ? FEEDBACKS[tone].button : ''}`}
       >
-        {LABELS[state]}
+        {isBlockQuestion && state === 'disabled' ? LABELS.continue : LABELS[state]}
       </Button>
     </footer>
   )

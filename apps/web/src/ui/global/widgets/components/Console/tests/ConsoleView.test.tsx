@@ -46,6 +46,13 @@ describe('ConsoleView', () => {
     expect(screen.getAllByText('linha repetida')).toHaveLength(2)
   })
 
+  it('should scroll the list only when asked to', () => {
+    View({ outputs: ['10'], isScrollable: true })
+
+    expect(screen.getByRole('list')).toHaveClass('overflow-y-auto')
+    expect(screen.getByRole('button', { name: 'Fechar console' })).toBeInTheDocument()
+  })
+
   it('should render fixed positioning mode when requested', () => {
     View({ positionMode: 'fixed' })
 

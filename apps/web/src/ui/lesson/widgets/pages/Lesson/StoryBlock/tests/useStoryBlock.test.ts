@@ -68,4 +68,13 @@ describe('useStoryBlock', () => {
       expect(useStoryBlock(textBlock).hasAudio).toBe(expected)
     },
   )
+
+  it('should give the blocks of a block example only to it', () => {
+    const example = useStoryBlock(TextBlocksFaker.fake({ type: 'blocks' }))
+    const speech = useStoryBlock(TextBlocksFaker.fake({ type: 'default' }))
+
+    expect(example.isBlocks).toBe(true)
+    expect(example.blocks?.isRunnable.isTrue).toBe(false)
+    expect(speech).toMatchObject({ isBlocks: false, blocks: null })
+  })
 })

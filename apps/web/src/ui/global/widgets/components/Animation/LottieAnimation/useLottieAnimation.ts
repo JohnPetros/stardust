@@ -120,6 +120,52 @@ function useLottieControls(lottieRef: LottieRef) {
   return { restart, stopAt, setSpeed }
 }
 
+function useLottieFrames(lottieRef: LottieRef) {
+  const pendingRef = useRef(new Set<() => void>())
+
+  const settlePending = useCallback(() => {
+    for (const settle of [...pendingRef.current]) settle()
+  }, [])
+
+  useEffect(() => settlePending, [settlePending])
+
+  const playSegment = useCallback(
+    (from: number, to: number) => {
+      const lottie = lottieRef.current
+      const animation = lottie?.animationItem
+      // A new segment ends the one still playing.
+      settlePending()
+      if (!lottie || !animation) return Promise.resolve()
+
+      return new Promise<void>((resolve) => {
+        function settle() {
+          pendingRef.current.delete(settle)
+          animation?.removeEventListener('complete', settle)
+          resolve()
+        }
+
+        pendingRef.current.add(settle)
+        animation.loop = false
+        animation.addEventListener('complete', settle)
+        lottie.playSegments([from, to], true)
+      })
+    },
+    [lottieRef, settlePending],
+  )
+
+  const goToFrame = useCallback(
+    (frame: number) => {
+      settlePending()
+      // After a segment, frame numbers would be relative to it.
+      lottieRef.current?.animationItem?.resetSegments(true)
+      lottieRef.current?.goToAndStop(frame, true)
+    },
+    [lottieRef, settlePending],
+  )
+
+  return { playSegment, goToFrame }
+}
+
 function useLoadNotification(lottieData: unknown, onLoad?: () => void) {
   const hasNotified = useRef(false)
 
@@ -177,6 +223,7 @@ export function useLottieAnimation({
     onLoadError,
   )
   const { restart, stopAt, setSpeed } = useLottieControls(lottieRef)
+  const { playSegment, goToFrame } = useLottieFrames(lottieRef)
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -192,8 +239,10 @@ export function useLottieAnimation({
       stopAt,
       setSpeed,
       restart,
+      playSegment,
+      goToFrame,
     }
-  }, [stopAt, setSpeed, restart])
+  }, [stopAt, setSpeed, restart, playSegment, goToFrame])
 
   return {
     lottieData,
@@ -203,6 +252,8 @@ export function useLottieAnimation({
     stopAt,
     setSpeed,
     restart,
+    playSegment,
+    goToFrame,
     handleDomLoaded,
   }
 }

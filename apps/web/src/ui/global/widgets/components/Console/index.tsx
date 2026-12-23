@@ -11,10 +11,11 @@ export type Props = {
   outputs: string[]
   height: number
   shouldRenderInPortal?: boolean
+  isScrollable?: boolean
 }
 
 export const ConsoleWidget = (
-  { outputs, height, shouldRenderInPortal = false }: Props,
+  { outputs, height, shouldRenderInPortal = false, isScrollable }: Props,
   ref: ForwardedRef<ConsoleRef>,
 ) => {
   const { isOpen, panelHeight, open, close, handlePanelDragDown } = useConsole(height)
@@ -29,6 +30,7 @@ export const ConsoleWidget = (
   const content = (
     <ConsoleView
       outputs={outputs}
+      isScrollable={isScrollable}
       isOpen={isOpen}
       panelHeight={panelHeight}
       onDragDown={handlePanelDragDown}

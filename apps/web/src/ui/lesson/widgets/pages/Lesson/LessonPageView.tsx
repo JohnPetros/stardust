@@ -16,6 +16,8 @@ type Props = {
   audioFiles: Record<string, boolean>
   highlight: { key: string; transitionName: string; textBlock: TextBlock } | null
   feedbackMessage: string
+  feedbackDetail?: string | null
+  handleAttemptConflict?: () => Promise<void>
   isQuestionCurrent: boolean
   isTransitionVisible: boolean
   isEnergyDialogOpen: boolean
@@ -31,6 +33,17 @@ type Props = {
 const STAGE_STYLES =
   'flex min-h-0 flex-1 flex-col bg-[linear-gradient(180deg,var(--theme-background),color-mix(in_srgb,var(--theme-surface)_45%,var(--theme-background)))]'
 
+type QuestionSlotProps = {
+  onVerify: () => void
+  onConflict?: () => Promise<void>
+}
+
+const QuestionSlot = ({ onVerify, onConflict }: QuestionSlotProps) => (
+  <div className='min-h-full flex-none lg:min-h-[calc(100%-6rem)]'>
+    <StoryQuestion onVerify={onVerify} onAttemptConflict={onConflict} />
+  </div>
+)
+
 export const LessonPageView = ({
   starName,
   starNumber,
@@ -38,6 +51,8 @@ export const LessonPageView = ({
   audioFiles,
   highlight,
   feedbackMessage,
+  feedbackDetail,
+  handleAttemptConflict,
   isQuestionCurrent,
   isTransitionVisible,
   isEnergyDialogOpen,
@@ -89,9 +104,7 @@ export const LessonPageView = ({
                 audioFiles={audioFiles}
               />
               {isQuestionCurrent && (
-                <div className='min-h-full flex-none lg:min-h-[calc(100%-6rem)]'>
-                  <StoryQuestion />
-                </div>
+                <QuestionSlot onVerify={onVerify} onConflict={handleAttemptConflict} />
               )}
             </div>
           </div>
@@ -105,6 +118,7 @@ export const LessonPageView = ({
           onVerify={onVerify}
           onRetry={onRetry}
           isBusy={isCompleting}
+          feedbackDetail={feedbackDetail}
         />
       </div>
       <EnergyDepletedDialog

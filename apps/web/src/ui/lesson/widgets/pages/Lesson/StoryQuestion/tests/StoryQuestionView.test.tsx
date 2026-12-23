@@ -1,6 +1,9 @@
 import { render, screen } from '@testing-library/react'
 
-import { SelectionQuestionsFaker } from '@stardust/core/lesson/entities/fakers'
+import {
+  BlockAssemblyQuestionsFaker,
+  SelectionQuestionsFaker,
+} from '@stardust/core/lesson/entities/fakers'
 
 import { StoryQuestionView } from '../StoryQuestionView'
 
@@ -40,5 +43,27 @@ describe('StoryQuestionView', () => {
     render(<StoryQuestionView question={question} code={null} Widget={Widget} />)
 
     expect(screen.queryByTestId('code-snippet')).not.toBeInTheDocument()
+  })
+
+  it('should give the activity of a block question its handlers and the full width', () => {
+    const onVerify = jest.fn()
+    const BlockWidget = (props: { onVerify?: () => void }) => (
+      <button type='button' onClick={props.onVerify}>
+        Verificar resposta
+      </button>
+    )
+
+    render(
+      <StoryQuestionView
+        question={BlockAssemblyQuestionsFaker.fake()}
+        code={null}
+        Widget={BlockWidget}
+        onVerify={onVerify}
+      />,
+    )
+    screen.getByRole('button', { name: 'Verificar resposta' }).click()
+
+    expect(onVerify).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('region', { name: 'Questão' })).toHaveClass('max-w-[1440px]')
   })
 })
