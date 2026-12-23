@@ -6,6 +6,7 @@ import { StringValidation } from '../../../global/libs'
 import type { TextBlockDto } from '../../../global/domain/structures/dtos'
 import type { TextBlockType } from '../../../global/domain/types'
 import { TextBlockAudio } from './TextBlockAudio'
+import { TextBlockBlocks } from './TextBlockBlocks'
 import { TextBlockLottie } from './TextBlockLottie'
 
 type TextBlockProps = {
@@ -16,6 +17,7 @@ type TextBlockProps = {
   isRunnable: Logical
   audio?: TextBlockAudio
   lottie?: TextBlockLottie
+  blocks?: TextBlockBlocks
 }
 
 export class TextBlock {
@@ -26,6 +28,7 @@ export class TextBlock {
   readonly picture?: Image
   readonly audio?: TextBlockAudio
   readonly lottie?: TextBlockLottie
+  readonly blocks?: TextBlockBlocks
 
   private constructor(props: TextBlockProps) {
     this.type = props.type
@@ -35,6 +38,7 @@ export class TextBlock {
     if (props.picture) this.picture = props.picture
     if (props.audio) this.audio = props.audio
     if (props.lottie) this.lottie = props.lottie
+    if (props.blocks) this.blocks = props.blocks
   }
 
   static create(dto: TextBlockDto) {
@@ -43,6 +47,7 @@ export class TextBlock {
     }
 
     TextBlock.assertLottieData(dto)
+    TextBlock.assertBlocksData(dto)
 
     return new TextBlock({
       type: dto.type,
@@ -54,6 +59,7 @@ export class TextBlock {
         : Logical.createAsFalse(),
       audio: dto.audio ? TextBlockAudio.create(dto.audio) : undefined,
       lottie: dto.lottie ? TextBlockLottie.create(dto.lottie) : undefined,
+      blocks: dto.blocks ? TextBlockBlocks.create(dto.blocks) : undefined,
     })
   }
 
@@ -69,6 +75,7 @@ export class TextBlock {
         'code-line',
         'user',
         'lottie',
+        'blocks',
       ])
       .validate()
 
@@ -101,16 +108,23 @@ export class TextBlock {
     return {
       type: this.type,
       content: this.content,
-      isRunnable: this.isRunnable.value,
-      picture: this.picture?.value,
+      // Block examples keep their own flag and reject the top-level fields.
+      ...(this.blocks
+        ? {}
+        : { isRunnable: this.isRunnable.value, picture: this.picture?.value }),
       title: this.title?.value,
       ...(this.audio ? { audio: this.audio.dto } : {}),
       ...(this.lottie ? { lottie: this.lottie.dto } : {}),
+      ...(this.blocks ? { blocks: this.blocks.dto } : {}),
     }
   }
 
   get isLottie(): Logical {
     return Logical.create(this.type === 'lottie')
+  }
+
+  get isBlocks(): Logical {
+    return Logical.create(this.type === 'blocks')
   }
 
   get canHaveAudio(): Logical {
@@ -145,6 +159,40 @@ export class TextBlock {
     }
   }
 
+  private static assertBlocksData(dto: TextBlockDto) {
+    if (dto.type !== 'blocks') {
+      if (dto.blocks !== undefined) {
+        throw new ValidationError([
+          { name: 'Blocos', messages: ['só são permitidos em blocos do tipo blocks'] },
+        ])
+      }
+      return
+    }
+
+    if (!dto.blocks) {
+      throw new ValidationError([
+        { name: 'Blocos', messages: ['são obrigatórios em blocos do tipo blocks'] },
+      ])
+    }
+
+    if (!dto.content?.trim()) {
+      throw new ValidationError([
+        { name: 'Descrição dos blocos', messages: ['não pode ser vazia'] },
+      ])
+    }
+
+    const forbidden = [dto.picture, dto.isRunnable, dto.audio, dto.lottie]
+
+    if (forbidden.some((value) => value !== undefined)) {
+      throw new ValidationError([
+        {
+          name: 'Blocos',
+          messages: ['não aceitam imagem, execução de código, áudio ou lottie'],
+        },
+      ])
+    }
+  }
+
   private clone(dto?: Partial<TextBlockProps>) {
     return new TextBlock({
       type: this.type,
@@ -154,6 +202,7 @@ export class TextBlock {
       picture: this.picture,
       audio: this.audio,
       lottie: this.lottie,
+      blocks: this.blocks,
       ...dto,
     })
   }

@@ -14,3 +14,4 @@ export { RegisterStoryAttemptIncorrectAnswerUseCase } from './RegisterStoryAttem
 export { RegisterStoryAttemptApprovedAnswerUseCase } from './RegisterStoryAttemptApprovedAnswerUseCase'
 export { RestartStoryAttemptUseCase } from './RestartStoryAttemptUseCase'
 export { CompleteStoryAttemptUseCase } from './CompleteStoryAttemptUseCase'
+export { SaveStoryAttemptBlockDraftUseCase } from './SaveStoryAttemptBlockDraftUseCase'

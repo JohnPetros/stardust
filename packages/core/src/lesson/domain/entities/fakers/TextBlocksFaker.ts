@@ -2,6 +2,7 @@ import { faker } from '@faker-js/faker'
 
 import type { TextBlockDto } from '../../../../global/domain/entities/dtos'
 import { TextBlock } from '../../../../global/domain/structures'
+import { BlockAssembliesFaker } from './BlockAssembliesFaker'
 
 const TEXT_BLOCK_TYPES: TextBlockDto['type'][] = [
   'default',
@@ -36,6 +37,14 @@ export class TextBlocksFaker {
               fileName: `${faker.lorem.slug(2)}.json`,
               caption: faker.lorem.words(3),
               highlightedBlocksCount: faker.number.int({ min: 0, max: 3 }),
+            },
+          }
+        : {}),
+      ...(type === 'blocks'
+        ? {
+            blocks: baseDto?.blocks ?? {
+              assembly: BlockAssembliesFaker.fakeDto(),
+              isRunnable: false,
             },
           }
         : {}),

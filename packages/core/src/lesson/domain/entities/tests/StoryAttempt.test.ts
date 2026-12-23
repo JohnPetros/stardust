@@ -7,6 +7,9 @@ import { StoryAttemptEnergyDepletedError } from '../../errors/StoryAttemptEnergy
 import { StoryAttemptNotFinishedError } from '../../errors/StoryAttemptNotFinishedError'
 import { StoryAttemptPositionConflictError } from '../../errors/StoryAttemptPositionConflictError'
 import { StorySequence } from '../../structures/StorySequence'
+import { BlockAssembliesFaker } from '../fakers/BlockAssembliesFaker'
+import { BlockAssemblyQuestionsFaker } from '../fakers/BlockAssemblyQuestionsFaker'
+import { BlockExecutionQuestionsFaker } from '../fakers/BlockExecutionQuestionsFaker'
 import { SelectionQuestionsFaker } from '../fakers/SelectionQuestionsFaker'
 import { StoryAttemptsFaker } from '../fakers/StoryAttemptsFaker'
 import { TextBlocksFaker } from '../fakers/TextBlocksFaker'
@@ -36,6 +39,7 @@ describe('Story Attempt Entity', () => {
       livesCount: 10,
       approvedAnswers: [],
       incorrectQuestionPositions: [],
+      blockDrafts: [],
       version: 0,
     })
     expect(attempt.hasEnergy.isTrue).toBe(true)
@@ -207,5 +211,73 @@ describe('Story Attempt Entity', () => {
       StoryAttemptsFaker.fake({ continuationPosition: 7 }).getPassedBlocksCount(sequence)
         .value,
     ).toBe(5)
+  })
+})
+
+describe('Story Attempt block drafts', () => {
+  // Texts at 0-2, block questions at 3 and 4, a selection question at 5.
+  const blocksSequence = StorySequence.createFromContent(TextBlocksFaker.fakeMany(3), [
+    BlockAssemblyQuestionsFaker.fake(),
+    BlockExecutionQuestionsFaker.fake(),
+    SelectionQuestionsFaker.fake(),
+  ])
+  const assembly = BlockAssembliesFaker.fakeDto()
+
+  it('should expose the draft of each question and serialize it', () => {
+    const blockDrafts = [{ questionPosition: 3, assembly }]
+
+    const attempt = StoryAttemptsFaker.fake({ blockDrafts })
+
+    expect(attempt.getBlockDraft(position(3))?.dto).toEqual(assembly)
+    expect(attempt.getBlockDraft(position(4))).toBeNull()
+    expect(attempt.dto.blockDrafts).toEqual(blockDrafts)
+  })
+
+  it('should start without drafts when the data has none', () => {
+    const dto = StoryAttemptsFaker.fakeDto({ blockDrafts: undefined })
+
+    expect(StoryAttempt.create(dto).dto.blockDrafts).toEqual([])
+  })
+
+  it.each([3, 4])('should accept a draft of the current block question %d', (current) => {
+    const attempt = StoryAttemptsFaker.fake({ continuationPosition: current })
+
+    expect(() =>
+      attempt.ensureCanSaveBlockDraft(position(current), blocksSequence),
+    ).not.toThrow()
+  })
+
+  it.each<[string, number, number, number[]]>([
+    ['is not the current position', 3, 4, []],
+    ['is a text', 1, 1, []],
+    ['is another kind of question', 5, 5, []],
+    ['is past the story', 6, 6, []],
+    ['is already approved', 3, 3, [3]],
+  ])('should refuse a draft when the question %s', (_, current, target, approved) => {
+    const attempt = StoryAttemptsFaker.fake({
+      continuationPosition: current,
+      approvedAnswers: approved.map((questionPosition) => ({
+        questionPosition,
+        answer: { assembly },
+      })),
+    })
+
+    expect(() =>
+      attempt.ensureCanSaveBlockDraft(position(target), blocksSequence),
+    ).toThrow(StoryAttemptPositionConflictError)
+  })
+
+  it.each([{ assembly, outputs: ['10'], hasProgramError: false }, { assembly }])(
+    'should keep only the assembly of a block answer',
+    (value) => {
+      expect(StoryAttempt.serializeAnswer(UserAnswer.create(value))).toStrictEqual({
+        assembly,
+      })
+    },
+  )
+
+  it('should keep other answers as they are', () => {
+    expect(StoryAttempt.serializeAnswer(UserAnswer.create(['a']))).toEqual(['a'])
+    expect(StoryAttempt.serializeAnswer(UserAnswer.create(null))).toBeNull()
   })
 })
