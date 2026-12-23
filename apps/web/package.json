@@ -87,7 +87,7 @@
     "react-content-marker": "^2.2.0",
     "react-dom": "^19.3.1",
     "react-easy-crop": "^6.2.5",
-    "react-hook-form": "^7.93.0",
+    "react-hook-form": "7.91.0",
     "react-resizable-panels": "^3.0.3",
     "react-responsive": "^10.0.1",
     "react-simple-typewriter": "^5.0.1",
