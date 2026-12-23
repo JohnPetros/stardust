@@ -12,3 +12,6 @@ export {
 export { storyAttemptContinuationSchema } from './storyAttemptContinuationSchema'
 export { storyAttemptQuestionPositionSchema } from './storyAttemptQuestionPositionSchema'
 export { storyAttemptApprovedAnswerSchema } from './storyAttemptApprovedAnswerSchema'
+export { blockAssemblySchema } from './blockAssemblySchema'
+export { textBlockBlocksSchema } from './textBlockBlocksSchema'
+export { storyAttemptBlockDraftSchema } from './storyAttemptBlockDraftSchema'
