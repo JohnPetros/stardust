@@ -14,6 +14,7 @@ import type {
   CodeInput,
   LspCompletion,
   LspCompletionKind,
+  LspRunOptions,
   LspSnippet,
 } from '@stardust/core/global/types'
 import type { LspProvider } from '@stardust/core/global/interfaces'
@@ -35,19 +36,14 @@ export class DeleguaProvedorLsp implements LspProvider {
   private readonly avaliadorSintatico: AvaliadorSintatico = new AvaliadorSintatico()
   private readonly analisadorSemantico: AnalisadorSemantico = new AnalisadorSemantico()
 
-  async run(code: string) {
+  async run(code: string, options?: LspRunOptions) {
     const outputs: string[] = []
 
     function funcaoDeSaida(saida: string) {
       outputs.push(saida)
     }
 
-    const interpretador = new DeleguaInterpretador(
-      '',
-      false,
-      funcaoDeSaida,
-      funcaoDeSaida,
-    )
+    const interpretador = new DeleguaInterpretador(funcaoDeSaida, options)
     const resultadoLexador = this.lexador.mapear(code.split('\n'), -1)
     if (resultadoLexador.erros.length) {
       return this.trateErro(resultadoLexador.erros[0])
@@ -76,8 +72,6 @@ export class DeleguaProvedorLsp implements LspProvider {
 
     let resultadoFinal = null
     let resultadoRetornado = resultadoInterpretadorFiltrado?.at(-1)
-
-    console.log('resultadoRetornado', resultadoRetornado)
 
     if (typeof resultadoRetornado === 'string') {
       resultadoRetornado = JSON.parse(resultadoRetornado)
