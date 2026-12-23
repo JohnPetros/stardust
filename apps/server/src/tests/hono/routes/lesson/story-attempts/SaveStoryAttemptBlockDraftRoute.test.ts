@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm'
 import request from 'supertest'
+import { StoryAttempt } from '@stardust/core/lesson/entities'
 
 import { HTTP_STATUS_CODE } from '@stardust/core/global/constants'
 import { AuthError } from '@stardust/core/global/errors'
@@ -20,6 +21,7 @@ import {
 import { ENV } from '@/constants'
 import { DrizzleClient } from '@/database/drizzle/DrizzleClient'
 import { starModel } from '@/database/drizzle/schema'
+import { DrizzleStoryAttemptsRepository } from '@/database/drizzle/repositories/lesson'
 import { AuthFixture } from '@/tests/fixtures/AuthFixture'
 import { HonoFixture } from '@/tests/fixtures/HonoFixture'
 import { LessonFixture } from '@/tests/fixtures/LessonFixture'
@@ -202,6 +204,19 @@ describe('[PUT] /lesson/attempts/star/:starId/block-drafts/:questionPosition', (
           : [],
       version: 1,
     })
+  })
+
+  it('should refuse a draft when the question is approved after the attempt is read', async () => {
+    const attempt = await createAttempt({ continuationPosition: 3 })
+    const readAttempt = jest
+      .spyOn(DrizzleStoryAttemptsRepository.prototype, 'findByUserAndStar')
+      .mockResolvedValueOnce(StoryAttempt.create({ ...attempt, continuationPosition: 2 }))
+
+    const response = await sendRequest()
+    readAttempt.mockRestore()
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.conflict)
+    expect(await findAttempt()).toEqual(attempt)
   })
 
   it('should keep the draft when a later write replaces the attempt', async () => {
