@@ -316,6 +316,19 @@ async function capture(page: Page, testInfo: TestInfo, name: string) {
   await page.setViewportSize(DESKTOP)
 }
 
+function mapStar(page: Page) {
+  return page.getByRole('button', { name: new RegExp(`Estrela 1: ${STAR_NAME},`) })
+}
+
+/**
+ * The URL changes while the map still loads. Swapping or resetting the mocks before it is
+ * on screen leaves its requests without an answer.
+ */
+async function expectLoadedMap(page: Page) {
+  await expect(page).toHaveURL(new RegExp(`/space/${GALAXY_SLUG}$`))
+  await expect(mapStar(page)).toBeVisible()
+}
+
 function footerButton(page: Page, name: string) {
   return page.getByRole('contentinfo').getByRole('button', { name, exact: true })
 }
@@ -563,13 +576,13 @@ test.describe('/lesson/[starSlug]', () => {
     await page.goto(LESSON_PATH)
     await page.getByRole('dialog').getByRole('button', { name: 'Sair' }).click()
 
-    await expect(page).toHaveURL(/\/space/)
+    await expectLoadedMap(page)
 
-    await registerLessonScenario(page, context, 'leave-header')
+    await expectNextState(page, {})
     await page.goto(LESSON_PATH)
     await page.getByRole('button', { name: 'Sair da história' }).click()
 
-    await expect(page).toHaveURL(/\/space/)
+    await expectLoadedMap(page)
     expect(removals.filter((url) => url.includes(ATTEMPT_PATH))).toEqual([])
   })
 
@@ -578,9 +591,7 @@ test.describe('/lesson/[starSlug]', () => {
     // `/space` redirects, which can raise a Next dev error unrelated to this journey.
     await page.goto(`/space/${GALAXY_SLUG}`)
 
-    await page
-      .getByRole('button', { name: new RegExp(`Estrela 1: ${STAR_NAME},`) })
-      .hover()
+    await mapStar(page).hover()
     await page.getByRole('button', { name: 'Começar história' }).click()
 
     await expect(page).toHaveURL(new RegExp(`${LESSON_PATH}$`))
