@@ -707,7 +707,7 @@ seed, atualize esse texto e o `SOUL.md` do agente no VPS. Não rode localmente c
 animação distinta de galáxia do catálogo (`lotties/galaxies/<animation>`, `Content-Type:
 application/json`, lida de `packages/studio/public/projects/galaxies/<animation sem .json>/lottie.json`,
 a pasta é a do nome da animação, não a do slug, então galáxias que compartilham uma animação enviam um só arquivo), e uma
-Lottie por arquivo distinto de bloco `lottie` das histórias (`lotties/story/<arquivo>`, `application/json`, lida de
+Lottie por arquivo distinto de bloco `lottie` ou de cena `lottie` de questão das histórias (`lotties/story/<arquivo>`, `application/json`, lida de
 `packages/studio/public/projects/story/<arquivo sem .json>/lottie.json`), e
 confirma a leitura pública de cada arquivo em `CDN_URL`. Escreve sempre no bucket
 `stardust-bucket-staging`, fixado no script como `STAGING_ASSETS_BUCKET` e não lido do ambiente, de modo que
@@ -759,7 +759,7 @@ O mesmo comando envia, para cada galáxia do catálogo, a cena
 `layers`, e confirma a leitura anônima de cada arquivo. As cenas são editadas e
 visualizadas com `pnpm run dev:studio`.
 
-Da mesma forma, cada arquivo distinto de bloco `lottie` das histórias do catálogo é enviado de
+Da mesma forma, cada arquivo distinto de bloco `lottie` ou de cena `lottie` de questão das histórias do catálogo é enviado de
 `packages/studio/public/projects/story/<arquivo sem .json>/lottie.json` para `lotties/story/<arquivo>`.
 
 O comando envia ainda os vídeos do catálogo, versionados em
