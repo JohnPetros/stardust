@@ -242,15 +242,15 @@ Capturas em `/tmp/claude-1000/-home-petros-projects-stardust/de23c9c5-3780-421b-
 
 ## Handoff
 
-- Spec revision and branch/candidate: 4, `feat/block-programming-questions`, working tree sobre `8424b52985dee07ebe65db9121ba342dcfe60dc8`
+- Spec revision and branch/candidate: 7; entrega publicada em `feat/block-programming-core` (#731), `feat/block-programming-web` (#732, sobre a anterior) e `docs/block-programming-delivery` (#733), que substituem o #730
 - Criteria verified / unverified: CA-01–CA-52 / nenhum
-- Interrupted or uncommitted paths and their ownership: toda a entrega, sem commit (task principal)
-- Latest reusable results and stale evidence: EV-16, EV-17; EV-18 superada por EV-19
-- Processes/ports started by the task and cleanup: Server `:3334` (task em background), containers `stardust-*`; scratchpad é apagado em reinícios
+- Interrupted or uncommitted paths and their ownership: nenhum
+- Latest reusable results and stale evidence: EV-22, EV-23; EV-18 superada por EV-19
+- Processes/ports started by the task and cleanup: containers `stardust-*` em execução; scratchpad é apagado em reinícios
 - Specific blockers: none
-- Next action: commit e PR (autorizados)
+- Next action: merge do #731, apontar o #732 para `main`, depois o #733
 
 ## Conclusion
 
 - State: `ready`
-- Next action: commit e PR (autorizados)
+- Next action: merge do #731, apontar o #732 para `main`, depois o #733
