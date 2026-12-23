@@ -33,6 +33,19 @@ Content-Type: application/json
   "answer": "escreva"
 }
 
+### Save the draft of the current block question
+PUT {{URL}}/star/{{STAR_ID}}/block-drafts/1
+Authorization: Bearer {{JWT}}
+Content-Type: application/json
+
+{
+  "assembly": {
+    "stacks": [
+      [{ "id": "show", "type": "show-text", "fields": { "text": "Olá" } }]
+    ]
+  }
+}
+
 ### Restart the story attempt
 DELETE {{URL}}/star/{{STAR_ID}}
 Authorization: Bearer {{JWT}}

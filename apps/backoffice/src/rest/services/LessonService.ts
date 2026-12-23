@@ -4,7 +4,7 @@ import type { RestClient } from '@stardust/core/global/interfaces'
 import type { Question } from '@stardust/core/lesson/abstracts'
 import { StoryAttempt } from '@stardust/core/lesson/entities'
 import type { TextBlockDto } from '@stardust/core/global/entities/dtos'
-import type { AudioVoice } from '@stardust/core/lesson/structures'
+import type { AudioVoice, BlockAssembly } from '@stardust/core/lesson/structures'
 
 type StoryAttemptMethods = Pick<
   ILessonService,
@@ -12,6 +12,7 @@ type StoryAttemptMethods = Pick<
   | 'advanceStoryAttempt'
   | 'registerStoryAttemptIncorrectAnswer'
   | 'registerStoryAttemptApprovedAnswer'
+  | 'saveStoryAttemptBlockDraft'
   | 'restartStoryAttempt'
   | 'completeStoryAttempt'
 >
@@ -49,6 +50,17 @@ const StoryAttemptRequests = (restClient: RestClient): StoryAttemptMethods => {
           questionPosition: questionPosition.value,
           answer: StoryAttempt.serializeAnswer(answer),
         },
+      )
+    },
+
+    async saveStoryAttemptBlockDraft(
+      starId: Id,
+      questionPosition: Integer,
+      assembly: BlockAssembly,
+    ) {
+      return await restClient.put(
+        `/lesson/attempts/star/${starId.value}/block-drafts/${questionPosition.value}`,
+        { assembly: assembly.dto },
       )
     },
 

@@ -5,6 +5,7 @@ import type { Question } from '@stardust/core/lesson/abstracts'
 import type { TextBlockDto } from '@stardust/core/global/entities/dtos'
 import type { AudioVoice } from '@stardust/core/lesson/structures'
 import type { UserAnswer } from '@stardust/core/global/structures'
+import type { BlockAssembly } from '@stardust/core/lesson/structures'
 import { StoryAttempt } from '@stardust/core/lesson/entities'
 
 type StoryAttemptMethodName =
@@ -12,6 +13,7 @@ type StoryAttemptMethodName =
   | 'advanceStoryAttempt'
   | 'registerStoryAttemptIncorrectAnswer'
   | 'registerStoryAttemptApprovedAnswer'
+  | 'saveStoryAttemptBlockDraft'
   | 'restartStoryAttempt'
   | 'completeStoryAttempt'
 
@@ -46,6 +48,17 @@ const StoryAttemptMethods = (
         questionPosition: questionPosition.value,
         answer: StoryAttempt.serializeAnswer(answer),
       },
+    )
+  },
+
+  async saveStoryAttemptBlockDraft(
+    starId: Id,
+    questionPosition: Integer,
+    assembly: BlockAssembly,
+  ) {
+    return await restClient.put(
+      `/lesson/attempts/star/${starId.value}/block-drafts/${questionPosition.value}`,
+      { assembly: assembly.dto },
     )
   },
 
