@@ -1,6 +1,8 @@
 import { ValidationError } from '#global/domain/errors/ValidationError'
 import type { TextBlockDto } from '#global/domain/entities/dtos/TextBlockDto'
 
+import { BlockAssembliesFaker } from '../../entities/fakers/BlockAssembliesFaker'
+import { TextBlocksFaker } from '../../entities/fakers/TextBlocksFaker'
 import { TextBlock } from '../TextBlock'
 import { TextBlockAudio } from '../TextBlockAudio'
 
@@ -143,5 +145,47 @@ describe('TextBlock Structure', () => {
     ['an empty caption', makeLottieDto({ lottie: { ...makeLottie(), caption: '' } })],
   ])('should reject %s', (_, dto) => {
     expect(() => TextBlock.create(dto)).toThrow(ValidationError)
+  })
+})
+
+describe('TextBlock Structure with blocks', () => {
+  const blocks = {
+    assembly: BlockAssembliesFaker.fakeDto(),
+    isRunnable: true,
+    inputs: ['Ana', '2'],
+  }
+  const dto: TextBlockDto = { type: 'blocks', content: 'Descrição', blocks }
+
+  it('should preserve the blocks data through creation, serialization and cloning', () => {
+    const textBlock = TextBlock.create(dto)
+    const renamed = textBlock.setTitle('Outro')
+
+    expect(textBlock.dto).toEqual(dto)
+    expect(textBlock.dto).not.toHaveProperty('isRunnable')
+    expect(textBlock.isBlocks.isTrue).toBe(true)
+    expect(textBlock.canHaveAudio.isFalse).toBe(true)
+    expect(renamed.blocks?.dto).toEqual(blocks)
+    expect(TextBlock.create(renamed.dto).dto).toEqual({ ...dto, title: 'Outro' })
+  })
+
+  it.each<[string, Partial<TextBlockDto>]>([
+    ['has no blocks data', { blocks: undefined }],
+    ['has an empty description', { content: ' ' }],
+    ['has a picture', { picture: 'image.png' }],
+    ['has the top level runnable flag', { isRunnable: false }],
+    ['has audio', { audio: makeAudioDto() }],
+    ['has lottie', { lottie: { fileName: 'a.json', highlightedBlocksCount: 0 } }],
+    ['has an invalid assembly', { blocks: { ...blocks, assembly: { stacks: [[]] } } }],
+  ])('should reject a blocks block that %s', (_, overrides) => {
+    expect(() => TextBlock.create({ ...dto, ...overrides })).toThrow(ValidationError)
+  })
+
+  it('should reject blocks data in another type', () => {
+    expect(() => TextBlock.create(makeDto({ blocks }))).toThrow(ValidationError)
+  })
+
+  it('should fake a valid blocks block', () => {
+    expect(TextBlocksFaker.fake({ type: 'blocks' }).isBlocks.isTrue).toBe(true)
+    expect(TextBlocksFaker.fake({ type: 'blocks', blocks }).blocks?.dto).toEqual(blocks)
   })
 })

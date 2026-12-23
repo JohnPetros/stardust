@@ -1,4 +1,5 @@
 import { Entity } from '#global/domain/abstracts/Entity'
+import type { BlockAssemblyDto } from '#global/domain/entities/dtos/BlockAssemblyDto'
 import { Id } from '#global/domain/structures/Id'
 import { Integer } from '#global/domain/structures/Integer'
 import { Logical } from '#global/domain/structures/Logical'
@@ -7,12 +8,18 @@ import { UserAnswer } from '#global/domain/structures/UserAnswer'
 import { StoryAttemptEnergyDepletedError } from '../errors/StoryAttemptEnergyDepletedError'
 import { StoryAttemptNotFinishedError } from '../errors/StoryAttemptNotFinishedError'
 import { StoryAttemptPositionConflictError } from '../errors/StoryAttemptPositionConflictError'
+import { BlockAssembly } from '../structures/BlockAssembly'
 import type { StorySequence } from '../structures/StorySequence'
 import type { StoryAttemptAnswerValue, StoryAttemptDto } from './dtos'
 
 type ApprovedAnswer = {
   questionPosition: Integer
   answer: StoryAttemptAnswerValue
+}
+
+type BlockDraft = {
+  questionPosition: Integer
+  assembly: BlockAssembly
 }
 
 type StoryAttemptProps = {
@@ -22,6 +29,7 @@ type StoryAttemptProps = {
   livesCount: Integer
   approvedAnswers: ApprovedAnswer[]
   incorrectQuestionPositions: Integer[]
+  blockDrafts: BlockDraft[]
   version: Integer
 }
 
@@ -50,6 +58,10 @@ export class StoryAttempt extends Entity<StoryAttemptProps> {
         incorrectQuestionPositions: dto.incorrectQuestionPositions.map((position) =>
           Integer.create(position, 'Posição da questão'),
         ),
+        blockDrafts: (dto.blockDrafts ?? []).map(({ questionPosition, assembly }) => ({
+          questionPosition: Integer.create(questionPosition, 'Posição da questão'),
+          assembly: BlockAssembly.create(assembly),
+        })),
         version: Integer.create(dto.version, 'Versão da tentativa'),
       },
       dto.id,
@@ -64,6 +76,7 @@ export class StoryAttempt extends Entity<StoryAttemptProps> {
       livesCount: StoryAttempt.INITIAL_LIVES_COUNT,
       approvedAnswers: [],
       incorrectQuestionPositions: [],
+      blockDrafts: [],
       version: 0,
     })
   }
@@ -74,6 +87,9 @@ export class StoryAttempt extends Entity<StoryAttemptProps> {
     if (SortableList.isSoratableList(value)) {
       return value.items.map((item) => item.originalPosition.value)
     }
+
+    // A block answer keeps only the assembly; the outputs of the run are not stored.
+    if (StoryAttempt.isBlockAnswer(value)) return { assembly: value.assembly }
 
     return value as StoryAttemptAnswerValue
   }
@@ -158,6 +174,25 @@ export class StoryAttempt extends Entity<StoryAttemptProps> {
     return UserAnswer.create(approved.answer).becomeVerified().becomeCorrect()
   }
 
+  getBlockDraft(questionPosition: Integer): BlockAssembly | null {
+    const draft = this.props.blockDrafts.find(
+      (item) => item.questionPosition.isEqualTo(questionPosition).isTrue,
+    )
+
+    return draft?.assembly ?? null
+  }
+
+  ensureCanSaveBlockDraft(questionPosition: Integer, sequence: StorySequence): void {
+    const isCurrentBlockQuestion =
+      questionPosition.isEqualTo(this.continuationPosition).isTrue &&
+      sequence.isQuestionAt(questionPosition).isTrue &&
+      sequence.getItem(questionPosition).question?.type.startsWith('block-')
+
+    if (!isCurrentBlockQuestion || this.getApprovedAnswer(questionPosition)) {
+      throw new StoryAttemptPositionConflictError()
+    }
+  }
+
   getPassedBlocksCount(sequence: StorySequence): Integer {
     return this.continuationPosition.isGreaterThan(sequence.blocksCount).isTrue
       ? sequence.blocksCount
@@ -198,6 +233,10 @@ export class StoryAttempt extends Entity<StoryAttemptProps> {
       incorrectQuestionPositions: this.props.incorrectQuestionPositions.map(
         (position) => position.value,
       ),
+      blockDrafts: this.props.blockDrafts.map((draft) => ({
+        questionPosition: draft.questionPosition.value,
+        assembly: draft.assembly.dto,
+      })),
       version: this.version.value,
     }
   }
@@ -209,6 +248,10 @@ export class StoryAttempt extends Entity<StoryAttemptProps> {
 
     if (isCurrentQuestion.isFalse) throw new StoryAttemptPositionConflictError()
     if (this.hasEnergy.isFalse) throw new StoryAttemptEnergyDepletedError()
+  }
+
+  private static isBlockAnswer(value: unknown): value is { assembly: BlockAssemblyDto } {
+    return typeof value === 'object' && value !== null && 'assembly' in value
   }
 
   private hasIncorrectAnswerAt(questionPosition: Integer): boolean {

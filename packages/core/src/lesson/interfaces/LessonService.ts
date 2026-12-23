@@ -8,6 +8,7 @@ import type {
   StoryAttemptDto,
 } from '../domain/entities/dtos'
 import type { AudioVoice } from '../domain/structures/AudioVoice'
+import type { BlockAssembly } from '../domain/structures/BlockAssembly'
 import type { AudioVoiceDto } from '../domain/structures/dtos'
 
 export interface LessonService {
@@ -55,6 +56,11 @@ export interface LessonService {
     questionPosition: Integer,
     answer: UserAnswer,
   ): Promise<RestResponse<StoryAttemptDto>>
+  saveStoryAttemptBlockDraft(
+    starId: Id,
+    questionPosition: Integer,
+    assembly: BlockAssembly,
+  ): Promise<RestResponse>
   restartStoryAttempt(starId: Id): Promise<RestResponse>
   completeStoryAttempt(starId: Id): Promise<RestResponse<StoryAttemptCompletionDto>>
 }

@@ -17,6 +17,7 @@ export class StoryAttemptsFaker {
       livesCount: StoryAttempt.INITIAL_LIVES_COUNT,
       approvedAnswers: [],
       incorrectQuestionPositions: [],
+      blockDrafts: [],
       version: 0,
       ...baseDto,
     }

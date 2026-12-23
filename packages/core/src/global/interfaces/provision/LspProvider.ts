@@ -1,8 +1,8 @@
-import type { CodeInput, LspCompletion } from '../../domain/types'
+import type { CodeInput, LspCompletion, LspRunOptions } from '../../domain/types'
 import type { LspResponse } from '../../responses'
 
 export interface LspProvider {
-  run(code: string): Promise<LspResponse>
+  run(code: string, options?: LspRunOptions): Promise<LspResponse>
   addInputs(codeInput: CodeInput, code: string): Promise<string>
   addFunctionCall(
     functionName: string,

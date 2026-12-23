@@ -12,3 +12,12 @@ export type {
   StoryAttemptCompletionDto,
   StoryAttemptDto,
 } from './StoryAttemptDto'
+export type {
+  BlockAssemblyAnswerDto,
+  BlockAssemblyQuestionDto,
+  BlockQuestionFeedbackDto,
+} from './BlockAssemblyQuestionDto'
+export type {
+  BlockExecutionAnswerValue,
+  BlockExecutionQuestionDto,
+} from './BlockExecutionQuestionDto'
