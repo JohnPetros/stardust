@@ -2,6 +2,8 @@ import { render, screen } from '@testing-library/react'
 
 import { UserAnswer } from '@stardust/core/global/structures'
 import {
+  BlockAssemblyQuestionsFaker,
+  BlockExecutionQuestionsFaker,
   CheckboxQuestionsFaker,
   DragAndDropListQuestionsFaker,
   DragAndDropQuestionsFaker,
@@ -19,6 +21,14 @@ const mockWidget =
     </div>
   )
 
+jest.mock('../../../StoryBlock', () => ({
+  StoryBlock: ({ question }: { question: { stem: { value: string } } }) => (
+    <p>{question.stem.value}</p>
+  ),
+}))
+jest.mock('../../../QuizStage/BlockQuestion', () => ({
+  BlockQuestion: (props: never) => mockWidget('block')(props),
+}))
 jest.mock('../../../QuizStage/SelectionQuestion', () => ({
   SelectionQuestion: (props: never) => mockWidget('selection')(props),
 }))
@@ -80,5 +90,19 @@ describe('StudentAnswerView', () => {
 
     expect(screen.getByText('Avatar Apollo')).toBeInTheDocument()
     expect(screen.getByText('escreva(1)')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['assembly', () => BlockAssemblyQuestionsFaker.fake({ stem: 'Monte.' })],
+    ['execution', () => BlockExecutionQuestionsFaker.fake({ stem: 'Monte.' })],
+  ])('should show the stem and the approved %s of blocks alone', (_, fakeQuestion) => {
+    render(
+      <StudentAnswerView question={fakeQuestion()} answer={UserAnswer.create('A')} />,
+    )
+
+    expect(screen.getByText('Monte.')).toBeInTheDocument()
+    expect(screen.getByTestId('block')).toHaveAttribute('data-readonly', 'true')
+    expect(screen.getByTestId('block')).toHaveTextContent('A')
+    expect(screen.queryByText('Você respondeu')).not.toBeInTheDocument()
   })
 })

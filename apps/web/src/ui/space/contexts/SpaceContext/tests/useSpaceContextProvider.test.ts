@@ -151,7 +151,15 @@ describe('useSpaceContextProvider', () => {
   it('should restart only the registered animation of the star and unregister it', () => {
     const { result } = Hook()
     const restart = jest.fn()
-    const animationRef = { current: { restart, stopAt: jest.fn(), setSpeed: jest.fn() } }
+    const animationRef = {
+      current: {
+        restart,
+        stopAt: jest.fn(),
+        setSpeed: jest.fn(),
+        playSegment: jest.fn(),
+        goToFrame: jest.fn(),
+      },
+    }
     let unregister = () => {}
 
     act(() => {

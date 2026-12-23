@@ -2,6 +2,7 @@ import { fireEvent, renderHook } from '@testing-library/react'
 
 import { Integer, UserAnswer } from '@stardust/core/global/structures'
 import {
+  BlockAssemblyQuestionsFaker,
   CheckboxQuestionsFaker,
   SelectionQuestionsFaker,
   TextBlocksFaker,
@@ -19,6 +20,11 @@ const selectionItem = StorySequenceItem.create({
 const checkboxItem = StorySequenceItem.create({
   position,
   content: CheckboxQuestionsFaker.fake(),
+})
+
+const blockItem = StorySequenceItem.create({
+  position,
+  content: BlockAssemblyQuestionsFaker.fake(),
 })
 
 const answered = () => UserAnswer.create('A')
@@ -139,5 +145,29 @@ describe('useStoryFooter', () => {
     Hook(selectionItem, answered())
 
     expect(playAudio).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['an unverified answer', answered(), 'disabled'],
+    ['a correct answer', verified(true), 'success'],
+    ['a wrong answer', verified(false), 'danger'],
+  ])('should resolve the state of a block question with %s', (_, userAnswer, state) => {
+    const { result } = Hook(blockItem, userAnswer)
+
+    expect(result.current.state).toBe(state)
+    expect(result.current.isBlockQuestion).toBe(true)
+  })
+
+  it.each([
+    ['<div data-block-workspace><div tabindex="0"></div></div>', '[tabindex]'],
+    ['<div class="blocklyWidgetDiv"><input></div>', 'input'],
+    ['<div class="blocklyDropDownDiv"><div tabindex="0"></div></div>', '[tabindex]'],
+  ])('should leave Enter to the blocks in %s', (markup, selector) => {
+    Hook(blockItem, verified(false))
+    document.body.innerHTML = markup
+
+    fireEvent.keyDown(document.body.querySelector(selector) as Element, { key: 'Enter' })
+
+    expect(onRetry).not.toHaveBeenCalled()
   })
 })

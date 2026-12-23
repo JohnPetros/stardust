@@ -41,12 +41,35 @@ jest.mock('../StoryHighlight', () => ({
 }))
 
 jest.mock('../StoryQuestion', () => ({
-  StoryQuestion: () => <div data-testid='story-question' />,
+  StoryQuestion: ({
+    onVerify,
+    onAttemptConflict,
+  }: {
+    onVerify: () => void
+    onAttemptConflict?: () => Promise<void>
+  }) => (
+    <div data-testid='story-question'>
+      <button type='button' onClick={onVerify}>
+        question-verify
+      </button>
+      <button type='button' onClick={() => onAttemptConflict?.()}>
+        question-conflict
+      </button>
+    </div>
+  ),
 }))
 
 jest.mock('../StoryFooter', () => ({
-  StoryFooter: ({ isBusy }: { isBusy: boolean }) => (
-    <div data-testid='story-footer'>{isBusy ? 'busy' : 'ready'}</div>
+  StoryFooter: ({
+    isBusy,
+    feedbackDetail,
+  }: {
+    isBusy: boolean
+    feedbackDetail?: string | null
+  }) => (
+    <div data-testid='story-footer' data-detail={feedbackDetail ?? ''}>
+      {isBusy ? 'busy' : 'ready'}
+    </div>
   ),
 }))
 
@@ -176,5 +199,26 @@ describe('LessonPageView', () => {
     View({ isCompleting: true })
 
     expect(screen.getByTestId('lesson-header')).toBeDisabled()
+  })
+
+  it('passes verification, conflict handling and feedback detail to the block question', async () => {
+    const onVerify = jest.fn()
+    const handleAttemptConflict = jest.fn().mockResolvedValue(undefined)
+
+    View({
+      isQuestionCurrent: true,
+      feedbackDetail: 'A saída esperada é 45',
+      onVerify,
+      handleAttemptConflict,
+    })
+    await userEvent.click(screen.getByText('question-verify'))
+    await userEvent.click(screen.getByText('question-conflict'))
+
+    expect(onVerify).toHaveBeenCalledTimes(1)
+    expect(handleAttemptConflict).toHaveBeenCalledTimes(1)
+    expect(screen.getByTestId('story-footer')).toHaveAttribute(
+      'data-detail',
+      'A saída esperada é 45',
+    )
   })
 })

@@ -21,6 +21,7 @@ type Props = {
   isOpen: boolean
   className: ClassNameValue
   onDragDown: VoidFunction
+  isDraggable?: boolean
 }
 
 export const AnimatedPanelView = ({
@@ -29,6 +30,7 @@ export const AnimatedPanelView = ({
   isOpen,
   className,
   onDragDown,
+  isDraggable = true,
 }: Props) => {
   const { animation, handleDragEnd } = useAnimatedPanel(isOpen, onDragDown)
 
@@ -37,7 +39,7 @@ export const AnimatedPanelView = ({
       variants={variants}
       animate={animation}
       initial='closed'
-      drag='y'
+      drag={isDraggable ? 'y' : false}
       dragConstraints={{ top: 0 }}
       dragElastic={0}
       dragMomentum={false}
