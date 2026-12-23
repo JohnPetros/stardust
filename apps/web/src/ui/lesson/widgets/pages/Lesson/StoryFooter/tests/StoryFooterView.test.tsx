@@ -76,4 +76,23 @@ describe('StoryFooterView', () => {
 
     expect(screen.queryByTestId('animation')).not.toBeInTheDocument()
   })
+
+  it.each([
+    ['success', 'Isso! A soma está certa.'],
+    ['danger', 'Confira a soma. A nave perdeu 1 de energia.'],
+  ] as const)('should explain the %s result when there is one', (state, detail) => {
+    View({ state, feedbackDetail: detail })
+
+    expect(screen.getByText(detail)).toBeInTheDocument()
+    expect(screen.queryByText('A nave perdeu 1 de energia.')).not.toBeInTheDocument()
+  })
+
+  it('should leave the verification of a block question to its activity', () => {
+    View({ state: 'disabled', isBlockQuestion: true })
+
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled()
+    expect(
+      screen.queryByRole('button', { name: 'Verificar resposta' }),
+    ).not.toBeInTheDocument()
+  })
 })

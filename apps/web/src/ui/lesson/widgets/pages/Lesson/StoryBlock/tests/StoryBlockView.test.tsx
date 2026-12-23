@@ -1,7 +1,13 @@
 import { render, screen } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 
+import { TextBlocksFaker } from '@stardust/core/lesson/entities/fakers'
+
 import { StoryBlockView } from '../StoryBlockView'
+
+jest.mock('../BlockExample', () => ({
+  BlockExample: () => <div data-testid='block-example' />,
+}))
 
 jest.mock('@/ui/global/widgets/components/Mdx', () => ({
   Mdx: ({ children }: { children: string }) => <div data-testid='mdx'>{children}</div>,
@@ -95,5 +101,12 @@ describe('StoryBlockView', () => {
     const { container } = View({ tone: 'info', label: 'Informação' })
 
     expect(container.querySelector('img')).toBeInTheDocument()
+  })
+
+  it('should speak the description of a block example before showing it', () => {
+    View({ isBlocks: true, blocks: TextBlocksFaker.fake({ type: 'blocks' }).blocks })
+
+    expect(screen.getByTestId('mdx')).toHaveTextContent('A nave decolou.')
+    expect(screen.getByTestId('block-example')).toBeInTheDocument()
   })
 })

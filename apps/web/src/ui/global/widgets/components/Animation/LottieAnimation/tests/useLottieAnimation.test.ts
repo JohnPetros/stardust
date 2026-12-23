@@ -221,4 +221,83 @@ describe('useLottieAnimation', () => {
     expect(secondOnLoad).toHaveBeenCalledTimes(1)
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
+
+  describe('frames', () => {
+    function createPlayer() {
+      const listeners = new Set<() => void>()
+      const animationItem = {
+        loop: true,
+        addEventListener: jest.fn((_: string, listener: () => void) => {
+          listeners.add(listener)
+        }),
+        removeEventListener: jest.fn((_: string, listener: () => void) => {
+          listeners.delete(listener)
+        }),
+        resetSegments: jest.fn(),
+      }
+      const player = { animationItem, playSegments: jest.fn(), goToAndStop: jest.fn() }
+
+      return {
+        player,
+        animationItem,
+        complete: () => {
+          for (const listener of [...listeners]) listener()
+        },
+        lottieRef: { current: player } as unknown as Params['lottieRef'],
+      }
+    }
+
+    it('should play the segment once and resolve when it ends', async () => {
+      const { player, animationItem, complete, lottieRef } = createPlayer()
+      const { result } = Hook({ lottieRef, src: createUrl() })
+      const onEnd = jest.fn()
+
+      const playing = result.current.playSegment(10, 40).then(onEnd)
+      await Promise.resolve()
+      expect(onEnd).not.toHaveBeenCalled()
+      complete()
+      await playing
+
+      expect(animationItem.loop).toBe(false)
+      expect(player.playSegments).toHaveBeenCalledWith([10, 40], true)
+      expect(onEnd).toHaveBeenCalledTimes(1)
+      expect(animationItem.removeEventListener).toHaveBeenCalledTimes(1)
+    })
+
+    it('should end the pending segment when another one starts', async () => {
+      const { lottieRef } = createPlayer()
+      const { result } = Hook({ lottieRef, src: createUrl() })
+
+      const first = result.current.playSegment(0, 10)
+      void result.current.playSegment(10, 20)
+
+      await expect(first).resolves.toBeUndefined()
+    })
+
+    it('should resolve the pending segment on unmount', async () => {
+      const { lottieRef } = createPlayer()
+      const { result, unmount } = Hook({ lottieRef, src: createUrl() })
+
+      const playing = result.current.playSegment(0, 10)
+      unmount()
+
+      await expect(playing).resolves.toBeUndefined()
+    })
+
+    it('should resolve at once when the player is not ready', async () => {
+      const { result } = Hook({ lottieRef: { current: null }, src: createUrl() })
+
+      await expect(result.current.playSegment(0, 10)).resolves.toBeUndefined()
+    })
+
+    it('should go to a frame counted from the start of the file', () => {
+      const { player, animationItem, lottieRef } = createPlayer()
+      const { result } = Hook({ lottieRef, src: createUrl() })
+
+      result.current.goToFrame(30)
+
+      expect(animationItem.resetSegments).toHaveBeenCalledWith(true)
+      expect(player.goToAndStop).toHaveBeenCalledWith(30, true)
+    })
+  })
 })

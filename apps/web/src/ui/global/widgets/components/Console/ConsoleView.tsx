@@ -11,6 +11,8 @@ export type Props = {
   onDragDown: VoidFunction
   onClose: VoidFunction
   positionMode: 'absolute' | 'fixed'
+  /** For a short panel: the list scrolls, so the panel is closed by its button only. */
+  isScrollable?: boolean
 }
 
 export const ConsoleView = ({
@@ -20,6 +22,7 @@ export const ConsoleView = ({
   onDragDown,
   onClose,
   positionMode,
+  isScrollable = false,
 }: Props) => {
   const positionClassName =
     positionMode === 'fixed'
@@ -31,6 +34,7 @@ export const ConsoleView = ({
       isOpen={isOpen}
       height={panelHeight}
       onDragDown={onDragDown}
+      isDraggable={!isScrollable}
       className={positionClassName}
     >
       <div className='border-b border-gray-400 px-6 py-2'>
@@ -40,7 +44,12 @@ export const ConsoleView = ({
             <strong className='text-gray-200'>Saída</strong>
           </div>
           <Tooltip direction='bottom' content='Fechar console'>
-            <button type='button' onClick={onClose} tabIndex={isOpen ? undefined : -1}>
+            <button
+              type='button'
+              aria-label='Fechar console'
+              onClick={onClose}
+              tabIndex={isOpen ? undefined : -1}
+            >
               <Icon
                 name='simple-arrow-down'
                 className='text-lg text-gray-400'
@@ -52,7 +61,7 @@ export const ConsoleView = ({
       </div>
 
       {outputs.length > 0 ? (
-        <ul className='px-6 py-2'>
+        <ul className={isScrollable ? 'max-h-14 overflow-y-auto px-6 py-2' : 'px-6 py-2'}>
           {outputs.map((output, index) => (
             <li key={`${index}-${output}`} className='block text-sm text-gray-300'>
               {output}
