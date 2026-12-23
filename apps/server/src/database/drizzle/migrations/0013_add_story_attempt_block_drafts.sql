@@ -1,0 +1,1 @@
+ALTER TABLE "story_attempts" ADD COLUMN "block_drafts" jsonb DEFAULT '{}'::jsonb NOT NULL;
