@@ -9,9 +9,15 @@ export function useAudioContextProvider(isDefaultAudioDisabled: boolean) {
   const [isAudioDisabled, setIsAudioDisabled] = useState(isDefaultAudioDisabled)
 
   const contextValue: AudioContextValue = useMemo(() => {
-    function playAudio(audioFile: string) {
+    async function playAudio(audioFile: string) {
       if (isAudioDisabled) return
-      new Audio(`/audios/${audioFile}`).play()
+
+      try {
+        await new Audio(`/audios/${audioFile}`).play()
+      } catch {
+        // The browser blocks sounds before the first interaction with the page. They are
+        // only a complement, so the screen goes on without them.
+      }
     }
 
     async function toggleAudioDisability() {
