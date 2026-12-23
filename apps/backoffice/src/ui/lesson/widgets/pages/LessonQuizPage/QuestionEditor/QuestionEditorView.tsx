@@ -5,6 +5,7 @@ import { CheckboxQuestionEditor } from '../CheckboxEditor'
 import { DragAndDropListQuestionEditor } from './DragAndDropListQuestionEditor'
 import { OpenQuestionEditor } from './OpenQuestionEditor'
 import { DragAndDropQuestionEditor } from './DragAndDropQuestionEditor'
+import { BlockQuestionSummary } from './BlockQuestionSummary'
 
 type Props = {
   selectedQuestionType: QuestionType
@@ -18,6 +19,8 @@ export const QuestionEditorView = ({ selectedQuestionType }: Props) => {
       {selectedQuestionType === 'open' && <OpenQuestionEditor />}
       {selectedQuestionType === 'drag-and-drop-list' && <DragAndDropListQuestionEditor />}
       {selectedQuestionType === 'drag-and-drop' && <DragAndDropQuestionEditor />}
+      {(selectedQuestionType === 'block-assembly' ||
+        selectedQuestionType === 'block-execution') && <BlockQuestionSummary />}
     </div>
   )
 }

@@ -20,8 +20,10 @@ jest.mock('../BlockRunnableField', () => ({
 jest.mock('../BlockActions', () => ({ BlockActions: () => null }))
 
 describe('TextBlockCardView', () => {
-  const View = (type: 'default' | 'lottie') => {
+  const View = (type: 'default' | 'lottie' | 'blocks') => {
     const isLottie = type === 'lottie'
+    const isBlocks = type === 'blocks'
+    const isEditable = !isLottie && !isBlocks
     const item: TextBlockEditorItem = {
       ...TextBlocksFaker.fakeDto({ type }),
       id: 'block-id',
@@ -33,10 +35,11 @@ describe('TextBlockCardView', () => {
         item={item}
         isExpanded
         isLottie={isLottie}
+        isBlocks={isBlocks}
         previewContent={item.content}
-        canShowPictureField={!isLottie}
+        canShowPictureField={isEditable}
         canShowRunnableField={false}
-        canHaveAudio={!isLottie}
+        canHaveAudio={isEditable}
         hasStoredAudioFile={false}
         isGenerateAudioDisabled={false}
         audioVoices={[]}
@@ -62,6 +65,21 @@ describe('TextBlockCardView', () => {
     const item = View('lottie')
 
     expect(screen.getByText(item.lottie?.fileName as string)).toBeInTheDocument()
+    expect(
+      screen.getByText('Este bloco só pode ser movido ou removido.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.queryByText('controles de áudio')).not.toBeInTheDocument()
+    expect(screen.queryByText('campo de imagem')).not.toBeInTheDocument()
+    expect(screen.queryByText('campo de execução')).not.toBeInTheDocument()
+  })
+
+  it('should render a blocks block without editable fields', () => {
+    const item = View('blocks')
+
+    expect(screen.getByText('blocks')).toBeInTheDocument()
+    expect(screen.getByText('Número de blocos')).toBeInTheDocument()
+    expect(screen.getAllByText(item.content).length).toBeGreaterThan(0)
     expect(
       screen.getByText('Este bloco só pode ser movido ou removido.'),
     ).toBeInTheDocument()

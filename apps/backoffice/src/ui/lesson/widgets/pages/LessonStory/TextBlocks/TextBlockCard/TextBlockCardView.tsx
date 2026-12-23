@@ -5,6 +5,7 @@ import type { TextBlockEditorItem } from '../../types'
 import { BlockActions } from './BlockActions'
 import { BlockAudioControls } from './BlockAudioControls'
 import { BlockContentField } from './BlockContentField'
+import { BlockExampleDetails } from './BlockExampleDetails'
 import { BlockLottieDetails } from './BlockLottieDetails'
 import { BlockPictureField } from './BlockPictureField'
 import { BlockPreview } from './BlockPreview'
@@ -16,6 +17,7 @@ type Props = {
   isExpanded: boolean
   previewContent: string
   isLottie: boolean
+  isBlocks: boolean
   canShowPictureField: boolean
   canShowRunnableField: boolean
   canHaveAudio: boolean
@@ -47,6 +49,7 @@ export const TextBlockCardView = ({
   isExpanded,
   previewContent,
   isLottie,
+  isBlocks,
   canShowPictureField,
   canShowRunnableField,
   canHaveAudio,
@@ -89,11 +92,13 @@ export const TextBlockCardView = ({
 
       <CollapsibleContent className='border-t border-zinc-800 px-4 py-4'>
         <div className='space-y-4'>
-          {isLottie ? (
-            item.lottie && (
-              <BlockLottieDetails description={item.content} lottie={item.lottie} />
-            )
-          ) : (
+          {isLottie && item.lottie && (
+            <BlockLottieDetails description={item.content} lottie={item.lottie} />
+          )}
+          {isBlocks && item.blocks && (
+            <BlockExampleDetails description={item.content} blocks={item.blocks} />
+          )}
+          {!isLottie && !isBlocks && (
             <BlockContentField
               label={contentLabel}
               value={item.content}

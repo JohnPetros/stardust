@@ -13,6 +13,7 @@ const TYPE_CLASSNAME: Record<TextBlockEditorItem['type'], string> = {
   code: 'border-zinc-500/50 bg-zinc-800 text-zinc-200',
   image: 'border-cyan-500/40 bg-cyan-500/10 text-cyan-200',
   lottie: 'border-violet-500/40 bg-violet-500/10 text-violet-200',
+  blocks: 'border-orange-500/40 bg-orange-500/10 text-orange-200',
 }
 
 export const BlockTypeBadgeView = ({ type }: Props) => {
