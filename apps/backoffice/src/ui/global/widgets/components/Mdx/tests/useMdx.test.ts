@@ -1,6 +1,7 @@
 import { renderHook } from '@testing-library/react'
 
 import { TextBlock } from '@stardust/core/global/structures'
+import { TextBlocksFaker } from '@stardust/core/lesson/entities/fakers'
 
 import { formatSpecialCharacters } from '../formatSpecialCharacters'
 import { useMdx } from '../useMdx'
@@ -22,6 +23,18 @@ describe('useMdx', () => {
     const [mdx] = result.current.parseTextBlocksToMdx([textBlock])
 
     expect(mdx).toMatch(/^<Text key=\{'block-key'\}\s+hasAnimation=\{false\}>/)
+    expect(mdx).toContain(`>${formatSpecialCharacters(description, 'encode')}</Text>`)
+    expect(mdx).not.toContain(description)
+  })
+
+  it('should parse a blocks block to a text with the encoded description', () => {
+    const description = 'Guarde o {combustível} <agora>'
+    const textBlock = TextBlocksFaker.fake({ type: 'blocks', content: description })
+    const { result } = Hook()
+
+    const [mdx] = result.current.parseTextBlocksToMdx([textBlock])
+
+    expect(mdx).toMatch(/^<Text key=\{'block-key'\}\s+title=/)
     expect(mdx).toContain(`>${formatSpecialCharacters(description, 'encode')}</Text>`)
     expect(mdx).not.toContain(description)
   })
