@@ -66,6 +66,7 @@
     "ai": "^6.0.219",
     "apexcharts": "^6.7.0",
     "autoprefixer": "10.5.4",
+    "blockly": "^13.5.1",
     "framer-motion": "12.43.0",
     "html-to-image": "^1.11.13",
     "immer": "^11.1.18",
