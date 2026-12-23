@@ -13096,11 +13096,377 @@
           {
             "type": "default",
             "content": "Respire fundo, recruta. A exploração está só começando."
+          },
+          {
+            "type": "blocks",
+            "content": "A nave guarda o nível de combustível em uma variável e depois mostra o valor.",
+            "blocks": {
+              "assembly": {
+                "stacks": [
+                  [
+                    {
+                      "id": "create-fuel",
+                      "type": "create-variable",
+                      "fields": {
+                        "name": "combustivel"
+                      },
+                      "inputs": {
+                        "value": {
+                          "id": "fuel-value",
+                          "type": "number",
+                          "fields": {
+                            "value": 75
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "show-fuel",
+                      "type": "show-value",
+                      "inputs": {
+                        "value": {
+                          "id": "get-fuel",
+                          "type": "get-variable",
+                          "fields": {
+                            "name": "combustivel"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                ]
+              },
+              "isRunnable": true
+            }
+          },
+          {
+            "type": "default",
+            "content": "Agora é com você, recruta: execute o próximo programa e veja quanto a nave tem ao somar o tanque com a reserva."
+          },
+          {
+            "type": "blocks",
+            "content": "O programa soma o combustível com a reserva e mostra o total.",
+            "blocks": {
+              "assembly": {
+                "stacks": [
+                  [
+                    {
+                      "id": "create-fuel",
+                      "type": "create-variable",
+                      "fields": {
+                        "name": "combustivel"
+                      },
+                      "inputs": {
+                        "value": {
+                          "id": "fuel-value",
+                          "type": "number",
+                          "fields": {
+                            "value": 75
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "create-reserve",
+                      "type": "create-variable",
+                      "fields": {
+                        "name": "reserva"
+                      },
+                      "inputs": {
+                        "value": {
+                          "id": "reserve-value",
+                          "type": "number",
+                          "fields": {
+                            "value": 25.5
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "create-total",
+                      "type": "create-variable",
+                      "fields": {
+                        "name": "total"
+                      },
+                      "inputs": {
+                        "value": {
+                          "id": "sum",
+                          "type": "calculate",
+                          "fields": {
+                            "operator": "+"
+                          },
+                          "inputs": {
+                            "a": {
+                              "id": "get-fuel",
+                              "type": "get-variable",
+                              "fields": {
+                                "name": "combustivel"
+                              }
+                            },
+                            "b": {
+                              "id": "get-reserve",
+                              "type": "get-variable",
+                              "fields": {
+                                "name": "reserva"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "show-total",
+                      "type": "show-value",
+                      "inputs": {
+                        "value": {
+                          "id": "get-total",
+                          "type": "get-variable",
+                          "fields": {
+                            "name": "total"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                ]
+              },
+              "isRunnable": true
+            }
           }
         ],
         "number": 1,
         "planet_id": "8f63bbe8-1a61-5e02-8203-02b2cced2c0e",
-        "questions": [],
+        "questions": [
+          {
+            "type": "block-assembly",
+            "stem": "O painel precisa do combustível total antes da decolagem. Complete o programa: crie a variável *total* com a soma de *combustivel* e *reserva* e mostre o valor.",
+            "picture": "panda-olhando-computador.jpg",
+            "activity": {
+              "allowedBlocks": [
+                {
+                  "type": "show-value",
+                  "maxCount": 1
+                },
+                {
+                  "type": "create-variable",
+                  "maxCount": 3
+                },
+                {
+                  "type": "get-variable"
+                },
+                {
+                  "type": "number",
+                  "maxCount": 2
+                },
+                {
+                  "type": "calculate",
+                  "maxCount": 1
+                }
+              ],
+              "initialAssembly": {
+                "stacks": [
+                  [
+                    {
+                      "id": "create-fuel",
+                      "type": "create-variable",
+                      "fields": {
+                        "name": "combustivel"
+                      },
+                      "inputs": {
+                        "value": {
+                          "id": "fuel-value",
+                          "type": "number",
+                          "fields": {
+                            "value": 75
+                          }
+                        }
+                      },
+                      "isLocked": true
+                    },
+                    {
+                      "id": "create-reserve",
+                      "type": "create-variable",
+                      "fields": {
+                        "name": "reserva"
+                      },
+                      "inputs": {
+                        "value": {
+                          "id": "reserve-value",
+                          "type": "number",
+                          "fields": {
+                            "value": 25.5
+                          }
+                        }
+                      },
+                      "isLocked": true
+                    }
+                  ]
+                ]
+              }
+            },
+            "acceptedAssemblies": [
+              {
+                "stacks": [
+                  [
+                    {
+                      "id": "create-fuel",
+                      "type": "create-variable",
+                      "fields": {
+                        "name": "combustivel"
+                      },
+                      "inputs": {
+                        "value": {
+                          "id": "fuel-value",
+                          "type": "number",
+                          "fields": {
+                            "value": 75
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "create-reserve",
+                      "type": "create-variable",
+                      "fields": {
+                        "name": "reserva"
+                      },
+                      "inputs": {
+                        "value": {
+                          "id": "reserve-value",
+                          "type": "number",
+                          "fields": {
+                            "value": 25.5
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "create-total",
+                      "type": "create-variable",
+                      "fields": {
+                        "name": "total"
+                      },
+                      "inputs": {
+                        "value": {
+                          "id": "sum",
+                          "type": "calculate",
+                          "fields": {
+                            "operator": "+"
+                          },
+                          "inputs": {
+                            "a": {
+                              "id": "get-fuel",
+                              "type": "get-variable",
+                              "fields": {
+                                "name": "combustivel"
+                              }
+                            },
+                            "b": {
+                              "id": "get-reserve",
+                              "type": "get-variable",
+                              "fields": {
+                                "name": "reserva"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "show-total",
+                      "type": "show-value",
+                      "inputs": {
+                        "value": {
+                          "id": "get-total",
+                          "type": "get-variable",
+                          "fields": {
+                            "name": "total"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                ]
+              }
+            ],
+            "feedback": {
+              "approved": "Você guardou a soma em *total* e mostrou o valor no painel.",
+              "incorrect": "Confira se *total* recebe a soma de *combustivel* com *reserva* e se o programa mostra *total*."
+            }
+          },
+          {
+            "type": "block-execution",
+            "stem": "A decolagem vai gastar *30* de combustível. Monte o programa que mostra no painel quanto vai sobrar.",
+            "picture": "panda-olhando-computador.jpg",
+            "activity": {
+              "allowedBlocks": [
+                {
+                  "type": "show-value",
+                  "maxCount": 1
+                },
+                {
+                  "type": "create-variable",
+                  "maxCount": 1
+                },
+                {
+                  "type": "get-variable",
+                  "maxCount": 1
+                },
+                {
+                  "type": "number",
+                  "maxCount": 2
+                },
+                {
+                  "type": "calculate",
+                  "maxCount": 1
+                }
+              ],
+              "initialAssembly": {
+                "stacks": [
+                  [
+                    {
+                      "id": "create-fuel",
+                      "type": "create-variable",
+                      "fields": {
+                        "name": "combustivel"
+                      },
+                      "inputs": {
+                        "value": {
+                          "id": "fuel-value",
+                          "type": "number",
+                          "fields": {
+                            "value": 75
+                          }
+                        }
+                      },
+                      "isLocked": true
+                    }
+                  ]
+                ]
+              }
+            },
+            "inputs": [],
+            "acceptedOutputs": [["45"]],
+            "scene": {
+              "kind": "lottie",
+              "file": "provisional-ship-panel.json",
+              "description": "Painel da nave que acende e mostra o valor calculado pelo programa.",
+              "caption": "Painel da nave",
+              "reactions": [
+                {
+                  "when": "any-output",
+                  "segment": [1, 30],
+                  "showValue": true
+                }
+              ]
+            },
+            "feedback": {
+              "approved": "O painel mostra *45*: o combustível que sobra depois da decolagem.",
+              "incorrect": "O painel precisa mostrar o combustível que sobra depois de gastar *30*.",
+              "programError": "O programa parou com um erro. Veja o bloco marcado e a mensagem na Saída."
+            }
+          }
+        ],
         "is_available": true,
         "is_challenge": false,
         "description": "Estrela de história sobre lógica de programação."
