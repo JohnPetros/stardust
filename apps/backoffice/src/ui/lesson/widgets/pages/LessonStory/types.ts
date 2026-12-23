@@ -1,13 +1,7 @@
 import type { TextBlockDto } from '@stardust/core/global/entities/dtos'
 
 export type SupportedTextBlockType =
-  | 'default'
-  | 'user'
-  | 'alert'
-  | 'quote'
-  | 'code'
-  | 'image'
-  | 'lottie'
+  'default' | 'user' | 'alert' | 'quote' | 'code' | 'image' | 'lottie'
 
 export type AddableTextBlockType = Exclude<SupportedTextBlockType, 'lottie'>
 

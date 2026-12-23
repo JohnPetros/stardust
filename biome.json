@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.3.15/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
   "linter": {
     "enabled": true,
     "rules": {
@@ -93,6 +93,12 @@
   "overrides": [
     {
       "includes": ["apps/server/src/database/drizzle/migrations/meta/*.json"],
+      "formatter": {
+        "enabled": false
+      }
+    },
+    {
+      "includes": ["**/*.md"],
       "formatter": {
         "enabled": false
       }

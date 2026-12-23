@@ -9,8 +9,7 @@ import { CodeSnippetView } from './CodeSnippetView'
 import { useRestContext } from '@/ui/global/hooks/useRestContext'
 
 export type LessonCodeExplanation =
-  | { source: 'story'; chunkIndex: number }
-  | { source: 'quiz' }
+  { source: 'story'; chunkIndex: number } | { source: 'quiz' }
 
 export type CodeSnippetProps = {
   code: string

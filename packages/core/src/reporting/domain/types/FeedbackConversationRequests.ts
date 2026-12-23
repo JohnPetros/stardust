@@ -38,8 +38,7 @@ export type LegacyMarkFeedbackReportAsReadRequest = {
 }
 
 export type MarkFeedbackReportAsReadRequest =
-  | MarkUserFeedbackReportAsReadRequest
-  | LegacyMarkFeedbackReportAsReadRequest
+  MarkUserFeedbackReportAsReadRequest | LegacyMarkFeedbackReportAsReadRequest
 
 export type FeedbackReportsListingRequest = {
   search?: string
