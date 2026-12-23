@@ -164,6 +164,10 @@ title and body contract:
 Dependabot PR titles are translated automatically by
 `.github/workflows/dependabot-pr-title.yaml`.
 
+Dependabot splits minor and patch updates into groups by area (`react-router`, `react`,
+`ai`, `radix-ui`, `testing`, `tooling`), and `patch-and-minor` takes the rest. Add a group
+in `.github/dependabot.yml` when packages must move together or often break CI.
+
 ### 7. Review and integrate
 
 After publishing, wait for the CI and the review, and fix failures and review
