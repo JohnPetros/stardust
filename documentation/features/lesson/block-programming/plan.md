@@ -1,10 +1,10 @@
 ---
 title: Questões e exemplos de programação em blocos na história — plan
 spec: ./spec.md
-spec_revision: 7
+spec_revision: 8
 evaluation: ./evaluation.md
-status: in_progress
-updated_at: 2026-12-22
+status: completed
+updated_at: 2026-12-24
 ---
 
 # Plan — Questões e exemplos de programação em blocos na história
