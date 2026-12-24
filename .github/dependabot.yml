@@ -5,7 +5,82 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    # Every group below can have an open PR, plus the packages excluded from the last group.
+    open-pull-requests-limit: 10
+    # A package joins the first group it matches, so `patch-and-minor` must stay last.
     groups:
+      react-router:
+        applies-to: version-updates
+        patterns:
+          - "react-router"
+          - "@react-router/*"
+        update-types:
+          - minor
+          - patch
+      react:
+        applies-to: version-updates
+        patterns:
+          - "react"
+          - "react-dom"
+          - "@types/react"
+          - "@types/react-dom"
+        update-types:
+          - minor
+          - patch
+      ai:
+        applies-to: version-updates
+        patterns:
+          - "ai"
+          - "@ai-sdk/*"
+          - "@openrouter/*"
+          - "@mastra/*"
+          - "@modelcontextprotocol/*"
+        update-types:
+          - minor
+          - patch
+      radix-ui:
+        applies-to: version-updates
+        patterns:
+          - "radix-ui"
+          - "@radix-ui/*"
+        update-types:
+          - minor
+          - patch
+      testing:
+        applies-to: version-updates
+        patterns:
+          - "jest"
+          - "jest-*"
+          - "ts-jest*"
+          - "babel-jest"
+          - "babel-preset-jest"
+          - "@types/jest"
+          - "@testing-library/*"
+          - "@playwright/*"
+          - "@stryker-mutator/*"
+          - "supertest"
+          - "@types/supertest"
+        update-types:
+          - minor
+          - patch
+      tooling:
+        applies-to: version-updates
+        patterns:
+          - "typescript"
+          - "@biomejs/*"
+          - "turbo"
+          - "vite"
+          - "vite-*"
+          - "@vitejs/*"
+          - "tsup"
+          - "tsx"
+          - "husky"
+          - "@commitlint/*"
+          - "commitlint-*"
+          - "dependency-cruiser"
+        update-types:
+          - minor
+          - patch
       patch-and-minor:
         applies-to: version-updates
         patterns:

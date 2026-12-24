@@ -220,10 +220,6 @@ export function useChallengeEditorPage({
   }
 
   useEffect(() => {
-    if (allFields && !form.formState.isSubmitSuccessful) setIsActionSuccess(false)
-  }, [allFields, form.formState.isSubmitSuccessful])
-
-  useEffect(() => {
     if (allFields) {
       setIsActionFailure(false)
       return
@@ -234,6 +230,8 @@ export function useChallengeEditorPage({
 
   useEffect(() => {
     const subscription = form.watch((value, { name }) => {
+      // Only field changes carry a name; a form reset does not.
+      if (name) setIsActionSuccess(false)
       if (
         !value.isEvaluatedByFunction ||
         !name?.includes('function') ||
