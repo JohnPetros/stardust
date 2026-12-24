@@ -27,6 +27,7 @@ const SUPPORTED_TEXT_BLOCK_TYPES: SupportedTextBlockType[] = [
   'code',
   'image',
   'lottie',
+  'blocks',
 ]
 
 const DEFAULT_BLOCK_CONTENT: Record<AddableTextBlockType, string> = {
@@ -62,6 +63,7 @@ function toEditorItem(textBlock: TextBlockDto): TextBlockEditorItem {
     isRunnable: textBlock.isRunnable,
     audio: textBlock.audio,
     lottie: textBlock.lottie,
+    blocks: textBlock.blocks,
   }
 }
 
@@ -76,6 +78,7 @@ function toPersistedTextBlock(textBlock: TextBlockEditorItem): TextBlockDto {
     isRunnable: textBlock.type === 'code' ? Boolean(textBlock.isRunnable) : undefined,
     audio: textBlock.audio,
     lottie: textBlock.lottie,
+    blocks: textBlock.blocks,
   }
 }
 
@@ -261,6 +264,7 @@ export function useLessonStoryPage({ lessonService, toastProvider, starId }: Par
       type: persistedBlocks[index].type as SupportedTextBlockType,
       audio: persistedBlocks[index].audio,
       lottie: persistedBlocks[index].lottie,
+      blocks: persistedBlocks[index].blocks,
     }))
   }
 

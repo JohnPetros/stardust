@@ -14,6 +14,8 @@ const QUESTION_TYPE_LABELS: Record<QuestionType, string> = {
   checkbox: 'Checkbox',
   'drag-and-drop-list': 'Ordenação',
   'drag-and-drop': 'Arrastar e soltar',
+  'block-assembly': 'Montagem com blocos',
+  'block-execution': 'Execução com blocos',
 }
 
 type Props = {

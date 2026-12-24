@@ -1,9 +1,8 @@
-import type { QuestionType } from '@stardust/core/lesson/types'
-
 import { Button } from '@/ui/shadcn/components/button'
+import type { AddableQuestionType } from '@/ui/lesson/contexts/QuizContext/QuizContextValue'
 
 type Props = {
-  onSelectQuestion: (questionType: QuestionType) => void
+  onSelectQuestion: (questionType: AddableQuestionType) => void
 }
 
 export const QuizBankView = ({ onSelectQuestion }: Props) => {

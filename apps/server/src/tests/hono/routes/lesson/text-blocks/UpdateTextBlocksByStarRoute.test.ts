@@ -213,4 +213,93 @@ describe('[PUT] /lesson/text-blocks/star/:starId', () => {
       before,
     )
   })
+
+  const assembly = {
+    stacks: [[{ id: 'show', type: 'show-text', fields: { text: 'Oi' } }]],
+  }
+  const blocksBlock: TextBlockDto = {
+    type: 'blocks',
+    content: 'Um programa que cumprimenta',
+    blocks: { assembly, isRunnable: true, inputs: ['Ana'] },
+  }
+
+  it('should persist a blocks block', async () => {
+    ENV.godAccountIds = [auth.getAccountId()]
+
+    const response = await request(hono.server)
+      .put(`/lesson/text-blocks/star/${stars[0].id}`)
+      .set(auth.getAuthorizationHeader())
+      .send({ textBlocks: [blocksBlock] })
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.ok)
+    expect(response.body).toEqual([blocksBlock])
+    const [star] = await database
+      .select({ texts: starModel.texts })
+      .from(starModel)
+      .where(eq(starModel.id, stars[0].id))
+    expect(star.texts).toEqual([blocksBlock])
+  })
+
+  const { blocks: blocksData, ...blockWithoutBlocks } = blocksBlock
+
+  it.each([
+    ['without blocks data', blockWithoutBlocks],
+    ['with a blank description', { ...blocksBlock, content: '   ' }],
+    ['with a picture', { ...blocksBlock, picture: 'first.jpg' }],
+    ['with a top level isRunnable', { ...blocksBlock, isRunnable: false }],
+    [
+      'with an audio',
+      {
+        ...blocksBlock,
+        audio: { fileName: 'audio.mp3', voice: 'panda', status: 'completed' },
+      },
+    ],
+    [
+      'with a lottie',
+      { ...blocksBlock, lottie: { fileName: 'a.json', highlightedBlocksCount: 0 } },
+    ],
+    ['with blocks data on another type', { ...blocksBlock, type: 'default' }],
+    [
+      'with an invalid assembly',
+      {
+        ...blocksBlock,
+        blocks: {
+          isRunnable: false,
+          assembly: { stacks: [[{ id: 'a', type: 'unknown' }]] },
+        },
+      },
+    ],
+    [
+      'with loose blocks',
+      {
+        ...blocksBlock,
+        blocks: {
+          isRunnable: false,
+          assembly: {
+            stacks: [
+              assembly.stacks[0],
+              [{ id: 'other', type: 'show-text', fields: { text: 'Oi' } }],
+            ],
+          },
+        },
+      },
+    ],
+  ])('should reject a blocks block %s and keep the content', async (_, block) => {
+    ENV.godAccountIds = [auth.getAccountId()]
+    await database
+      .update(starModel)
+      .set({ texts: blocks })
+      .where(eq(starModel.id, stars[0].id))
+    const before = await database.select().from(starModel).orderBy(asc(starModel.id))
+
+    const response = await request(hono.server)
+      .put(`/lesson/text-blocks/star/${stars[0].id}`)
+      .set(auth.getAuthorizationHeader())
+      .send({ textBlocks: [block] })
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.badRequest)
+    expect(await database.select().from(starModel).orderBy(asc(starModel.id))).toEqual(
+      before,
+    )
+  })
 })

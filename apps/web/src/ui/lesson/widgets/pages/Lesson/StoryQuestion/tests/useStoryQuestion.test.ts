@@ -1,4 +1,6 @@
 import {
+  BlockAssemblyQuestionsFaker,
+  BlockExecutionQuestionsFaker,
   CheckboxQuestionsFaker,
   DragAndDropListQuestionsFaker,
   DragAndDropQuestionsFaker,
@@ -8,6 +10,9 @@ import {
 
 import { useStoryQuestion } from '../useStoryQuestion'
 
+jest.mock('../../QuizStage/BlockQuestion', () => ({
+  BlockQuestion: 'block-widget',
+}))
 jest.mock('../../QuizStage/SelectionQuestion', () => ({
   SelectionQuestion: 'selection-widget',
 }))
@@ -34,6 +39,8 @@ describe('useStoryQuestion', () => {
       () => DragAndDropQuestionsFaker.fake({ picture: 'panda.png' }),
     ],
     ['drag-and-drop-list-widget', () => DragAndDropListQuestionsFaker.fake()],
+    ['block-widget', () => BlockAssemblyQuestionsFaker.fake()],
+    ['block-widget', () => BlockExecutionQuestionsFaker.fake()],
   ])('should choose the %s', (widget, fakeQuestion) => {
     expect(useStoryQuestion({ question: fakeQuestion() }).Widget).toBe(widget)
   })

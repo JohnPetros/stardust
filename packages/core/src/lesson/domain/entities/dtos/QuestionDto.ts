@@ -3,6 +3,8 @@ import type { DragAndDropListQuestionDto } from './DragAndDropListQuestionDto'
 import type { DragAndDropQuestionDto } from './DragAndDropQuestionDto'
 import type { SelectionQuestionDto } from './SelectionQuestionDto'
 import type { CheckboxQuestionDto } from './CheckboxQuestionDto'
+import type { BlockAssemblyQuestionDto } from './BlockAssemblyQuestionDto'
+import type { BlockExecutionQuestionDto } from './BlockExecutionQuestionDto'
 
 export type QuestionDto =
   | SelectionQuestionDto
@@ -10,3 +12,5 @@ export type QuestionDto =
   | OpenQuestionDto
   | DragAndDropListQuestionDto
   | DragAndDropQuestionDto
+  | BlockAssemblyQuestionDto
+  | BlockExecutionQuestionDto

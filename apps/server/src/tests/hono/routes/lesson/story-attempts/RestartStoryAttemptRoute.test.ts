@@ -104,7 +104,18 @@ describe('[DELETE] /lesson/attempts/star/:starId', () => {
   })
 
   it('should remove the attempt so the next request starts a new one', async () => {
-    const attempt = await createAttempt({ continuationPosition: 3, livesCount: 0 })
+    const attempt = await createAttempt({
+      continuationPosition: 3,
+      livesCount: 0,
+      blockDrafts: [
+        {
+          questionPosition: 3,
+          assembly: {
+            stacks: [[{ id: 'show', type: 'show-text', fields: { text: 'Oi' } }]],
+          },
+        },
+      ],
+    })
 
     const response = await sendRequest()
 
@@ -118,7 +129,11 @@ describe('[DELETE] /lesson/attempts/star/:starId', () => {
 
     expect(nextResponse.status).toBe(HTTP_STATUS_CODE.ok)
     expect(nextResponse.body).toEqual(
-      expect.objectContaining({ continuationPosition: 0, livesCount: 10 }),
+      expect.objectContaining({
+        continuationPosition: 0,
+        livesCount: 10,
+        blockDrafts: [],
+      }),
     )
     expect(nextResponse.body.id).not.toBe(attempt.id)
   })

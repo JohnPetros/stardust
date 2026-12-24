@@ -10,7 +10,11 @@ import { HonoFixture } from '@/tests/fixtures/HonoFixture'
 import { SupabaseFixture } from '@/tests/fixtures/SupabaseFixture'
 import { starModel } from '@/database/drizzle/schema'
 import { SpaceFixture, type CreatedStar } from '@/tests/fixtures/SpaceFixture'
-import type { OpenQuestionDto } from '@stardust/core/lesson/entities/dtos'
+import type {
+  BlockAssemblyQuestionDto,
+  BlockExecutionQuestionDto,
+  OpenQuestionDto,
+} from '@stardust/core/lesson/entities/dtos'
 describe('[GET] /lesson/questions/star/:starId', () => {
   const hono = new HonoFixture()
   const fixture = new SupabaseFixture()
@@ -65,5 +69,48 @@ describe('[GET] /lesson/questions/star/:starId', () => {
     expect(await database.select().from(starModel).orderBy(asc(starModel.id))).toEqual(
       before,
     )
+  })
+
+  const assembly = {
+    stacks: [[{ id: 'show', type: 'show-text', fields: { text: 'Oi' } }]],
+  }
+  const activity = {
+    allowedBlocks: [{ type: 'show-text', maxCount: 1 }],
+    initialAssembly: { stacks: [] },
+  }
+  const blockQuestions: (BlockAssemblyQuestionDto | BlockExecutionQuestionDto)[] = [
+    {
+      id: Id.create().value,
+      type: 'block-assembly',
+      stem: 'Mostre uma mensagem',
+      picture: 'question.jpg',
+      activity,
+      acceptedAssemblies: [assembly],
+      feedback: { approved: 'Certo', incorrect: 'Errado' },
+    },
+    {
+      id: Id.create().value,
+      type: 'block-execution',
+      stem: 'Mostre Oi',
+      picture: 'question.jpg',
+      activity,
+      inputs: [],
+      acceptedOutputs: [['Oi']],
+      feedback: { approved: 'Certo', incorrect: 'Errado', programError: 'Erro' },
+    },
+  ]
+
+  it('should read both block question types', async () => {
+    await database
+      .update(starModel)
+      .set({ questions: blockQuestions })
+      .where(eq(starModel.id, stars[0].id))
+
+    const response = await request(hono.server)
+      .get(`/lesson/questions/star/${stars[0].id}`)
+      .set(auth.getAuthorizationHeader())
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.ok)
+    expect(response.body).toEqual(blockQuestions)
   })
 })

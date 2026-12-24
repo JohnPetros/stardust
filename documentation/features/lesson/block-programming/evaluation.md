@@ -2,21 +2,21 @@
 title: Questões e exemplos de programação em blocos na história — evaluation
 spec: ./spec.md
 plan: ./plan.md
-spec_revision: 7
-status: ready
+spec_revision: 8
+status: completed
 base_commit: 8424b52985dee07ebe65db9121ba342dcfe60dc8
-evaluated_commit: 8424b52985dee07ebe65db9121ba342dcfe60dc8
-last_updated_at: 2026-12-22
+evaluated_commit: 0e5bf0e7d2e792c483a0e5cf29082938ae3c9c1c
+last_updated_at: 2026-12-24
 ---
 
 # Evaluation — Questões e exemplos de programação em blocos na história
 
 ## Evaluated scope
 
-- Spec: `./spec.md` (revisão 7)
+- Spec: `./spec.md` (revisão 8)
 - Plan: `./plan.md`
 - Base commit: `8424b52985dee07ebe65db9121ba342dcfe60dc8` (branch `feat/block-programming-questions`)
-- Evaluated commit: working tree sobre `8424b52985dee07ebe65db9121ba342dcfe60dc8`
+- Evaluated commit: `0e5bf0e7d2e792c483a0e5cf29082938ae3c9c1c`; EV-01–EV-23 foram medidas na árvore anterior à publicação e seguem válidas para o que as correções não tocaram
 
 ## Atribuições
 
@@ -199,10 +199,16 @@ Capturas em `/tmp/claude-1000/-home-petros-projects-stardust/de23c9c5-3780-421b-
 - **EV-21** (revisão 6): exemplo da posição 4 executável no seed e no banco local (atualizado por SQL, sem reseed); testes de seed 19/19; preflight reexecutado.
 - **EV-22** (revisão 7, árvore final): `check:changed` passa em lint, complexidade, tipos, arquitetura, integridade, scripts, Core, LSP, Web, Backoffice e Playwright; 5 suítes do Server falham só sem env (20/20 com env); mutação 89,80%. Unit de lição, `Console` e desafios 681/681; jornadas de blocos 40/40 e `lesson.page` 17/17; após o ponto final na mensagem, `BlockWorkspace` 122/122 e blocos 40/40.
 - **EV-23** (árvore final, revisão 7): `check:web-quality --route lesson` passa com a máquina ociosa (load inicial 0,89). Mobile 73/96/96, LCP 3201, TBT 759, CLS 0,001; Desktop 99/96/100, LCP 506, TBT 45. Antes, com outro projeto rodando testes, falhou no TBT mobile (1236).
+- **EV-24** (revisão 8, correção pós-publicação `a8fb986`): o `UPDATE` do rascunho exige que a questão ainda seja a posição atual. `SaveStoryAttemptBlockDraftRoute` 17/17 no banco local; sem a guarda, o caso novo falha (16/17).
+- **EV-25** (revisão 8, `6185503` e `0e5bf0e`): `Console` limitado às últimas 200 linhas e encaixes rotulados só em eventos que mudam blocos ou abrem o banco. Jest de `BlockWorkspace`, `BlocklyCanvas`, `blockShapes`, `BlockQuestion` e `BlockExample` 180/180; `useBlocklyCanvas` 13/13 após o último teste; tipos, lint e complexidade passam. Playwright completo: 180 passam e 2 falham (`assistant-history` e `galaxies`, fora das lições, não investigados localmente); jornadas de blocos 40/40.
 - **EV-02** (preparo do ambiente, falhas preservadas): a imagem fixada do MinIO responde 401 em quay.io (usado o container local `stardust-minio-tmp`); o reset local não limpava um default privilege e `db:migrate` falhava (restaurado só no banco local); a conta de aluno do seed não tem planeta aberto e a lição dava 404 (planeta Aurora aberto no banco local); `apps/server/.env.local` e `apps/web/.env.local` usam a porta 3333 (sobrescrita para 3334 por variável de ambiente).
 
 ## Warnings and findings
 
+- `ACH-09` — revisão do PR: rascunho podia ser gravado depois da aprovação da questão (leitura e escrita sem guarda). Corrigido (EV-24). Estado: resolvido.
+- `ACH-10` — revisão do PR: rotulagem dos encaixes forçava layout em todo evento do workspace. Corrigido (EV-25). Estado: resolvido.
+- `ACH-11` — revisão do PR: o `Console` desenhava todas as linhas do programa. Limite de 200 linhas; Spec na revisão 8 (EV-25). Estado: resolvido.
+- `ACH-12` — revisão do PR: hook de action do rascunho sem teste próprio. Sem mudança: `widget-tests-rules.md` veda teste dedicado; `useBlockQuestion` e as jornadas de 500 e 409 cobrem o comportamento. O ramo que rotula o banco ao abrir ganhou teste. Estado: resolvido.
 - `ACH-08` — bloco esgotado do banco ficava todo amarelo ao passar o ponteiro: o estilo que mantém a cor do bloco também preenchia o contorno de seleção do Blockly. Corrigido em `blockTheme.ts`; conferido no navegador, `BlockWorkspace` 122/122, `check:code` e `check:types`. Estado: resolvido.
 - `ACH-07` — CA-51: a última medida de qualidade web falha no TBT mobile. A variação com a carga (desktop de 42 a 508 ms com o mesmo código) indica ambiente, mas não está provado. Resolvido por EV-19 (medida em máquina ociosa). Risco residual: margem pequena no TBT mobile; o CI mede de novo.
 - `ACH-06` — Visual Reviewer: B1 blocos cortados no mobile; B2 banco cobre o programa em execução·verificando; B3 valor da cena sobre a linha do painel; B4 sem aviso nem trava enquanto a cena reage; B5 aba Código; B6 espaços do catálogo; B7 capturas do catálogo incompletas; m1–m5. Verificado na 3ª passada do Visual Reviewer. Estado: resolvido.
@@ -216,6 +222,9 @@ Capturas em `/tmp/claude-1000/-home-petros-projects-stardust/de23c9c5-3780-421b-
 
 | Finding | Cause | Preventive action/document | State |
 | --- | --- | --- | --- |
+| ACH-09 | Regra conferida numa leitura anterior à escrita | Anti-padrão candidato para `database-layer-rules.md` via `register-antipattern` | adiado (mudança de Rule pede aprovação) |
+| ACH-10, ACH-11 | Custo por evento e por linha não exercitado pelos sensores | Não aplicável: detalhe local, coberto por teste | resolvido |
+| ACH-12 | Revisor automático desconhecia a regra de testes | Não aplicável: a Rule já é clara | resolvido |
 
 ## Decisions
 
@@ -242,15 +251,15 @@ Capturas em `/tmp/claude-1000/-home-petros-projects-stardust/de23c9c5-3780-421b-
 
 ## Handoff
 
-- Spec revision and branch/candidate: 7; entrega publicada em `feat/block-programming-core` (#731), `feat/block-programming-web` (#732, sobre a anterior) e `docs/block-programming-delivery` (#733), que substituem o #730
+- Spec revision and branch/candidate: 8; entrega em `feat/block-programming-core` (#731), que recebeu o #732; os documentos anteriores entraram pelo #733; o #730 foi fechado
 - Criteria verified / unverified: CA-01–CA-52 / nenhum
 - Interrupted or uncommitted paths and their ownership: nenhum
-- Latest reusable results and stale evidence: EV-22, EV-23; EV-18 superada por EV-19
-- Processes/ports started by the task and cleanup: containers `stardust-*` em execução; scratchpad é apagado em reinícios
+- Latest reusable results and stale evidence: EV-22–EV-25; EV-18 superada por EV-19. EV-23 (qualidade web) não foi medida de novo após ACH-10 e ACH-11
+- Processes/ports started by the task and cleanup: containers `stardust-*` parados
 - Specific blockers: none
-- Next action: merge do #731, apontar o #732 para `main`, depois o #733
+- Next action: merge do #731
 
 ## Conclusion
 
-- State: `ready`
-- Next action: merge do #731, apontar o #732 para `main`, depois o #733
+- State: `completed`
+- Next action: merge do #731

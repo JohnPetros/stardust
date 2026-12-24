@@ -1,3 +1,5 @@
 export type { DragglableItemDto } from './DragglableItemDto'
 export type { DropZoneDto } from './DropZoneDto'
 export type { AudioVoiceDto } from './AudioVoiceDto'
+export type { BlockActivityDto } from './BlockActivityDto'
+export type { BlockSceneDto, BlockSceneReactionDto } from './BlockSceneDto'

@@ -24,6 +24,13 @@ type Context = {
   student?: { name: string; image: string } | null
 }
 
+function getBlockExample(textBlock: TextBlock | null) {
+  return {
+    isBlocks: textBlock?.isBlocks.isTrue ?? false,
+    blocks: textBlock?.blocks ?? null,
+  }
+}
+
 export function useStoryBlock(
   textBlock: TextBlock | null,
   { question, sequence, student = null }: Context = {},
@@ -47,6 +54,7 @@ export function useStoryBlock(
         ? (textBlock.title?.value ?? null)
         : null,
     isCode: textBlock?.type === 'code',
+    ...getBlockExample(textBlock),
     isImage: textBlock?.type === 'image',
     isRunnable: textBlock?.isRunnable.isTrue ?? false,
     hasAudio: Boolean(textBlock?.canHaveAudio.isTrue && textBlock.audio?.isDone),

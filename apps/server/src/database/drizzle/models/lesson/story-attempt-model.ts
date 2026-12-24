@@ -26,6 +26,7 @@ export const storyAttemptModel = pgTable(
     incorrectQuestionPositions: jsonb('incorrect_question_positions')
       .notNull()
       .default(sql`'[]'::jsonb`),
+    blockDrafts: jsonb('block_drafts').notNull().default(sql`'{}'::jsonb`),
     version: integer('version').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
       .notNull()

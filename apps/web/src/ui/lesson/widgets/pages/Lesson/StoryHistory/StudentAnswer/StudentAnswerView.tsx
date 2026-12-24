@@ -4,6 +4,7 @@ import type { Question } from '@stardust/core/lesson/abstracts'
 import { CodeSnippet } from '@/ui/global/widgets/components/CodeSnippet'
 import { Mdx } from '@/ui/global/widgets/components/Mdx'
 import { UserAvatar } from '@/ui/global/widgets/components/UserAvatar'
+import { StoryBlock } from '../../StoryBlock'
 import { getQuestionContent } from '../../StoryQuestion/useStoryQuestion'
 
 const STEM_STYLES =
@@ -17,6 +18,16 @@ type Props = {
 
 export const StudentAnswerView = ({ question, answer, student }: Props) => {
   const { Widget, code } = getQuestionContent(question)
+
+  // A block answer is consulted as the stem followed by the approved assembly.
+  if (question.type.startsWith('block-')) {
+    return (
+      <div className='flex w-full flex-col gap-4 lg:gap-6'>
+        <StoryBlock question={question} />
+        <Widget question={question} isReadOnly answer={answer} />
+      </div>
+    )
+  }
 
   return (
     <article className='flex w-full items-start gap-4'>

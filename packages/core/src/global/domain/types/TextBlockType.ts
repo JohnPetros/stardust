@@ -8,3 +8,4 @@ export type TextBlockType =
   | 'code-line'
   | 'user'
   | 'lottie'
+  | 'blocks'

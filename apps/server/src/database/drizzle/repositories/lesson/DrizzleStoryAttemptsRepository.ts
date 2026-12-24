@@ -1,8 +1,12 @@
 import { and, eq, sql } from 'drizzle-orm'
-import type { Id } from '@stardust/core/global/structures'
+import type { Id, Integer } from '@stardust/core/global/structures'
 import type { StoryAttempt } from '@stardust/core/lesson/entities'
+import type { BlockAssembly } from '@stardust/core/lesson/structures'
 import type { StoryAttemptsRepository } from '@stardust/core/lesson/interfaces'
-import { StoryAttemptVersionConflictError } from '@stardust/core/lesson/errors'
+import {
+  StoryAttemptPositionConflictError,
+  StoryAttemptVersionConflictError,
+} from '@stardust/core/lesson/errors'
 import { AuthError } from '@stardust/core/global/errors'
 import { DrizzleRepository } from '../../DrizzleRepository'
 import { storyAttemptModel } from '../../models/lesson/story-attempt-model'
@@ -78,6 +82,35 @@ export class DrizzleStoryAttemptsRepository
         .returning({ id: storyAttemptModel.id })
 
       if (!rows.length) throw new StoryAttemptVersionConflictError()
+    })
+  }
+
+  /**
+   * Writes only the key of the question, so drafts never compete for the version. The
+   * position is checked again by the update: an approval may land after the attempt was read.
+   */
+  async saveBlockDraft(
+    attempt: StoryAttempt,
+    questionPosition: Integer,
+    assembly: BlockAssembly,
+  ): Promise<void> {
+    const filter = and(
+      this.ownedAttempt(attempt),
+      eq(storyAttemptModel.continuationPosition, questionPosition.value),
+    )
+    const path = sql`ARRAY[${String(questionPosition.value)}]::text[]`
+    const value = sql`${JSON.stringify(assembly.dto)}::text::jsonb`
+
+    await this.executeQuery(async () => {
+      const rows = await this.database
+        .update(storyAttemptModel)
+        .set({
+          blockDrafts: sql`jsonb_set(${storyAttemptModel.blockDrafts}, ${path}, ${value}, true)`,
+        })
+        .where(filter)
+        .returning({ id: storyAttemptModel.id })
+
+      if (!rows.length) throw new StoryAttemptPositionConflictError()
     })
   }
 

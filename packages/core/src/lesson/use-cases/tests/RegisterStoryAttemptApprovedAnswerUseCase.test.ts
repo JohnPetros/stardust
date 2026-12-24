@@ -4,6 +4,7 @@ import { IdFaker } from '#global/domain/structures/fakers/IdFaker'
 import { StoryAttemptEnergyDepletedError } from '../../domain/errors/StoryAttemptEnergyDepletedError'
 import { StoryAttemptNotFoundError } from '../../domain/errors/StoryAttemptNotFoundError'
 import { StoryAttemptPositionConflictError } from '../../domain/errors/StoryAttemptPositionConflictError'
+import { BlockAssembliesFaker } from '../../domain/entities/fakers/BlockAssembliesFaker'
 import { SelectionQuestionsFaker } from '../../domain/entities/fakers/SelectionQuestionsFaker'
 import { StoryAttemptsFaker } from '../../domain/entities/fakers/StoryAttemptsFaker'
 import { TextBlocksFaker } from '../../domain/entities/fakers/TextBlocksFaker'
@@ -59,6 +60,21 @@ describe('RegisterStoryAttemptApprovedAnswerUseCase', () => {
     expect(attempt.continuationPosition.value).toBe(4)
     expect(attempt.dto.approvedAnswers).toEqual([
       { questionPosition: 3, answer: ['a', 'b'] },
+    ])
+  })
+
+  it('should keep only the assembly of a block answer', async () => {
+    const assembly = BlockAssembliesFaker.fakeDto()
+    const attempt = fakeAttempt({ continuationPosition: 3 })
+    attemptsRepository.findByUserAndStar.mockResolvedValue(attempt)
+
+    await useCase.execute({
+      ...request,
+      answer: { assembly, outputs: ['10'], hasProgramError: false } as never,
+    })
+
+    expect(attempt.dto.approvedAnswers).toStrictEqual([
+      { questionPosition: 3, answer: { assembly } },
     ])
   })
 

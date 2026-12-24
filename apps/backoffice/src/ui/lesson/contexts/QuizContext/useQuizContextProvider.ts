@@ -2,13 +2,12 @@ import { useCallback, useMemo, useState } from 'react'
 
 import type { Question } from '@stardust/core/lesson/abstracts'
 import type { QuestionDto } from '@stardust/core/lesson/entities/dtos'
-import type { QuestionType } from '@stardust/core/lesson/types'
 import { Image } from '@stardust/core/global/structures'
 import { QuestionFactory } from '@stardust/core/lesson/factories'
 
 import { useActionButtonStore } from '@/ui/global/stores/ActionButtonStore'
 import type { SortableItem } from '@/ui/global/widgets/components/SortableList/types'
-import type { QuizContextValue } from './QuizContextValue'
+import type { AddableQuestionType, QuizContextValue } from './QuizContextValue'
 
 export function useQuizContextProvider(questionsDtos: QuestionDto[]) {
   const [questions, setQuestions] = useState<SortableItem<Question>[]>(
@@ -32,7 +31,7 @@ export function useQuizContextProvider(questionsDtos: QuestionDto[]) {
   }, [setCanExecute, setIsSuccessful, setIsFailure])
 
   const data: QuizContextValue = useMemo(() => {
-    function addQuestion(questionType: QuestionType) {
+    function addQuestion(questionType: AddableQuestionType) {
       let question: QuestionDto
 
       switch (questionType) {

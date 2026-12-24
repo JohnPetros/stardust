@@ -12,6 +12,11 @@ import type {
 } from '@stardust/core/lesson/entities/dtos'
 import { QuestionFactory } from '@stardust/core/lesson/factories'
 import type { LessonService } from '@stardust/core/lesson/interfaces'
+import type { Question } from '@stardust/core/lesson/abstracts'
+import type {
+  BlockAssemblyQuestion,
+  BlockExecutionQuestion,
+} from '@stardust/core/lesson/entities'
 import {
   StorySequence,
   type StorySequenceItem,
@@ -105,6 +110,24 @@ function getFeedbackMessage(userAnswer: UserAnswer) {
   return userAnswer.isCorrect.isTrue
     ? 'Resposta correta!'
     : 'Resposta incorreta. A nave perdeu 1 de energia.'
+}
+
+/** The explanation of the verification, which only the block questions have. */
+function getFeedbackDetail(
+  question: Question | null | undefined,
+  userAnswer: UserAnswer,
+) {
+  if (userAnswer.isVerified.isFalse || !question?.type.startsWith('block-')) return null
+
+  const blockQuestion = question as BlockAssemblyQuestion | BlockExecutionQuestion
+  // The footer writes plain text: the marks that highlight a word in the content go away.
+  const feedback = blockQuestion
+    .getFeedbackFor(userAnswer)
+    .replace(/\*(\S(?:[^*]*\S)?)\*/g, '$1')
+
+  return userAnswer.isCorrect.isTrue
+    ? feedback
+    : `${feedback} A nave perdeu 1 de energia.`
 }
 
 /** Puts the attempt read from the Server in the store, while the page is open. */
@@ -566,6 +589,7 @@ function useStoryActions({
     handleVerify: answer.handleVerify,
     handleRetry: answer.handleRetry,
     handleRestart: restart.handleRestart,
+    handleAttemptConflict: queue.reloadAttempt,
   }
 }
 
@@ -598,6 +622,7 @@ export function useLessonPage(params: Params) {
     audioFiles,
     highlight: getHighlight(sequence, attempt, currentItem),
     feedbackMessage: getFeedbackMessage(userAnswer),
+    feedbackDetail: getFeedbackDetail(currentItem?.question, userAnswer),
     isTransitionVisible,
     isEnergyDialogOpen: attempt?.hasEnergy.isFalse ?? false,
     handleLeave,

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { stringSchema } from '../../global/schemas/stringSchema'
+import { blockAssemblySchema } from './blockAssemblySchema'
 import { storyAttemptQuestionPositionSchema } from './storyAttemptQuestionPositionSchema'
 
 const answerTextSchema = stringSchema.max(
@@ -22,6 +23,7 @@ export const storyAttemptApprovedAnswerSchema = storyAttemptQuestionPositionSche
         z
           .array(originalPositionSchema)
           .max(50, 'Resposta deve conter no máximo 50 itens'),
+        z.object({ assembly: blockAssemblySchema }),
       ],
       { errorMap: () => ({ message: 'Resposta em formato inválido' }) },
     ),

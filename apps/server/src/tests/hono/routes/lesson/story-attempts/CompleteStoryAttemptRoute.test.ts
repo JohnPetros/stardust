@@ -114,6 +114,14 @@ describe('[POST] /lesson/attempts/star/:starId/completion', () => {
         { questionPosition: 4, answer: 'leia' },
       ],
       incorrectQuestionPositions: [3],
+      blockDrafts: [
+        {
+          questionPosition: 3,
+          assembly: {
+            stacks: [[{ id: 'show', type: 'show-text', fields: { text: 'Oi' } }]],
+          },
+        },
+      ],
     })
 
     const response = await sendRequest()
@@ -121,6 +129,14 @@ describe('[POST] /lesson/attempts/star/:starId/completion', () => {
     expect(response.status).toBe(HTTP_STATUS_CODE.ok)
     expect(response.body).toEqual({ questionsCount: 2, incorrectAnswersCount: 1 })
     expect(await findAttempt()).toBeNull()
+
+    await profileFixture.openPlanet(authFixture.getAccountId(), star.planetId)
+    const nextResponse = await request(honoFixture.server)
+      .get(`/lesson/attempts/star/${star.id}`)
+      .set(authFixture.getAuthorizationHeader())
+
+    expect(nextResponse.status).toBe(HTTP_STATUS_CODE.ok)
+    expect(nextResponse.body.blockDrafts).toEqual([])
   })
 
   it('should return 409 before the last block is passed', async () => {

@@ -1,5 +1,6 @@
 import { and, eq, inArray } from 'drizzle-orm'
 
+import type { BlockAssemblyDto } from '@stardust/core/global/entities/dtos'
 import type { StoryAttemptDto } from '@stardust/core/lesson/entities/dtos'
 import {
   SelectionQuestionsFaker,
@@ -41,9 +42,34 @@ export class LessonFixture {
   ): Promise<StoryAttemptDto> {
     const dto = StoryAttemptsFaker.fakeDto(attempt)
 
-    await this.database.insert(storyAttemptModel).values(dto)
+    await this.database.insert(storyAttemptModel).values({
+      ...dto,
+      blockDrafts: Object.fromEntries(
+        (dto.blockDrafts ?? []).map(({ questionPosition, assembly }) => [
+          questionPosition,
+          assembly,
+        ]),
+      ),
+    })
 
-    return dto
+    return { ...dto, blockDrafts: dto.blockDrafts ?? [] }
+  }
+
+  /** Writes a draft straight to the database, without going through the route. */
+  async saveBlockDraft(
+    attempt: Pick<StoryAttemptDto, 'userId' | 'starId'>,
+    questionPosition: number,
+    assembly: BlockAssemblyDto,
+  ): Promise<void> {
+    await this.database
+      .update(storyAttemptModel)
+      .set({ blockDrafts: { [questionPosition]: assembly } })
+      .where(
+        and(
+          eq(storyAttemptModel.userId, attempt.userId),
+          eq(storyAttemptModel.starId, attempt.starId),
+        ),
+      )
   }
 
   async findStoryAttempt(
@@ -86,6 +112,12 @@ export class LessonFixture {
       livesCount: row.livesCount,
       approvedAnswers: row.approvedAnswers as StoryAttemptDto['approvedAnswers'],
       incorrectQuestionPositions: row.incorrectQuestionPositions as number[],
+      blockDrafts: Object.entries(
+        row.blockDrafts as Record<string, BlockAssemblyDto>,
+      ).map(([questionPosition, assembly]) => ({
+        questionPosition: Number(questionPosition),
+        assembly,
+      })),
       version: row.version,
     }
   }

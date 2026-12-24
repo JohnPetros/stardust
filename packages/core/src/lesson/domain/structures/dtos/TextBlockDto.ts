@@ -1,4 +1,5 @@
 import type { TextBlockAudioDto } from '#global/domain/entities/dtos/TextBlockAudioDto'
+import type { TextBlockBlocksDto } from '#global/domain/entities/dtos/TextBlockBlocksDto'
 import type { TextBlockLottieDto } from '#global/domain/entities/dtos/TextBlockLottieDto'
 
 export type TextBlockDto = {
@@ -9,4 +10,5 @@ export type TextBlockDto = {
   isRunnable?: boolean
   audio?: TextBlockAudioDto
   lottie?: TextBlockLottieDto
+  blocks?: TextBlockBlocksDto
 }

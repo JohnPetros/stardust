@@ -8,6 +8,7 @@ type Params = {
 export function useTextBlockCard({ item, hasStoredAudioFile }: Params) {
   const previewContent =
     item.content.length > 110 ? `${item.content.slice(0, 107)}...` : item.content
+  // The types that accept a picture are the same ones that accept audio.
   const canHaveAudio = ['default', 'alert', 'quote', 'image'].includes(item.type)
   const audioStatus = item.audio?.status ?? 'idle'
   const isAudioPending = audioStatus === 'pending'
@@ -20,7 +21,8 @@ export function useTextBlockCard({ item, hasStoredAudioFile }: Params) {
   return {
     previewContent,
     isLottie: item.type === 'lottie',
-    canShowPictureField: ['default', 'alert', 'quote', 'image'].includes(item.type),
+    isBlocks: item.type === 'blocks',
+    canShowPictureField: canHaveAudio,
     canShowRunnableField: item.type === 'code',
     canHaveAudio,
     audioStatus,

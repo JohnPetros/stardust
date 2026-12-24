@@ -185,4 +185,45 @@ describe('[POST] /lesson/attempts/star/:starId/approved-answers', () => {
     expect(response.status).toBe(HTTP_STATUS_CODE.badRequest)
     expect(await findAttempt()).toEqual(attempt)
   })
+
+  const showText = (id: string, text = 'Oi') => ({
+    id,
+    type: 'show-text',
+    fields: { text },
+  })
+
+  it('should keep only the assembly of a block answer', async () => {
+    const attempt = await createAttempt({ continuationPosition: 3 })
+    const assembly = { stacks: [[showText('show')]] }
+
+    const response = await sendRequest({
+      questionPosition: 3,
+      answer: { assembly, outputs: ['Oi'], hasProgramError: false },
+    })
+
+    const savedAttempt = {
+      ...attempt,
+      continuationPosition: 4,
+      approvedAnswers: [{ questionPosition: 3, answer: { assembly } }],
+      version: 1,
+    }
+    expect(response.status).toBe(HTTP_STATUS_CODE.ok)
+    expect(response.body).toEqual(savedAttempt)
+    expect(await findAttempt()).toEqual(savedAttempt)
+  })
+
+  it.each([
+    [
+      'more than 200 blocks',
+      { stacks: [Array.from({ length: 201 }, (_, i) => showText(`show-${i}`))] },
+    ],
+    ['more than 64 KB', { stacks: [[showText('show', 'a'.repeat(64 * 1024))]] }],
+  ])('should return 400 when the assembly has %s', async (_, assembly) => {
+    const attempt = await createAttempt({ continuationPosition: 3 })
+
+    const response = await sendRequest({ questionPosition: 3, answer: { assembly } })
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.badRequest)
+    expect(await findAttempt()).toEqual(attempt)
+  })
 })

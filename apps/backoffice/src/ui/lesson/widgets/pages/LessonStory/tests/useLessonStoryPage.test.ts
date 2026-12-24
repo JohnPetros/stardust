@@ -1,7 +1,10 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { mock, type Mock } from 'ts-jest-mocker'
 
-import { TextBlocksFaker } from '@stardust/core/lesson/entities/fakers'
+import {
+  BlockAssembliesFaker,
+  TextBlocksFaker,
+} from '@stardust/core/lesson/entities/fakers'
 import type { ToastProvider } from '@stardust/core/global/interfaces'
 import { RestResponse } from '@stardust/core/global/responses'
 import { IdFaker } from '@stardust/core/global/structures/fakers'
@@ -470,5 +473,70 @@ describe('useLessonStoryPage', () => {
 
     const [, bodyAfterRemoval] = lessonService.updateTextBlocks.mock.calls[1]
     expect(JSON.parse(JSON.stringify(bodyAfterRemoval))).toEqual([text])
+  })
+
+  it('should keep the blocks data through editing, moving and removing', async () => {
+    const blocks = {
+      type: 'blocks',
+      content: 'Guarde o combustível',
+      blocks: {
+        assembly: BlockAssembliesFaker.fakeDto(),
+        isRunnable: true,
+        inputs: ['Ana'],
+      },
+    }
+    const text = { type: 'user', content: 'conteúdo inicial' }
+    const editedText = { type: 'user', content: 'conteúdo atualizado' }
+    mockTextBlocksFetch.data = [blocks, text]
+    lessonService.updateTextBlocks
+      .mockResolvedValueOnce(
+        new RestResponse({ statusCode: 200, body: [blocks, editedText] }),
+      )
+      .mockResolvedValueOnce(
+        new RestResponse({ statusCode: 200, body: [editedText, blocks] }),
+      )
+
+    const { result } = Hook()
+
+    await waitFor(() => expect(result.current.textBlocks).toHaveLength(2))
+
+    expect(result.current.isBlocked).toBe(false)
+
+    act(() => {
+      result.current.onContentChange(
+        result.current.textBlocks[1].id,
+        'conteúdo atualizado',
+      )
+    })
+    await waitFor(() => expect(result.current.isSaveDisabled).toBe(false))
+    await act(async () => {
+      await result.current.onSave()
+    })
+
+    const [, body] = lessonService.updateTextBlocks.mock.calls[0]
+    expect(JSON.parse(JSON.stringify(body))).toEqual([blocks, editedText])
+
+    act(() => {
+      result.current.onReorder([...result.current.textBlocks].reverse())
+    })
+    await waitFor(() => expect(result.current.isSaveDisabled).toBe(false))
+    await act(async () => {
+      await result.current.onSave()
+    })
+
+    const [, bodyAfterMove] = lessonService.updateTextBlocks.mock.calls[1]
+    expect(JSON.parse(JSON.stringify(bodyAfterMove))).toEqual([editedText, blocks])
+    expect(result.current.textBlocks[0].blocks).toBeUndefined()
+
+    act(() => {
+      result.current.onRemoveBlock(result.current.textBlocks[1].id)
+    })
+    await waitFor(() => expect(result.current.isSaveDisabled).toBe(false))
+    await act(async () => {
+      await result.current.onSave()
+    })
+
+    const [, bodyAfterRemoval] = lessonService.updateTextBlocks.mock.calls[2]
+    expect(JSON.parse(JSON.stringify(bodyAfterRemoval))).toEqual([editedText])
   })
 })

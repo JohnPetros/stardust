@@ -5,6 +5,8 @@ import { DragAndDropListQuestion } from '../entities/DragAndDropListQuestion'
 import { DragAndDropQuestion } from '../entities/DragAndDropQuestion'
 import { InvalidQuestionTypeError } from '../errors/InvalidQuestionTypeError'
 import { OpenQuestion } from '../entities/OpenQuestion'
+import { BlockAssemblyQuestion } from '../entities/BlockAssemblyQuestion'
+import { BlockExecutionQuestion } from '../entities/BlockExecutionQuestion'
 
 export class QuestionFactory {
   static produce(question: QuestionDto) {
@@ -19,6 +21,10 @@ export class QuestionFactory {
         return DragAndDropListQuestion.create(question)
       case 'drag-and-drop':
         return DragAndDropQuestion.create(question)
+      case 'block-assembly':
+        return BlockAssemblyQuestion.create(question)
+      case 'block-execution':
+        return BlockExecutionQuestion.create(question)
       default:
         throw new InvalidQuestionTypeError()
     }

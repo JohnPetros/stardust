@@ -1,7 +1,7 @@
 ---
 title: Questões e exemplos de programação em blocos na história
-status: in_progress
-revision: 7
+status: completed
+revision: 8
 source:
   - type: issue
     ref: https://github.com/JohnPetros/stardust/issues/729
@@ -148,7 +148,7 @@ Modo **full**:
 | CA-15 | RF-04 | Questão em montagem | O aluno monta, move, liga, desliga e apaga blocos só com o teclado | As operações funcionam pela navegação de teclado do Blockly v13, com foco visível; Enter dentro da área de blocos não aciona o rodapé | AV-07, AV-08 |
 | CA-16 | RF-04 | Mobile 390×844, nomes e valores mais largos que o bloco | A montagem é exibida | O texto é cortado com reticências dentro do bloco; o nome acessível do bloco traz o texto completo; a aba Código mostra o texto completo; sem rolagem horizontal da página | AV-07, AV-08, VV-02 |
 | CA-17 | RF-05 | Montagem com blocos | O aluno alterna Blocos e Código, inclusive durante uma execução | A aba Código mostra o `code` do Core em leitura, sem cadeado na aba; a montagem não muda; as abas funcionam com a montagem travada | AV-07, AV-08, VV-07 |
-| CA-18 | RF-06 | Questão de execução e exemplo executável | O aluno aciona Executar | A montagem trava durante a execução; a Saída mostra as saídas em ordem; nenhuma escrita vai ao Server; a energia não muda; ao terminar, Executar e a edição voltam | AV-07, AV-08, MV-01, VV-05 |
+| CA-18 | RF-06 | Questão de execução e exemplo executável | O aluno aciona Executar | A montagem trava durante a execução; a Saída mostra as saídas em ordem (com mais de 200 linhas, só as últimas 200, depois de um aviso; o erro continua na primeira linha e a cena recebe todas); nenhuma escrita vai ao Server; a energia não muda; ao terminar, Executar e a edição voltam | AV-07, AV-08, MV-01, VV-05 |
 | CA-19 | RF-06 | Programa com `leia` e a atividade com as entradas `["Ana"]` | Executar | `leia` recebe "Ana"; a Saída mostra `<pergunta> → Ana` antes das saídas seguintes; sem entrada definida para um `leia`, ele recebe texto vazio | AV-04, AV-07 |
 | CA-20 | RF-06 | Programa com erro em Delégua (por exemplo, variável inexistente) | Executar | A Saída mostra o erro, com o nome do bloco antes da mensagem; o bloco da linha do erro fica com o contorno de erro; nenhuma energia é gasta | AV-04, AV-07, AV-08, VV-05 |
 | CA-21 | RF-06, RF-08 | `enquanto verdadeiro` sem saída | Executar e, em outra tentativa, Verificar resposta | O programa para com "O programa repetiu passos demais e foi interrompido", marcando o bloco `while`. Em Executar não custa nada. Em Verificar conta como erro do programa: resposta incorreta, `feedback.programError` e menos 1 de energia | AV-04, AV-07, AV-08 |
@@ -1695,3 +1695,4 @@ conteúdo do Studio; valem `documentation/tooling.md` e os scripts atuais como p
 | 5 | 2026-12-22 | A Saída passa a ser o `Console` padrão (D27); `BlockOutput` sai do mapa. Pedido pelo usuário. |
 | 6 | 2026-12-22 | O primeiro exemplo da demonstração passa a ser executável (CA-49). Pedido pelo usuário. |
 | 7 | 2026-12-22 | Saída longa rolável no `Console` (achado da revisão: era cortada); erro na primeira linha; a divergência do `Console` passa a D28 e entra na matriz e em VV-01/VV-05; passos de MV-01 ajustados. |
+| 8 | 2026-12-24 | CA-18: a Saída mostra no máximo as últimas 200 linhas, com aviso (achado de desempenho da revisão do #731). Aprovado pelo usuário. |
