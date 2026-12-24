@@ -33,7 +33,7 @@
   "dependencies": {
     "@designliquido/delegua": "^1.25.1",
     "@stardust/core": "workspace:*",
-    "monaco-editor": "^0.56.0"
+    "monaco-editor": "^0.58.0"
   },
   "devDependencies": {
     "@types/node": "^20.11.17",
