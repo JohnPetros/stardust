@@ -79,4 +79,17 @@ describe('useAudioContextProvider', () => {
     expect(play).toHaveBeenCalled()
     audioSpy.mockRestore()
   })
+
+  it('should ignore the rejection when the browser blocks the audio', async () => {
+    const play = jest.fn().mockRejectedValue(new Error('NotAllowedError'))
+    const audioSpy = jest
+      .spyOn(window, 'Audio')
+      .mockImplementation(() => ({ play }) as unknown as HTMLAudioElement)
+    const { result } = renderHook(() => useAudioContextProvider(false))
+
+    await expect(result.current.playAudio('crying.wav')).resolves.toBeUndefined()
+
+    expect(play).toHaveBeenCalled()
+    audioSpy.mockRestore()
+  })
 })
