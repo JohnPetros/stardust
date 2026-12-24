@@ -386,7 +386,7 @@ O workflow `server-app-staging-cd.yml` (`Server app staging CD`) roda no environ
 1. `db:preflight --phase empty` (detecta banco vazio); se não estiver vazio, `db:preflight` (`server-owned`; no `initial_cutover`, `legacy` seguido de `db:adopt`);
 2. `db:migrate`;
 3. `db:preflight` (`server-owned`);
-4. `node scripts/seed-staging-assets.mjs`: envia as dez imagens `images/planets/planet-<id>-image.webp`, os três vídeos do catálogo (`videos/planets/` e `videos/galaxies/`) as Lotties das galáxias (`lotties/galaxies/<animation>`) e as Lotties das histórias (`lotties/story/<arquivo>`, uma por arquivo distinto de bloco `lottie` do catálogo) ao R2 de staging, com `Content-Type: image/webp`, `video/mp4` ou `application/json` e `CacheControl: no-cache`, confirma a leitura pública de cada uma em `CDN_URL` e nunca lista, apaga nem altera policy de nenhum objeto; escreve sempre em `stardust-bucket-staging`, fixado no script e não lido do ambiente; recusa antes de qualquer chamada ao R2 se faltarem credenciais ou se `MODE=production`;
+4. `node scripts/seed-staging-assets.mjs`: envia as dez imagens `images/planets/planet-<id>-image.webp`, os três vídeos do catálogo (`videos/planets/` e `videos/galaxies/`) as Lotties das galáxias (`lotties/galaxies/<animation>`) e as Lotties das histórias (`lotties/story/<arquivo>`, uma por arquivo distinto de bloco `lottie` ou de cena `lottie` de questão do catálogo) ao R2 de staging, com `Content-Type: image/webp`, `video/mp4` ou `application/json` e `CacheControl: no-cache`, confirma a leitura pública de cada uma em `CDN_URL` e nunca lista, apaga nem altera policy de nenhum objeto; escreve sempre em `stardust-bucket-staging`, fixado no script e não lido do ambiente; recusa antes de qualquer chamada ao R2 se faltarem credenciais ou se `MODE=production`;
 5. `pnpm --filter @stardust/server run db:seed:staging`: recarrega o catálogo, as contas de demonstração e o progresso do Explorer de staging (trilha parcial em `logica-de-programacao` e `galaxia-de-teste` com todas as estrelas concluídas, para o E2E de release) só no projeto de staging, com as senhas de `EXPLORER_USER_PASSWORD` e `ADMIN_USER_PASSWORD`; recusa produção ou outro projeto antes de qualquer escrita;
 6. webhook do Coolify (`COOLIFY_WEBHOOK_SERVER_STG`), espera do deploy, conferência do SHA implantado e health `2xx` em `https://server-staging.stardust-app.com.br/health`. O `/health` do Server responde `503` quando qualquer dependência (Postgres, Redis, Inngest, Supabase Auth ou R2) está `DOWN`, então esse passo falha enquanto uma delas estiver fora; o `/live` só confirma que o processo está de pé.
 
@@ -459,11 +459,15 @@ Como a Web busca o JSON da Lottie de outra origem, o bucket do CDN precisa de um
 
 #### Passo de release: animações das histórias
 
-A Web carrega as animações dos blocos `lottie` das histórias de `lotties/story/` no storage. Um Server ou uma Web que não conhece o tipo `lottie` lança erro ao ler a história, por isso conteúdo com `lottie` só entra em um ambiente depois que o Server **e** a Web desse ambiente publicam o suporte. Em produção, envie antes cada arquivo (de `packages/studio/public/projects/story/<arquivo sem .json>/lottie.json`) para `lotties/story/` no R2, com `Content-Type: application/json` e leitura pública. Voltar o Server ou a Web a uma versão sem o suporte exige retirar antes os blocos `lottie` do conteúdo.
+A Web carrega as animações dos blocos `lottie` das histórias e das cenas das questões de execução de blocos de `lotties/story/` no storage. Um Server ou uma Web que não conhece o tipo `lottie` lança erro ao ler a história, por isso conteúdo com `lottie` só entra em um ambiente depois que o Server **e** a Web desse ambiente publicam o suporte. Em produção, envie antes cada arquivo (de `packages/studio/public/projects/story/<arquivo sem .json>/lottie.json`) para `lotties/story/` no R2, com `Content-Type: application/json` e leitura pública. Voltar o Server ou a Web a uma versão sem o suporte exige retirar antes os blocos `lottie` do conteúdo.
 
 Staging é a exceção aceita: o CD do Server envia o arquivo e recarrega o catálogo antes de publicar o Server, e a Web sai por outro workflow. Do seed até os dois estarem no ar, a história `logica-de-programacao` de staging falha; o E2E de release só deve rodar depois disso. Mudanças apenas em `packages/studio/**` não disparam o CD do Server: para trocar só o arquivo, execute o workflow manualmente.
 
 ---
+
+## Dependências da Web
+
+- `blockly` 13 (`apps/web`): editor dos exemplos e das questões de programação em blocos da lição. Usado só no cliente e carregado apenas quando a história tem blocos; a geração de Delégua e a avaliação ficam no Core.
 
 ## Serviços externos
 
