@@ -471,12 +471,15 @@ for (const testPath of FORMER_CREW_TEST_PATHS) {
   })
 }
 
-test('accepts the command line tool tests only in its two locations', async () => {
+test('accepts the command line tool tests only in its listed locations', async () => {
   const repositoryRoot = await createRepositoryFixture()
   try {
     for (const testPath of [
       'apps/backoffice-cli/src/cli/commands/space/tests/ListStarsCommand.test.ts',
-      'apps/backoffice-cli/src/tests/commander/CommanderApp.test.ts',
+      'apps/backoffice-cli/src/cli/commander/tests/CommanderApp.test.ts',
+      'apps/backoffice-cli/src/rest/services/tests/BackofficeService.test.ts',
+      'apps/backoffice-cli/src/storage/tests/PrivateStorage.test.ts',
+      'apps/backoffice-cli/src/terminal/tests/Terminal.test.ts',
     ]) {
       await writeRepositoryFile(
         repositoryRoot,
@@ -491,7 +494,7 @@ test('accepts the command line tool tests only in its two locations', async () =
 
     await writeRepositoryFile(
       repositoryRoot,
-      'apps/backoffice-cli/src/storage/tests/PlansStorage.test.ts',
+      'apps/backoffice-cli/src/tests/commander/CommanderApp.test.ts',
       "test('saves a plan', () => expect(true).toBe(true))\n",
     )
     await assert.rejects(
@@ -499,7 +502,7 @@ test('accepts the command line tool tests only in its two locations', async () =
       (error) => {
         const result = JSON.parse(error.stdout)
         assert.deepEqual(result.forbiddenTestPaths, [
-          'apps/backoffice-cli/src/storage/tests/PlansStorage.test.ts',
+          'apps/backoffice-cli/src/tests/commander/CommanderApp.test.ts',
         ])
         return true
       },
