@@ -228,8 +228,8 @@
   },
   "devDependencies": {
     "@faker-js/faker": "8.4.1",
-    "@stryker-mutator/core": "10.1.1",
-    "@stryker-mutator/jest-runner": "10.1.1",
+    "@stryker-mutator/core": "10.2.0",
+    "@stryker-mutator/jest-runner": "10.2.0",
     "@types/jest": "^29.5.14",
     "@types/node": "^20.11.17",
     "dependency-cruiser": "^18.1.0",
