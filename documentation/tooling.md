@@ -90,7 +90,7 @@ amplos ou buscas por palavra-chave que incluam testes alheios.
 
 | Fronteira                            | Diretório | Forma do comando                                                                                                                  |
 | ------------------------------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Unit Core, Server, Backoffice ou Web | Raiz      | `pnpm --filter @stardust/<workspace> run test:unit -- <arquivos-de-teste>`                                                        |
+| Unit (Core, Server e demais apps)    | Raiz      | `pnpm --filter @stardust/<workspace> run test:unit -- <arquivos-de-teste>`                                                        |
 | Rotas Hono do Server                 | Raiz      | `pnpm --filter @stardust/server run test:hono <arquivos-de-teste>`, depois de `pnpm --filter @stardust/server run db:test`        |
 | Integração do Server (todas)         | Raiz      | `pnpm --filter @stardust/server run test:integration <arquivos-de-teste>`, depois de `pnpm --filter @stardust/server run db:test` |
 | Integração da Web                    | Raiz      | `pnpm --filter @stardust/web run test:integration <arquivos-de-teste>`                                                            |
@@ -131,7 +131,7 @@ pnpm run check:changed
 | Lint                           | Arquivos alterados dentro dos caminhos do `check:code` de cada workspace.                                                 |
 | Complexidade                   | Gate sobre a mudança, quando há código alterado em um workspace com o gate.                                               |
 | Tipos                          | Workspaces alterados e, quando muda algo além de testes, os consumidores.                                                 |
-| Arquitetura                    | `check:architecture` da raiz para Core, Server, Web e Backoffice.                                                         |
+| Arquitetura                    | `check:architecture` da raiz para Core, Server, Web, Backoffice e Backoffice CLI.                                         |
 | Integridade e scripts          | `check:test-integrity` quando um teste muda, e o teste de mesmo nome de cada script alterado.                             |
 | Testes                         | Testes alterados, os de mesmo nome e os que importam os arquivos alterados (Jest). No LSP, só os dois primeiros.          |
 | Cobertura das linhas alteradas | Core, Server e Web, medida sobre os testes selecionados.                                                                  |
@@ -228,7 +228,7 @@ Limites da comparação:
   não consiga ler, como uma arrow genérica `<T>() => {}` em `.ts`; escreva
   `<T,>() => {}`.
 
-No CI, Core, Server, Web e Backoffice têm o job `check-code-complexity`, e o
+No CI, Core, Server, Web, Backoffice e Backoffice CLI têm o job `check-code-complexity`, e o
 workflow `Packages complexity CI` roda o mesmo job para `email`, `lsp` e
 `validation`. Cada job roda os testes do checker, executa o gate contra o branch
 de destino (`--base HEAD^1`) e grava o resultado no resumo do job. Quando há
@@ -246,7 +246,7 @@ alteradas.
 ### Pisos por workspace
 
 `coverage-baseline.json` guarda o piso de linhas, statements, funções e branches
-de Core, Server, Backoffice e Web. `pnpm run check:coverage <workspace>` falha
+de Core, Server, Backoffice, Backoffice CLI e Web. `pnpm run check:coverage <workspace>` falha
 quando qualquer métrica fica abaixo dele. Os pisos ficam cerca de um ponto abaixo
 dos últimos resultados do CI, para absorver pequenas variações. Eleve-os quando os
 resultados subirem e nunca os reduza para uma mudança passar. O Backoffice mantém
@@ -364,6 +364,7 @@ partir da raiz.
 | `build`                     | Compila os workspaces e substitui imports de pacotes pelos caminhos de build.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `build:server`              | Compila o Server sem cache e substitui os imports de pacotes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `build:backoffice`          | Compila apenas o Backoffice.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `install:backoffice-cli`    | Compila a ferramenta `stardust` e a instala fora do repositório com `npm install --global`; `--pack-only <pasta>` só gera o pacote. Ver `apps/backoffice-cli`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `dev:backoffice`            | Inicia o painel administrativo em `http://localhost:8000`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `dev:studio`                | Inicia o editor local de animações, preferindo a porta `3030`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `build:studio`              | Compila o player de animações do pacote `@stardust/studio`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -394,15 +395,17 @@ partir da raiz.
 source executável em alvos testáveis: controllers, jobs, use-cases, objetos de
 domínio (`entities`, `structures`, `aggregates`), hooks, views/widgets, rotas
 Web (`app/page`, `app/layout`, `app/route`), rotas Server (`tests/hono/routes`),
-RPC actions e AI tools.
+RPC actions, AI tools e commands da linha de comando.
 Barrels (`index.*`), services/repositories genéricos, constantes, interfaces,
 tipos e código gerado, fixtures, mocks e a própria infraestrutura de testes
 ficam fora desse pareamento; o resultado JSON lista esses caminhos em
 `excludedSourcePaths`. Arquivos de teste permitidos ficam em `scripts/tests/**`
 ou no diretório `tests/` da própria camada: objetos de domínio
 (`domain/entities|structures|aggregates`), use-cases, controllers REST,
-jobs, hooks, widgets/views, páginas/rotas Web, rotas Server, RPC actions e AI
-tools. Testes colocalizados de views e hooks de `contexts`
+jobs, hooks, widgets/views, páginas/rotas Web, rotas Server, RPC actions, AI
+tools e commands. Na ferramenta de linha de comando, só valem
+`apps/backoffice-cli/src/cli/commands/**/tests/` e
+`apps/backoffice-cli/src/tests/commander/`. Testes colocalizados de views e hooks de `contexts`
 (`ui/**/contexts/**/tests`) também são locais permitidos; testes dedicados de
 constantes, providers, fixtures e clients (objetos `*Client`) continuam rejeitados. Um teste fora desses
 locais aparece em `forbiddenTestPaths` e falha o CI.
@@ -463,6 +466,32 @@ los.
 | `test:unit`          | Executa os testes unitários do Backoffice.                                   |
 | `test:coverage`      | Executa os testes unitários do Backoffice com relatório JSON de cobertura.   |
 | `test:unit:watch`    | Executa os testes unitários do Backoffice em modo watch.                     |
+
+### `apps/backoffice-cli`
+
+Ferramenta de linha de comando `stardust` para administradores. O uso está no
+`README.md` do app.
+
+| Script               | Descrição                                                                   |
+| -------------------- | --------------------------------------------------------------------------- |
+| `build`              | Gera um único arquivo CommonJS em `build`, com as dependências embutidas.   |
+| `format`             | Formata `src` e grava as alterações.                                        |
+| `lint`               | Executa o lint de `src` com nível de diagnóstico de erro.                   |
+| `check:code`         | Verifica `src` com Biome, sem aplicar correções.                            |
+| `check:types`        | Executa o TypeScript sem emitir arquivos.                                   |
+| `check:complexity`   | Verifica a complexidade do código alterado em `apps/backoffice-cli`.        |
+| `check:architecture` | Verifica as dependências arquiteturais da ferramenta com dependency-cruiser. |
+| `test:unit`          | Executa os testes da ferramenta.                                            |
+| `test:coverage`      | Executa os testes com relatório JSON de cobertura.                          |
+
+A instalação não usa `sudo`: sem permissão na pasta global do npm
+(`npm config get prefix`), ela informa a falha. Instale de novo para atualizar.
+A ferramenta não pode importar outros apps, o banco nem o Supabase
+(`.dependency-cruiser.cjs`).
+
+Os testes dos commands ficam em `src/cli/commands/**/tests/`, e os do programa
+completo em `src/tests/commander/`. São os dois únicos locais aceitos por
+`check:test-integrity` no app.
 
 ### `apps/web`
 

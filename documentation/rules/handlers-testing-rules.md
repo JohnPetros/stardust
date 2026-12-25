@@ -1,13 +1,14 @@
-# Regras de Teste de Handlers (Controllers, Actions, Jobs e Tools)
+# Regras de Teste de Handlers (Controllers, Actions, Jobs, Tools e Commands)
 
 Esta documentação define os padrões e práticas para escrever testes unitários
 para os diferentes tipos de handlers no projeto Stardust: **Controllers**
-(REST), **Actions** (RPC), **Jobs** (Queue) e **Tools** (AI).
+(REST), **Actions** (RPC), **Jobs** (Queue), **Tools** (AI) e **Commands**
+(linha de comando).
 
 ## 1. Visão Geral
 
 Handlers são os pontos de entrada da aplicação. Sua responsabilidade é receber
-dados de uma fonte externa (HTTP, RPC, Queue, IA), orquestrar a chamada para a camada
+dados de uma fonte externa (HTTP, RPC, Queue, IA, terminal), orquestrar a chamada para a camada
 de domínio ou casos de uso e retornar uma resposta formatada.
 
 | Tipo           | Camada | Contexto (Entrada) | Retorno (Saída)         |
@@ -16,6 +17,7 @@ de domínio ou casos de uso e retornar uma resposta formatada.
 | **Action**     | RPC    | `Call<T>`          | `Promise<U>`            |
 | **Job**        | Queue  | `Amqp<T>`          | `Promise<U>`            |
 | **Tool**       | AI     | `Mcp<T>`           | `Promise<U>`            |
+| **Command**    | CLI    | `Terminal<T>`      | `Promise<void>`         |
 
 Os objetos de contexto e de transporte (`NextHttp`, `NextCall`, `NextRestClient`,
 `AxiosRestClient` e demais `*Client`) e os `utils` que os apoiam não recebem
@@ -264,13 +266,33 @@ describe("Get Mdx Guide Tool", () => {
 
 ---
 
-## 6. Boas Práticas Comuns
+## 6. Commands (Linha de comando)
+
+Os commands ficam em `apps/backoffice-cli/src/cli/commands/<módulo>/`, e o teste de
+cada um em `tests/` ao lado.
+
+### 6.1. Padrão de Teste
+
+1. Mocke `Terminal<Input>`, o service e os storages; o command não conhece
+   `commander` nem as entradas e saídas do Node.
+2. Verifique o que o command pede ao service e grava nos arquivos, o que mostra por
+   `printResult` e `printNotice`, e o `CliError` lançado em cada recusa.
+3. Nas operações que alteram dados, verifique também a ordem (a cópia é salva antes
+   do pedido) e o que acontece sem resposta do Server.
+
+O programa completo (grupos, análise dos argumentos, saída e códigos de saída) é
+testado à parte, em `apps/backoffice-cli/src/tests/commander/`, como as rotas do
+Server.
+
+---
+
+## 7. Boas Práticas Comuns
 
 1. **Iisolar o Handler:** Não teste a lógica de negócio dentro do handler. Ela
    deve estar no Caso de Uso ou Serviço. O teste do handler foca na
    **orquestração** e **tradução de dados**.
 2. **Mocks de Interfaces:** Sempre prefira mockar interfaces (`Http`, `Call`,
-   `Amqp`, `Mcp`, `Broker`, `UseCase`) em vez de implementações concretas.
+   `Amqp`, `Mcp`, `Terminal`, `Broker`, `UseCase`) em vez de implementações concretas.
 3. **Uso de Fakers:** Utilize os Fakers do core para gerar dados de resposta das
    dependências, mantendo os testes limpos e focados.
 4. **Async/Await:** Todos os handlers são inerentemente assíncronos.
@@ -292,5 +314,5 @@ describe("Get Mdx Guide Tool", () => {
 - Comandos:
   - Global (Turbo): `pnpm run test`.
   - Actions e controllers da Web (projeto Jest `handlers`): `pnpm --filter @stardust/web run test:handlers`.
-  - Por workspace: `pnpm --filter @stardust/server run test:unit`, `pnpm --filter @stardust/web run test:unit`, `pnpm --filter @stardust/backoffice run test:unit`, `pnpm --filter @stardust/core run test:unit`.
+  - Por workspace: `pnpm --filter @stardust/server run test:unit`, `pnpm --filter @stardust/web run test:unit`, `pnpm --filter @stardust/backoffice run test:unit`, `pnpm --filter @stardust/backoffice-cli run test:unit`, `pnpm --filter @stardust/core run test:unit`.
 - Referencia geral: `documentation/tooling.md`.

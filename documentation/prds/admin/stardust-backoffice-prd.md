@@ -105,8 +105,9 @@ Jobs to Be Done:
 | Conceito | Regra de produto |
 | --- | --- |
 | Conta de administrador | Conta incluída na lista de administradores do ambiente. |
-| Sessão salva | Acesso mantido no computador após o login. Em produção, só permite leitura. |
+| Sessão salva | Acesso mantido no computador por até 7 dias após o login. Em produção, só permite leitura. |
 | Ambiente | Server de staging ou de produção com o qual a ferramenta se comunica, junto com os dados e o site correspondentes. Staging é o padrão. |
+| Ambiente local | Server executado no próprio computador, usado somente para desenvolver e testar a ferramenta. |
 | Plano | Alteração preparada e validada para um ambiente, com a comparação entre o estado atual e o novo. Preparar um plano não altera nada. |
 | Aplicação | Execução de um plano confirmado. |
 | Confirmação | Decisão explícita do administrador sobre o plano apresentado. Em produção, exige a senha dele. |
@@ -136,7 +137,9 @@ Atores: administrador.
 - A sessão salva de produção deve permitir somente leitura. O Server deve garantir essa restrição, inclusive em chamadas feitas sem a ferramenta.
 - Preparar um plano para produção, inclusive simular um comando SQL, deve ser possível com a sessão salva, porque nenhuma alteração é mantida.
 - Cada aplicação em produção exige a senha naquele momento. O acesso obtido para aplicar não deve ser salvo nem reutilizado em outro plano.
-- Sair deve encerrar a sessão salva do ambiente.
+- A sessão salva deve expirar 7 dias após o login, em todos os ambientes. Depois disso, um novo login é necessário.
+- Sair deve encerrar a sessão salva do ambiente antes desse prazo.
+- Uma conta retirada da lista de administradores deve perder o acesso imediatamente, mesmo com uma sessão salva.
 - A sessão deve ficar fora do repositório e não deve aparecer em resultados, relatórios, planos, cópias locais ou registros.
 
 ##### Regras de Experiência
@@ -161,6 +164,8 @@ Atores: administrador; IA, como auxiliar na preparação e na aplicação em sta
 - A ferramenta deve se comunicar com o Server de staging e com o de produção, e todas as áreas deste PRD devem estar disponíveis nos dois.
 - O ambiente é escolhido em cada comando, sem reinstalar nem reconfigurar a ferramenta. Cada comando atua em um único ambiente.
 - Staging deve ser o ambiente padrão. Produção só deve ser usada quando for indicada explicitamente.
+- A ferramenta também pode se comunicar com um Server local, somente para desenvolvimento e testes. Ele deve ser indicado explicitamente e segue as regras de staging ou de produção, conforme a configuração desse Server.
+- Se o Server não souber em qual ambiente está, deve aplicar as regras de produção.
 - Toda alteração deve passar por um plano validado antes de ser aplicada.
 - Preparar um plano não deve alterar o ambiente.
 - Em staging, a IA pode aplicar um plano depois da aprovação do administrador na conversa.
@@ -258,6 +263,8 @@ Atores: administrador; aluno, como usuário da trilha.
 - A verificação de progresso deve ser repetida no momento da exclusão.
 - A exclusão exige que o administrador informe o nome do planeta ou da estrela.
 - A exclusão de um planeta remove também suas estrelas e histórias. A cópia local deve incluir todo esse conteúdo.
+- Trocar o nome de uma estrela deve atualizar o link da lição. A comparação deve mostrar o link atual e o novo. A troca deve ser recusada se o nome for igual ao atual ou se outra estrela já usar o link novo.
+- Restaurar o nome de uma estrela deve recuperar exatamente o nome e o link anteriores.
 
 ##### Regras de Experiência
 
@@ -593,7 +600,7 @@ JN-10 — Retirar o Studio (RP-11)
 | Salvar uma sessão com permissão total em produção | A sessão salva só lê. Cada aplicação exige a senha. |
 | Exigir a senha também em staging ou deixar a IA aplicar em produção | A IA aplica planos aprovados em staging. Em produção, somente o administrador aplica. |
 | Criar rascunhos no Server ou publicar logo após a validação | A publicação exige plano, confirmação e cópia local. |
-| Atender um único ambiente ou exigir uma instalação por ambiente | A mesma ferramenta atende staging e produção. Staging é o padrão, e produção é escolhida explicitamente. |
+| Atender um único ambiente ou exigir uma instalação por ambiente | A mesma ferramenta atende staging e produção. Staging é o padrão, e produção é escolhida explicitamente. Um Server local é aceito somente para desenvolvimento e testes. |
 | Associar áudios por reconhecimento de fala ou somente um por vez | A pasta é associada pelo número no nome, e o envio individual continua possível. |
 | Remover ou manter em silêncio a narração quando o texto muda | A comparação avisa, e o administrador decide. |
 | Manter a geração automática de narração | A geração é retirada do produto, e os áudios existentes são preservados. |
