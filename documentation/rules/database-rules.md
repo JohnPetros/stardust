@@ -69,6 +69,42 @@ export class DrizzleSolutionMapper {
 }
 ```
 
+### Anti-padrão: condição verificada em leitura separada da escrita
+
+**O que foi feito:**
+O rascunho de blocos só podia ser gravado enquanto a tentativa estivesse na posição da questão. A posição era conferida na leitura da tentativa, mas o `UPDATE` filtrava apenas a tentativa e seu dono.
+
+```ts
+const attempt = await repository.findByUserAndStar(userId, starId) // posição conferida aqui
+await database
+  .update(storyAttemptModel)
+  .set({ blockDrafts })
+  .where(this.ownedAttempt(attempt)) // sem a condição
+```
+
+**Por que está errado:**
+Outra requisição pode aprovar a resposta e avançar a tentativa entre a leitura e a escrita. O `UPDATE` continua encontrando a linha e grava um rascunho que já não deveria ser aceito. A validação feita antes da escrita não protege o dado contra concorrência.
+
+**O que deve ser feito:**
+Repita no `where` da própria escrita a condição que a autoriza, use `returning` e converta o resultado vazio no erro de conflito do Core.
+
+```ts
+const rows = await database
+  .update(storyAttemptModel)
+  .set({ blockDrafts })
+  .where(
+    and(
+      this.ownedAttempt(attempt),
+      eq(storyAttemptModel.continuationPosition, questionPosition.value),
+    ),
+  )
+  .returning({ id: storyAttemptModel.id })
+
+if (!rows.length) throw new StoryAttemptPositionConflictError()
+```
+
+Cubra o caso em um teste de rota em que o estado muda depois da leitura e antes da escrita.
+
 ## Organizacao e Nomeacao
 
 - Repositories: `Supabase<Entidade>Repository` quando a implementacao for especifica.
