@@ -7,7 +7,9 @@ import { StarNotFoundError } from '@stardust/core/space/errors'
 
 import { ENV } from '@/constants'
 import { AuthFixture } from '@/tests/fixtures/AuthFixture'
+import { BackofficeFixture } from '@/tests/fixtures/BackofficeFixture'
 import { HonoFixture } from '@/tests/fixtures/HonoFixture'
+import { ProfileFixture } from '@/tests/fixtures/ProfileFixture'
 import { SpaceFixture, type CreatedStar } from '@/tests/fixtures/SpaceFixture'
 import { SupabaseFixture } from '@/tests/fixtures/SupabaseFixture'
 
@@ -16,6 +18,8 @@ describe('[PATCH] /space/stars/:starId/name', () => {
   const supabaseFixture = new SupabaseFixture()
   const authFixture = new AuthFixture(supabaseFixture.supabase)
   const spaceFixture = new SpaceFixture(supabaseFixture.supabase)
+  const profileFixture = new ProfileFixture(supabaseFixture.supabase)
+  const backofficeFixture = new BackofficeFixture()
   const createdStars: CreatedStar[] = []
 
   beforeAll(async () => {
@@ -31,6 +35,7 @@ describe('[PATCH] /space/stars/:starId/name', () => {
 
   afterEach(async () => {
     await spaceFixture.cleanupCreatedStars(createdStars)
+    await backofficeFixture.cleanup()
   })
 
   it('should return 400 when star id is invalid', async () => {
@@ -91,5 +96,25 @@ describe('[PATCH] /space/stars/:starId/name', () => {
         isChallenge: star.isChallenge,
       }),
     )
+  })
+
+  it('should return 401 to a Backoffice session and keep the star', async () => {
+    const star = await spaceFixture.createStar()
+    createdStars.push(star)
+    const accountId = authFixture.getAccountId()
+    await profileFixture.createAccountUser(accountId)
+    ENV.godAccountIds = [accountId]
+    const session = await backofficeFixture.openSession(accountId)
+
+    const response = await request(honoFixture.server)
+      .patch(`/space/stars/${star.id}/name`)
+      .set(session.header)
+      .send({ name: 'Updated Star Name' })
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.unauthorized)
+    expect(await backofficeFixture.findStarLabel(star.id)).toEqual({
+      name: star.name,
+      slug: star.slug,
+    })
   })
 })
