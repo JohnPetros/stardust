@@ -280,9 +280,9 @@ cada um em `tests/` ao lado.
 3. Nas operações que alteram dados, verifique também a ordem (a cópia é salva antes
    do pedido) e o que acontece sem resposta do Server.
 
-O programa completo (grupos, análise dos argumentos, saída e códigos de saída) é
-testado à parte, em `apps/backoffice-cli/src/tests/commander/`, como as rotas do
-Server.
+As demais peças da ferramenta (programa e grupos, service, arquivos locais e
+terminal) têm testes unitários na pasta `tests/` ao lado de cada uma. Não há teste
+dedicado de cliente HTTP: as regras dos pedidos são testadas pelo service.
 
 ---
 

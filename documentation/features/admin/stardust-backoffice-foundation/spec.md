@@ -1,7 +1,7 @@
 ---
 title: Login, ambientes e planos do StarDust Backoffice
 status: in_progress
-revision: 5
+revision: 6
 source:
   - type: issue
     ref: https://github.com/JohnPetros/stardust/issues/740
@@ -179,7 +179,7 @@ Regras derivadas, aprovadas junto:
 | DT-13 | `commander` 14.0.3 | Lê comandos e opções e gera ajuda; é CommonJS e aceita Node 20 ou superior | `commander` 15, só ESM e com Node 22.12; `util.parseArgs` | Funciona com o Jest e com o `node >=22` do repositório. É a única dependência nova |
 | DT-14 | O pacote é um único arquivo CommonJS, com todas as dependências embutidas, instalado por `npm install --global` a partir de um `.tgz` | Q26 | `pnpm link` | Um link dependeria do repositório, o que RF-15 proíbe |
 | DT-15 | A senha e o e-mail são lidos com `node:readline` em modo sem eco, e as perguntas vão para a saída de erros | Recurso do Node | Biblioteca de perguntas | A saída padrão fica limpa para `--json` |
-| DT-16 | `check:test-integrity` passa a exigir teste dos comandos e a aceitar dois locais: `apps/backoffice-cli/src/cli/commands/**/tests/` e `apps/backoffice-cli/src/tests/commander/` | `sdd.md`, `tooling.md` e o gate listam os locais permitidos, e nenhum cobre comandos | Só testes do programa completo | O comando é testado como os demais handlers, e o programa completo como as rotas do Server. Os documentos registram os dois locais |
+| DT-16 | `check:test-integrity` passa a exigir teste dos comandos e a aceitar os testes da ferramenta em `apps/backoffice-cli/src/cli/commands/**/tests/` e nas pastas `tests/` de `cli/commander`, `rest/services`, `storage` e `terminal` | `sdd.md`, `tooling.md` e o gate listam os locais permitidos, e nenhum cobre comandos; pedido do usuário na revisão 6 | Testes do programa completo em `src/tests/commander/` | O comando é testado como os demais handlers, e as demais peças ao lado de cada uma. Testes dedicados de clientes continuam proibidos: as regras dos pedidos são testadas pelo service. A jornada completa de preparar, aplicar e restaurar não tem mais um teste automático |
 | DT-17 | `PreviewStarRenameUseCase` e `ApplyStarRenameUseCase`, em `backoffice`, dependem de `StarRenamesRepository`, de `space` | `core-package-rules.md` aceita a dependência quando ela faz parte da regra de negócio; precedente: `UpvoteCommentUseCase` com `UsersRepository` | Compor dois casos de uso no router | Alterar a estrela e gastar o plano são uma única regra, na mesma transação. Listar a trilha não usa planos e fica em `space` |
 | DT-18 | A lista de administradores é conferida no Server, em `BackofficeMiddleware`, e não no Core | `core-package-rules.md` e `architecture.md`: God Account permanece no Server | Passar a lista aos casos de uso | O Core cuida de código, validade e senha. `VerifyGodAccountController` não é reusado porque responde 401, e aqui a falta de permissão precisa ser distinguida da sessão inválida |
 | DT-19 | A ferramenta segue a camada REST: `BackofficeService` recebe um `RestClient` e devolve `RestResponse`; o `axios` fica em `AxiosRestClient` | `rest-layer-rules.md`; pedido do usuário na revisão 5 | `fetch` do Node; chamar o `axios` no service | A ferramenta usa a mesma biblioteca do Server e do Studio. Redirecionamentos e proxy do ambiente ficam desligados, para o código de sessão não seguir a outro endereço. A ferramenta importa do Core e do Validation também em execução, e o pacote final embute esse código |
@@ -539,12 +539,6 @@ apps/backoffice-cli/
 │   │   ├── NodePrompt.ts                           [N]
 │   │   ├── Output.ts                               [N]
 │   │   └── index.ts                                [N]
-│   ├── tests/commander/
-│   │   ├── BackofficeServerMock.ts                 [N]
-│   │   ├── CommanderApp.test.ts                    [N]
-│   │   ├── CommanderHarness.ts                     [N]
-│   │   ├── PlanJourney.test.ts                     [N]
-│   │   └── SecretsExposure.test.ts                 [N]
 │   ├── types/
 │   │   └── index.ts                                [N]
 │   └── main.ts                                     [N]
@@ -832,11 +826,10 @@ apps/backoffice-cli/
 | `apps/backoffice-cli/src/cli/commands/backoffice/tests/ApplyPlanCommand.test.ts` | Create | Sucesso e recusas | AV-05 |
 | `apps/backoffice-cli/src/cli/commands/backoffice/tests/ListCopiesCommand.test.ts` | Create | Sucesso e recusas | AV-05 |
 | `apps/backoffice-cli/src/cli/commands/backoffice/tests/RestoreCopyCommand.test.ts` | Create | Sucesso e recusas | AV-05 |
-| `apps/backoffice-cli/src/tests/commander/BackofficeServerMock.ts` | Create | Servidor HTTP falso, com registro de pedidos e queda de conexão | AV-08 |
-| `apps/backoffice-cli/src/tests/commander/CommanderHarness.ts` | Create | Pasta temporária, terminal falso e captura das saídas | AV-08 |
-| `apps/backoffice-cli/src/tests/commander/CommanderApp.test.ts` | Create | Ajuda, ambiente, sessão, falta de terminal, JSON e códigos de saída | AV-08 |
-| `apps/backoffice-cli/src/tests/commander/PlanJourney.test.ts` | Create | Preparar, aplicar, restaurar, falha da cópia e conexão perdida | AV-08 |
-| `apps/backoffice-cli/src/tests/commander/SecretsExposure.test.ts` | Create | Varredura de segredos, permissões e texto como dado | AV-08 |
+| `apps/backoffice-cli/src/cli/commander/tests/CommanderApp.test.ts` | Create | Grupos, sessão, falta de terminal, JSON e códigos de saída, com o service simulado | AV-08 |
+| `apps/backoffice-cli/src/rest/services/tests/BackofficeService.test.ts` | Create | Rotas do service e regras dos pedidos, sobre o cliente real e um servidor local | AV-08 |
+| `apps/backoffice-cli/src/storage/tests/PrivateStorage.test.ts` | Create | Permissões, sessões, planos, cópias e arquivos ilegíveis | AV-08 |
+| `apps/backoffice-cli/src/terminal/tests/Terminal.test.ts` | Create | Senha sem eco, cancelamento, texto como dado e JSON | AV-08 |
 
 ### apps/backoffice-cli — apoio
 
@@ -1423,9 +1416,9 @@ sequenceDiagram
 ## Shared setup
 
 - **Core e ferramenta (Jest):** sem serviços externos. Nos casos de uso, valores e datas fixos, por causa
-  do gate de mutação. Nos handlers da ferramenta, contexto e dependências simulados. No programa completo,
-  um servidor HTTP falso em porta livre, uma pasta temporária real como pasta do usuário e um terminal
-  falso. Cada teste remove a própria pasta.
+  do gate de mutação. Nos handlers da ferramenta, contexto e dependências simulados. Nas demais peças da ferramenta, um teste
+  por pasta, com pasta temporária real, service simulado no programa e servidor local no service. Cada teste
+  remove a própria pasta.
 - **Server:** Docker local e `pnpm --filter @stardust/server run db:test`. Usa `HonoFixture`,
   `SupabaseFixture`, `AuthFixture`, `SpaceFixture` e a nova `BackofficeFixture`, que abre sessões, muda a
   validade, lê registros e remove só as linhas criadas pelo teste. `ENV.godAccountIds` e `ENV.environment`
@@ -1515,7 +1508,7 @@ com `Terminal`, service e arquivos locais simulados, como em `handlers-testing-r
 `check-complexity.test.mjs`, `check-test-integrity.test.mjs` e `run-hermes-pr-review.test.mjs`
 **Command:** `node --test scripts/tests/install-backoffice-cli.test.mjs scripts/tests/check-changed.test.mjs scripts/tests/check-complexity.test.mjs scripts/tests/check-test-integrity.test.mjs scripts/tests/run-hermes-pr-review.test.mjs`; depois `pnpm run install:backoffice-cli --pack-only <pasta temporária>`, extração do pacote fora do repositório e `node package/build/main.js --version`
 **Approval condition:** os cinco arquivos passam; o pacote contém só `package.json` e `build`; o comando
-imprime a versão em uma pasta sem `node_modules`; um teste da ferramenta fora dos dois
+imprime a versão em uma pasta sem `node_modules`; um teste da ferramenta fora dos
 locais de DT-16 continua recusado.
 
 ### AV-07 — Checagens de base
@@ -1539,17 +1532,17 @@ tipos `apps/web`, `apps/backoffice` e `packages/lsp`
 nem qualidade web, porque nenhuma rota de página muda. As suítes completas e o ratchet conjunto do Server
 ficam no CI.
 
-### AV-08 — Programa completo
+### AV-08 — Peças da ferramenta
 
 **Criteria:** CA-01, CA-03, CA-05, CA-06, CA-07, CA-08, CA-14, CA-25, CA-29, CA-30, CA-31, CA-32
-**Target / boundary:** `apps/backoffice-cli/src/tests/commander/`, da linha de comando ao servidor HTTP falso e aos
-arquivos reais
-**Command:** `pnpm --filter @stardust/backoffice-cli run test:unit -- src/tests/commander`
+**Target / boundary:** as pastas `tests/` de `cli/commander`, `rest/services`, `storage` e `terminal`
+**Command:** `pnpm --filter @stardust/backoffice-cli run test:unit -- src/cli/commander src/rest src/storage src/terminal`
 **Approval condition:**
-- os três arquivos passam;
-- cada recusa sem rede confirma que o servidor falso não recebeu pedido;
-- a conexão é cortada antes e depois de o servidor falso aplicar o plano;
-- a varredura de segredos usa valores marcados e lê todas as saídas e todos os arquivos da pasta do usuário;
+- os quatro arquivos passam;
+- um comando sem sessão não chega a criar o service;
+- o pedido é recusado como `UNREACHABLE` quando o servidor local derruba a conexão, redireciona, não responde
+  ou não termina a resposta, e o proxy do ambiente não é usado;
+- a sessão é salva sem a senha, e nem a senha nem o código aparecem nas saídas;
 - as permissões são lidas com `stat`.
 
 ## Manual
@@ -1636,6 +1629,7 @@ Spec define a estrutura. Criar essa Rule depende da decisão do usuário e não 
 | 3 | 2026-12-25 | O contexto dos comandos recebe o nome `Terminal`, no lugar de `Cli`, e o seu contrato é reduzido ao que os nove comandos usam |
 | 4 | 2026-12-25 | A pedido do usuário, os comandos passam a ser declarados em quatro grupos, no lugar de um único `CommanderApp` |
 | 5 | 2026-12-25 | A pedido do usuário, a ferramenta faz os pedidos HTTP com `axios`, em `AxiosRestClient`, no lugar do `fetch` |
+| 6 | 2026-12-25 | A pedido do usuário, os testes do programa completo são removidos e substituídos por testes unitários ao lado de cada peça da ferramenta |
 
 **Revisão independente da revisão 1 (2026-12-25): `clear`.** A primeira leitura apontou sete achados
 bloqueantes, conferidos nas Rules e no código e corrigidos no rascunho: acesso `god` para criar a sessão; lista
@@ -1660,3 +1654,6 @@ A revisão 5 nasceu de um pedido direto do usuário durante a publicação (usar
 é a sua aprovação.
 
 **Revisão independente da revisão 5 (2026-12-25): `clear`.** Sem bloqueios.
+
+A revisão 6 nasceu de um pedido direto do usuário (remover `src/tests` e adicionar testes unitários), que é a
+sua aprovação. Ela muda só a verificação e os locais de teste, sem revisão independente.

@@ -1,7 +1,7 @@
 ---
 title: Login, ambientes e planos do StarDust Backoffice — plan
 spec: ./spec.md
-spec_revision: 5
+spec_revision: 6
 evaluation: ./evaluation.md
 status: in_progress
 updated_at: 2026-12-25
@@ -24,7 +24,7 @@ updated_at: 2026-12-25
 | T9 | Server: middleware, router, limites e testes de rota com banco real | builder_server | T2, T6, T7, T8 | completed | none | T1, T10 a T13 |
 | T10 | Ferramenta: peças de apoio (REST, arquivos locais, terminal, erros e constantes) | builder_backoffice_cli | T1, T2, T3, T4 | completed | none | T5 a T9, T13 |
 | T11 | Ferramenta: handlers dos comandos e seus testes | builder_backoffice_cli | T10 | completed | none | T5 a T9, T13 |
-| T12 | Ferramenta: grupos de comandos, programa, testes do programa completo e README | builder_backoffice_cli | T11 | completed | none | T5 a T9, T13 |
+| T12 | Ferramenta: grupos de comandos, programa, testes unitários das peças e README | builder_backoffice_cli | T11 | completed | none | T5 a T9, T13 |
 | T13 | Script de instalação, gates do repositório e workflow de CI do app | Direct | T1 | completed | none | T2 a T12 |
 | T14 | Documentação alinhada e baseline de cobertura medido na entrega | Direct | T9, T12, T13 | completed | documentação escrita a partir da Spec em paralelo a T9 e T12; conferida contra o código e com o baseline medido depois deles | none |
 
@@ -266,11 +266,10 @@ updated_at: 2026-12-25
 | `apps/backoffice-cli/src/cli/commands/backoffice/tests/ApplyPlanCommand.test.ts` | Create | T11 | RF-02, RF-04, RF-08, RF-10, RF-12, CA-05, CA-06, CA-18, CA-19, CA-20, CA-25, CA-26, CA-29 | completed | none |
 | `apps/backoffice-cli/src/cli/commands/backoffice/tests/ListCopiesCommand.test.ts` | Create | T11 | RF-11, RF-13, CA-30 | completed | none |
 | `apps/backoffice-cli/src/cli/commands/backoffice/tests/RestoreCopyCommand.test.ts` | Create | T11 | RF-11, CA-27, CA-28 | completed | none |
-| `apps/backoffice-cli/src/tests/commander/BackofficeServerMock.ts` | Create | T12 | RF-12, RF-14, CA-29, CA-32 | completed | none |
-| `apps/backoffice-cli/src/tests/commander/CommanderHarness.ts` | Create | T12 | RF-12, RF-14, CA-29, CA-32 | completed | none |
-| `apps/backoffice-cli/src/tests/commander/CommanderApp.test.ts` | Create | T12 | RF-02, RF-05, RF-13, CA-06, CA-07, CA-14, CA-30 | completed | none |
-| `apps/backoffice-cli/src/tests/commander/PlanJourney.test.ts` | Create | T12 | RF-08, RF-10, RF-11, RF-12, CA-18, CA-25, CA-27, CA-29 | completed | none |
-| `apps/backoffice-cli/src/tests/commander/SecretsExposure.test.ts` | Create | T12 | RF-02, RF-13, RF-14, CA-31, CA-32 | completed | none |
+| `apps/backoffice-cli/src/cli/commander/tests/CommanderApp.test.ts` | Create | T12 | RF-02, RF-05, RF-13, CA-06, CA-07, CA-14, CA-30 | completed | none |
+| `apps/backoffice-cli/src/rest/services/tests/BackofficeService.test.ts` | Create | T12 | RF-12, CA-07, CA-29 | completed | none |
+| `apps/backoffice-cli/src/storage/tests/PrivateStorage.test.ts` | Create | T12 | RF-10, RF-14, CA-25, CA-31, CA-32 | completed | none |
+| `apps/backoffice-cli/src/terminal/tests/Terminal.test.ts` | Create | T12 | RF-02, RF-13, RF-14, CA-31 | completed | none |
 
 ### apps/backoffice-cli — apoio
 

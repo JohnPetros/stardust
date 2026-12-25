@@ -505,8 +505,8 @@ tipos/código gerado, fixtures, mocks e infraestrutura de testes são excluídos
 listados no resultado JSON. Testes devem ficar em `scripts/tests/**` ou em
 `tests/` co-localizado com o alvo permitido (domínio, use-case, controller,
 job, hook, widget/view, rota Web/Server, RPC action, AI tool ou command em
-`apps/backoffice-cli/src/cli/commands/`) ou em `apps/backoffice-cli/src/tests/commander/`,
-que testa o programa completo da ferramenta; os demais
+`apps/backoffice-cli/src/cli/commands/`, ou `cli/commander`, `rest/services`, `storage`
+e `terminal` da ferramenta); os demais
 falham com `forbiddenTestPaths`. `@stardust/lsp`, `@stardust/validation`,
 `@stardust/email` está fora desse quality ratchet.
 
