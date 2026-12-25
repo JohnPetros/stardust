@@ -1,7 +1,7 @@
 ---
 title: Login, ambientes e planos do StarDust Backoffice — plan
 spec: ./spec.md
-spec_revision: 6
+spec_revision: 7
 evaluation: ./evaluation.md
 status: in_progress
 updated_at: 2026-12-25
@@ -270,6 +270,22 @@ updated_at: 2026-12-25
 | `apps/backoffice-cli/src/rest/services/tests/BackofficeService.test.ts` | Create | T12 | RF-12, CA-07, CA-29 | completed | none |
 | `apps/backoffice-cli/src/storage/tests/PrivateStorage.test.ts` | Create | T12 | RF-10, RF-14, CA-25, CA-31, CA-32 | completed | none |
 | `apps/backoffice-cli/src/terminal/tests/Terminal.test.ts` | Create | T12 | RF-02, RF-13, RF-14, CA-31 | completed | none |
+| `apps/backoffice-cli/jest.integration.config.ts` | Create | T12 | CA-01, CA-05, CA-25 | completed | none |
+| `apps/backoffice-cli/src/tests/fixtures/ServerFixture.ts` | Create | T12 | CA-01, CA-05, CA-25 | completed | none |
+| `apps/backoffice-cli/src/tests/fixtures/HomeDirectoryFixture.ts` | Create | T12 | CA-01, CA-05, CA-25 | completed | none |
+| `apps/backoffice-cli/src/tests/fixtures/PromptFixture.ts` | Create | T12 | CA-01, CA-05, CA-25 | completed | none |
+| `apps/backoffice-cli/src/tests/fixtures/CommanderFixture.ts` | Create | T12 | CA-01, CA-05, CA-25 | completed | none |
+| `apps/backoffice-cli/src/tests/fixtures/SeedAccountsFixture.ts` | Create | T12 | CA-01, CA-05, CA-25 | completed | none |
+| `apps/backoffice-cli/src/tests/fixtures/index.ts` | Create | T12 | CA-01, CA-05, CA-25 | completed | none |
+| `apps/backoffice-cli/src/tests/commander/commands/auth/LoginCommand.test.ts` | Create | T12 | CA-01, CA-05, CA-25 | completed | none |
+| `apps/backoffice-cli/src/tests/commander/commands/auth/LogoutCommand.test.ts` | Create | T12 | CA-01, CA-05, CA-25 | completed | none |
+| `apps/backoffice-cli/src/tests/commander/commands/space/ListStarsCommand.test.ts` | Create | T12 | CA-01, CA-05, CA-25 | completed | none |
+| `apps/backoffice-cli/src/tests/commander/commands/space/RenameStarCommand.test.ts` | Create | T12 | CA-01, CA-05, CA-25 | completed | none |
+| `apps/backoffice-cli/src/tests/commander/commands/backoffice/ApplyPlanCommand.test.ts` | Create | T12 | CA-01, CA-05, CA-25 | completed | none |
+| `apps/backoffice-cli/src/tests/commander/commands/backoffice/ListPlansCommand.test.ts` | Create | T12 | CA-01, CA-05, CA-25 | completed | none |
+| `apps/backoffice-cli/src/tests/commander/commands/backoffice/ShowPlanCommand.test.ts` | Create | T12 | CA-01, CA-05, CA-25 | completed | none |
+| `apps/backoffice-cli/src/tests/commander/commands/backoffice/ListCopiesCommand.test.ts` | Create | T12 | CA-01, CA-05, CA-25 | completed | none |
+| `apps/backoffice-cli/src/tests/commander/commands/backoffice/RestoreCopyCommand.test.ts` | Create | T12 | CA-01, CA-05, CA-25 | completed | none |
 
 ### apps/backoffice-cli — apoio
 

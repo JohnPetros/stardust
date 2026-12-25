@@ -2,7 +2,7 @@
 title: Login, ambientes e planos do StarDust Backoffice — evaluation
 spec: ./spec.md
 plan: ./plan.md
-spec_revision: 6
+spec_revision: 7
 status: ready
 base_commit: 96745f1ee
 evaluated_commit: d68d392fe
@@ -13,7 +13,7 @@ last_updated_at: 2026-12-25
 
 ## Evaluated scope
 
-- Spec: `./spec.md` (revisão 6)
+- Spec: `./spec.md` (revisão 7)
 - Plan: `./plan.md`
 - Base commit: `96745f1ee` (`origin/main`)
 - Candidate: commits do branch `feat/stardust-backoffice-foundation` até `d68d392fe`
@@ -116,6 +116,7 @@ Design Contract: não há UI na entrega.
 | Qualidade web, Visual | Not applicable | nenhuma rota de página nem UI muda |
 | Ferramenta depois da troca para `axios` | Passed | EV-17 |
 | AV-08 na revisão 6 (testes unitários) | Passed | EV-18 |
+| AV-09 (commands com Server e banco reais) | Passed | EV-19 |
 
 ## Warnings and findings
 
@@ -161,6 +162,7 @@ Design Contract: não há UI na entrega.
 - EV-16 (ACH-03): o provider real, com um coletor local no lugar do Sentry, entregou o evento sem os marcadores de senha, código de sessão e `Authorization`. A camada Provision não tem testes dedicados.
 - EV-17 (revisão 5): na ferramenta, 152 testes em 12 suites passaram, com os tipos, a complexidade, a arquitetura e a cobertura acima do mínimo. Os testes novos falham quando o proxy deixa de ser desligado ou o prazo passa a ser só de silêncio. O pacote instalado fez login, troca de nome, aplicação com senha, restauração e logout no Server local, com um `HTTP_PROXY` inválido definido (MV repetido).
 - EV-18 (revisão 6): os testes do programa completo foram removidos a pedido do usuário. Na ferramenta, 127 testes em 13 suites passaram, com cobertura de linhas 98,76% (mínimo 95,35%), ramos 93,57% (90,05%), tipos, lint, complexidade, scripts (330, nenhuma falha) e integridade de testes aprovados. Os testes do proxy e do prazo falham quando a proteção é retirada. EV-18 substitui EV-09 e EV-17 no que dependia do programa completo. Deixou de haver teste automático da jornada completa de preparar, aplicar e restaurar pela linha de comando e da varredura de segredos em todos os arquivos; os critérios seguem cobertos pelos testes dos commands, do service, dos arquivos e do terminal, e pelas verificações manuais já registradas.
+- EV-19 (revisão 7): 16 testes de integração em 9 arquivos passaram em 127 s com o Server real (duas instâncias, regras de staging e de produção) e o banco local migrado e semeado; nenhuma estrela ficou renomeada. A jornada de preparar, aplicar e restaurar voltou a ter teste automático, o que substitui a ressalva de EV-18. O serviço de arquivos (MinIO) não foi iniciado, porque o download da imagem local foi recusado, e os commands não o usam.
 
 ## Decisions
 
@@ -182,7 +184,7 @@ Design Contract: não há UI na entrega.
 
 ## Handoff
 
-- Spec revision and branch/candidate: `6`, `feat/stardust-backoffice-foundation`, `d68d392fe`
+- Spec revision and branch/candidate: `7`, `feat/stardust-backoffice-foundation`, `d68d392fe`
 - Criteria verified / unverified: CA-01 a CA-37 verificados
 - Interrupted or uncommitted paths and their ownership: ver `plan.md`
 - Latest reusable results and stale evidence: EV-15 e EV-16 substituem EV-06 a EV-09 e EV-11 nos arquivos alterados pelas correções; EV-17 substitui os resultados anteriores da ferramenta

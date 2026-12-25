@@ -1,7 +1,7 @@
 ---
 title: Login, ambientes e planos do StarDust Backoffice
 status: in_progress
-revision: 6
+revision: 7
 source:
   - type: issue
     ref: https://github.com/JohnPetros/stardust/issues/740
@@ -830,6 +830,22 @@ apps/backoffice-cli/
 | `apps/backoffice-cli/src/rest/services/tests/BackofficeService.test.ts` | Create | Rotas do service e regras dos pedidos, sobre o cliente real e um servidor local | AV-08 |
 | `apps/backoffice-cli/src/storage/tests/PrivateStorage.test.ts` | Create | Permissões, sessões, planos, cópias e arquivos ilegíveis | AV-08 |
 | `apps/backoffice-cli/src/terminal/tests/Terminal.test.ts` | Create | Senha sem eco, cancelamento, texto como dado e JSON | AV-08 |
+| `apps/backoffice-cli/jest.integration.config.ts` | Create | Configuração dos testes de integração, um arquivo por vez | AV-09 |
+| `apps/backoffice-cli/src/tests/fixtures/ServerFixture.ts` | Create | Server real em outro processo, com as regras de staging ou de produção | AV-09 |
+| `apps/backoffice-cli/src/tests/fixtures/HomeDirectoryFixture.ts` | Create | Pasta pessoal temporária e leitura do que foi salvo | AV-09 |
+| `apps/backoffice-cli/src/tests/fixtures/PromptFixture.ts` | Create | Respostas digitadas no terminal | AV-09 |
+| `apps/backoffice-cli/src/tests/fixtures/CommanderFixture.ts` | Create | Linhas de comando e desfazer das trocas | AV-09 |
+| `apps/backoffice-cli/src/tests/fixtures/SeedAccountsFixture.ts` | Create | Contas públicas do seed, lidas do arquivo do Server | AV-09 |
+| `apps/backoffice-cli/src/tests/fixtures/index.ts` | Create | Exportações das fixtures | AV-09 |
+| `apps/backoffice-cli/src/tests/commander/commands/auth/LoginCommand.test.ts` | Create | `LoginCommand` com o Server e o banco reais | AV-09 |
+| `apps/backoffice-cli/src/tests/commander/commands/auth/LogoutCommand.test.ts` | Create | `LogoutCommand` com o Server e o banco reais | AV-09 |
+| `apps/backoffice-cli/src/tests/commander/commands/space/ListStarsCommand.test.ts` | Create | `ListStarsCommand` com o Server e o banco reais | AV-09 |
+| `apps/backoffice-cli/src/tests/commander/commands/space/RenameStarCommand.test.ts` | Create | `RenameStarCommand` com o Server e o banco reais | AV-09 |
+| `apps/backoffice-cli/src/tests/commander/commands/backoffice/ApplyPlanCommand.test.ts` | Create | `ApplyPlanCommand` com o Server e o banco reais | AV-09 |
+| `apps/backoffice-cli/src/tests/commander/commands/backoffice/ListPlansCommand.test.ts` | Create | `ListPlansCommand` com o Server e o banco reais | AV-09 |
+| `apps/backoffice-cli/src/tests/commander/commands/backoffice/ShowPlanCommand.test.ts` | Create | `ShowPlanCommand` com o Server e o banco reais | AV-09 |
+| `apps/backoffice-cli/src/tests/commander/commands/backoffice/ListCopiesCommand.test.ts` | Create | `ListCopiesCommand` com o Server e o banco reais | AV-09 |
+| `apps/backoffice-cli/src/tests/commander/commands/backoffice/RestoreCopyCommand.test.ts` | Create | `RestoreCopyCommand` com o Server e o banco reais | AV-09 |
 
 ### apps/backoffice-cli — apoio
 
@@ -1545,6 +1561,18 @@ ficam no CI.
 - a sessão é salva sem a senha, e nem a senha nem o código aparecem nas saídas;
 - as permissões são lidas com `stat`.
 
+### AV-09 — Commands com Server e banco reais
+
+**Criteria:** CA-01, CA-03, CA-05, CA-06, CA-25, CA-30
+**Target / boundary:** `src/tests/commander/commands/`, pela linha de comando
+**Command:** `pnpm --filter @stardust/backoffice-cli run test:integration`
+**Approval condition:**
+- os nove arquivos passam contra o banco preparado com `db:test` e `db:seed`;
+- aplicar um plano muda a estrela no banco, um plano desatualizado não muda nada e, nas regras de produção,
+  a senha é exigida e não é salva nem mostrada;
+- as estrelas renomeadas voltam ao nome anterior;
+- o job `Integration Tests` do workflow da ferramenta roda o mesmo comando.
+
 ## Manual
 
 ### MV-01 — Instalar, trocar o nome e restaurar com regras de staging
@@ -1630,6 +1658,7 @@ Spec define a estrutura. Criar essa Rule depende da decisão do usuário e não 
 | 4 | 2026-12-25 | A pedido do usuário, os comandos passam a ser declarados em quatro grupos, no lugar de um único `CommanderApp` |
 | 5 | 2026-12-25 | A pedido do usuário, a ferramenta faz os pedidos HTTP com `axios`, em `AxiosRestClient`, no lugar do `fetch` |
 | 6 | 2026-12-25 | A pedido do usuário, os testes do programa completo são removidos e substituídos por testes unitários ao lado de cada peça da ferramenta |
+| 7 | 2026-12-25 | A pedido do usuário, cada command ganha um teste de integração com o Server e o banco reais, com fixtures próprias e um job no CI |
 
 **Revisão independente da revisão 1 (2026-12-25): `clear`.** A primeira leitura apontou sete achados
 bloqueantes, conferidos nas Rules e no código e corrigidos no rascunho: acesso `god` para criar a sessão; lista
@@ -1654,6 +1683,8 @@ A revisão 5 nasceu de um pedido direto do usuário durante a publicação (usar
 é a sua aprovação.
 
 **Revisão independente da revisão 5 (2026-12-25): `clear`.** Sem bloqueios.
+
+A revisão 7 também nasceu de pedido direto do usuário e muda só a verificação, sem revisão independente.
 
 A revisão 6 nasceu de um pedido direto do usuário (remover `src/tests` e adicionar testes unitários), que é a
 sua aprovação. Ela muda só a verificação e os locais de teste, sem revisão independente.
