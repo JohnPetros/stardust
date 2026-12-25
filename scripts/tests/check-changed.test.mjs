@@ -54,6 +54,7 @@ test('checks a changed use case, its consumers and its mutants', () => {
     'Types: apps/server',
     'Types: apps/web',
     'Types: apps/backoffice',
+    'Types: apps/backoffice-cli',
     'Architecture',
     'Tests: packages/core',
     'Changed-lines coverage: packages/core',

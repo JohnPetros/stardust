@@ -19,6 +19,7 @@ const SOURCE_SCOPES = {
   'apps/server': { directory: 'apps/server/src/', extension: /\.ts$/ },
   'apps/web': { directory: 'apps/web/src/', extension: /\.tsx?$/ },
   'apps/backoffice': { directory: 'apps/backoffice/src/', extension: /\.tsx?$/ },
+  'apps/backoffice-cli': { directory: 'apps/backoffice-cli/src/', extension: /\.ts$/ },
   'packages/core': { directory: 'packages/core/src/', extension: /\.ts$/ },
   'packages/validation': { directory: 'packages/validation/src/', extension: /\.ts$/ },
   'packages/email': { directory: 'packages/email/templates/', extension: /\.tsx?$/ },
