@@ -9,7 +9,7 @@ StarDust aims to make learning programming accessible and fun by offering:
 -   **Robust Gamification:** Points (XP), coins (StarCoins), streaks (Streak) and achievements.
 -   **Space Journey:** Content organized into "Planets" (themes) and "Stars" (stages).
 -   **Modular Architecture:** Clear separation of responsibilities with a focus on scalability.
--   **Complete Environment:** Includes a study platform (Web), an administrative area (Backoffice) and an API (Server).
+-   **Complete Environment:** Includes a study platform (Web), an administrative area (Backoffice), an administrative command-line tool (Backoffice CLI) and an API (Server).
 
 ## 🛠 Tech Stack
 
@@ -31,7 +31,7 @@ StarDust follows the principles of **Clean Architecture** and **Domain-Driven De
 
 -   **Framework-Agnostic Core:** The `@stardust/core` package holds all the business logic and is independent of frameworks.
 -   **Well-Defined Layers:** Strict separation between Domain, Use Cases, Interfaces and Infrastructure.
--   **Adaptation:** The applications (`web`, `server`, `backoffice`) act as adapters that consume the system core.
+-   **Adaptation:** The applications (`web`, `server`, `backoffice`, `backoffice-cli`) act as adapters that consume the system core.
 
 For an in-depth look at the technical decisions, see the [Architecture Documentation](documentation/architecture.md).
 
@@ -42,7 +42,8 @@ stardust/
 ├── apps/                  # Executable applications
 │   ├── web/               # Main frontend (Next.js)
 │   ├── server/            # Backend API (Hono/Node)
-│   └── backoffice/        # Admin panel (React Router)
+│   ├── backoffice/        # Admin panel (React Router)
+│   └── backoffice-cli/    # `stardust` admin command-line tool
 ├── packages/              # Shared libraries
 │   ├── core/              # Business rules and domain (DDD)
 │   ├── validation/        # Validation schemas (Zod)

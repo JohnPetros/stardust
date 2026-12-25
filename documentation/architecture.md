@@ -2,13 +2,14 @@
 
 ## Visão Geral
 
-O StarDust usa uma arquitetura **Hexagonal (Ports and Adapters)** onde o pacote `@stardust/core` atua como núcleo agnóstico a frameworks, e as aplicações (`web`, `server`, `backoffice`) atuam como adaptadores. É um monorepo gerenciado pelo TurboRepo com frontend em Next.js e backend em Hono/Node.js.
+O StarDust usa uma arquitetura **Hexagonal (Ports and Adapters)** onde o pacote `@stardust/core` atua como núcleo agnóstico a frameworks, e as aplicações (`web`, `server`, `backoffice`, `backoffice-cli`) atuam como adaptadores. É um monorepo gerenciado pelo TurboRepo com frontend em Next.js e backend em Hono/Node.js.
 
 ## Apps e Pacotes
 
 - **Web (`apps/web/`)**: Frontend principal em Next.js 15 com React Server Components. UI organizada por domínio seguindo o padrão Widget (View + Hook + Index).
 - **Server (`apps/server/`)**: API REST em Hono/Node.js. Processa requisições HTTP, expõe um endpoint MCP autenticado em `/mcp` e executa jobs assíncronos via Inngest.
 - **Backoffice (`apps/backoffice/`)**: Aplicação administrativa interna em React Router v7.
+- **Backoffice CLI (`apps/backoffice-cli/`)**: Ferramenta de linha de comando `stardust` para administradores, instalada fora do repositório. É um cliente do Server: não acessa banco nem Supabase, e as regras ficam no Server e no Core.
 - **Core (`packages/core/`)**: Regras de negócio puras com DDD tático. Sem dependência de frameworks. Contém Entities, Structures, Aggregates, Use Cases e Interfaces.
 - **Validation (`packages/validation/`)**: Schemas de validação com Zod, compartilhados entre as apps.
 - **Email (`packages/email/`)**: Templates de e-mail construidos com React Email para envio de e-mails.
@@ -27,6 +28,8 @@ O StarDust usa uma arquitetura **Hexagonal (Ports and Adapters)** onde o pacote 
 **REST**: Service → RestClient (Axios/Fetch) → API externa → RestResponse\<T\>
 
 **MCP**: Hono `/mcp` → API key auth + verificação de insignia → Toolkit/Tool → Use Case
+
+**Backoffice CLI**: `CommanderApp` → `CommandGroup` → `Command.handle(terminal)` → `BackofficeService` → `RestClient` (`axios`) → Server `/backoffice/*` com o cabeçalho `X-Backoffice-Session` → `BackofficeMiddleware` (sessão e lista de administradores) → use cases de `auth`, `space` e `backoffice` → repositories Drizzle. A troca de nome tem duas etapas: a preparação não grava no Server e vira um plano local; a aplicação roda em uma transação que trava as trocas de nome, gasta o plano (`backoffice_applied_plans`), confere o estado esperado e altera nome e link. Sob regras de produção (`STARDUST_ENVIRONMENT`), aplicar também exige a senha da mesma conta no próprio pedido.
 
 **Rate limiting transversal**: CORS → limite por IP → Supabase/autenticação → limite por conta → rota REST ou MCP. O Core expõe somente o port `RateLimiterProvider`; o Server usa um adapter ioredis dedicado com janela fixa, política geral/sensível, fail-open e circuit breaker local. O IP e a conta são dimensões independentes e a identidade usada nas chaves é SHA-256 opaca.
 
@@ -61,6 +64,7 @@ O StarDust usa uma arquitetura **Hexagonal (Ports and Adapters)** onde o pacote 
 ## Padrões Principais
 
 - **Widget** na UI para separar View (renderização), Hook (lógica/estado) e Index (integração).
+- **Command** como handler da linha de comando (`Command.handle(terminal)`), ao lado de Controller, Action, Job e Tool; **CommandGroup** declara os comandos e compõe as dependências, como o router no REST.
 - **Action/RPC** para conectar rotas ao domínio sem acoplar o framework ao Core.
 - **MCP Toolkit** no server para compor tools com `inputSchema`/`outputSchema` na borda e delegar comportamento ao Core.
 - **RestClient** como adapter sobre Axios/Fetch para chamadas HTTP externas.
@@ -101,7 +105,8 @@ stardust/
 ├── apps/
 │   ├── web/
 │   ├── server/
-│   └── backoffice/
+│   ├── backoffice/
+│   └── backoffice-cli/
 └── packages/
     ├── core/
     ├── validation/
@@ -117,7 +122,7 @@ O estado implementado ainda é o descrito acima. O destino aprovado para a Issue
 
 A organização Drizzle segue o padrão de models, tipos inferidos em types/entities, mappers, repositories e migrations de Scoops, adaptado à camada Database StarDust: apps/server/src/database/drizzle é a única raiz, agrupada pelos domínios StarDust; schema.ts agrega models e migrations ficam dentro do adapter. Esta referência de organização não introduz módulos ou dependências de Scoops.
 
-No destino, REST, MCP e jobs compõem repositories Drizzle na borda. Os ports do Core continuam agnósticos. Identidade de conta é verificada pelo Auth/API key antes da composição; God Account e ownership permanecem no Server. O bootstrap de API key preserva a consulta interna por hash antes da identidade: contexto public só autoriza findByHash em ApiKeysRepository para validação, sem exposição HTTP de chaves; após validar, a borda compõe os repositories de negócio com a conta resultante. Contexto público, conta, God e sistema são explícitos; ausência de identidade não concede privilégio de sistema. RLS de tabelas públicas da aplicação deixa de ser uma fronteira de autorização e o acesso direto de anon/authenticated às tabelas, views, sequências e funções da aplicação é revogado, incluindo privilégios herdados de PUBLIC. Políticas de infraestrutura cron permanecem.
+No destino, REST, MCP e jobs compõem repositories Drizzle na borda. Os ports do Core continuam agnósticos. Identidade de conta é verificada pelo Auth/API key antes da composição; God Account e ownership permanecem no Server. O bootstrap de API key preserva a consulta interna por hash antes da identidade: contexto public só autoriza findByHash em ApiKeysRepository para validação, sem exposição HTTP de chaves; após validar, a borda compõe os repositories de negócio com a conta resultante. A sessão do Backoffice é a segunda exceção do mesmo tipo: contexto public só autoriza `findByHash` em `BackofficeSessionsRepository`, antes de a conta ser conhecida. Contexto público, conta, God e sistema são explícitos; ausência de identidade não concede privilégio de sistema. RLS de tabelas públicas da aplicação deixa de ser uma fronteira de autorização e o acesso direto de anon/authenticated às tabelas, views, sequências e funções da aplicação é revogado, incluindo privilégios herdados de PUBLIC. Políticas de infraestrutura cron permanecem.
 
 O browser detecta a criação do perfil por polling (`PollingProfileChannel`, Issue #643), sem conexão longa: a cada 2 s (backoff até 8 s, timeout de 120 s) consulta `GET /profile/users/id/:id` com a sessão verificada nas confirmações, ou `GET /api/auth/onboarding-attempt` no cadastro anterior ao login. Nesta rota same-origin, a Web usa o comprovante temporário restrito guardado em cookie HttpOnly e o encaminha ao Server em `GET /profile/onboarding-attempt`. Não há stream SSE nem client Supabase Realtime no Web. Fechar a página encerra as consultas, mas os jobs continuam. Retornar retoma a tentativa enquanto o comprovante estiver válido.
 

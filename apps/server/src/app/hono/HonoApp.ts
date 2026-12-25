@@ -60,6 +60,7 @@ import {
   ReportingRouter,
   McpRouter,
   HealthRouter,
+  BackofficeRouter,
 } from './routers'
 import { ForumRouter } from './routers/forum'
 import { PlaygroundRouter } from './routers/playground/PlaygroundRouter'
@@ -204,6 +205,7 @@ export class HonoApp {
     const reportingRouter = new ReportingRouter(this)
     const mcpRouter = new McpRouter(this)
     const healthRouter = new HealthRouter(this)
+    const backofficeRouter = new BackofficeRouter(this)
 
     return {
       profileRouter,
@@ -222,6 +224,7 @@ export class HonoApp {
       reportingRouter,
       mcpRouter,
       healthRouter,
+      backofficeRouter,
     }
   }
 
@@ -273,6 +276,7 @@ export class HonoApp {
       conversationRouter,
       reportingRouter,
       mcpRouter,
+      backofficeRouter,
     } = routers
     this.hono.route('/', forumRouter.registerRoutes())
     this.hono.route('/', playgroundRouter.registerRoutes())
@@ -282,6 +286,7 @@ export class HonoApp {
     this.hono.route('/', conversationRouter.registerRoutes())
     this.hono.route('/', reportingRouter.registerRoutes())
     this.hono.route('/', mcpRouter.registerRoutes())
+    this.hono.route('/', backofficeRouter.registerRoutes())
   }
 
   registerMiddlewares() {

@@ -1,0 +1,53 @@
+# The session code comes from the first request. Never write a password or a code here.
+@URL = {{BASE_URL}}/backoffice
+@STAR_ID = c582f971-6f9a-47bb-b3e2-ef36c124e145
+@PLAN_ID = 0b8f5b4e-2f1a-4c58-9d5e-2f7f8a1c9e10
+
+### Open a session
+POST {{URL}}/sessions
+Content-Type: application/json
+
+{
+  "email": "{{ADMIN_EMAIL}}",
+  "password": "{{ADMIN_PASSWORD}}"
+}
+
+### Close the current session
+DELETE {{URL}}/sessions/current
+X-Backoffice-Session: {{BACKOFFICE_SESSION}}
+
+### List the galaxy tree
+GET {{URL}}/galaxies
+X-Backoffice-Session: {{BACKOFFICE_SESSION}}
+
+### Preview a star rename (send "restoredPlanId" instead of "name" to restore)
+POST {{URL}}/star-renames/preview
+Content-Type: application/json
+X-Backoffice-Session: {{BACKOFFICE_SESSION}}
+
+{
+  "starId": "{{STAR_ID}}",
+  "name": "Novo nome da estrela"
+}
+
+### Apply a plan (credentials are only read under production rules)
+POST {{URL}}/plans/{{PLAN_ID}}/apply
+Content-Type: application/json
+X-Backoffice-Session: {{BACKOFFICE_SESSION}}
+
+{
+  "operation": {
+    "type": "star-rename",
+    "starId": "{{STAR_ID}}",
+    "current": { "name": "Nome atual", "slug": "nome-atual" },
+    "next": { "name": "Novo nome da estrela", "slug": "novo-nome-da-estrela" }
+  },
+  "credentials": {
+    "email": "{{ADMIN_EMAIL}}",
+    "password": "{{ADMIN_PASSWORD}}"
+  }
+}
+
+### Check whether a plan was applied
+GET {{URL}}/plans/{{PLAN_ID}}
+X-Backoffice-Session: {{BACKOFFICE_SESSION}}

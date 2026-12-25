@@ -68,6 +68,13 @@ export * from './playground/domain/types/index'
 export * from './playground/interfaces/index'
 export * from './playground/use-cases/index'
 
+// Backoffice
+export * from './backoffice/domain/entities/index'
+export * from './backoffice/domain/entities/dtos/index'
+export * from './backoffice/domain/errors/index'
+export * from './backoffice/interfaces/index'
+export * from './backoffice/use-cases/index'
+
 // Challenging
 export * from './challenging/domain/entities/index'
 export * from './challenging/domain/structures/index'

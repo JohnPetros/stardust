@@ -1,4 +1,5 @@
 export type * from './auth'
+export type * from './backoffice'
 export type * from './challenging'
 export type * from './conversation'
 export type * from './forum'

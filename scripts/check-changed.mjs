@@ -13,13 +13,15 @@ const ROOT_DIRECTORY = fileURLToPath(new URL('..', import.meta.url))
 export const RELATED_TESTS_LIMIT = 40
 
 const APPS = ['apps/server', 'apps/web', 'apps/backoffice']
+// The command line tool consumes Core and Validation, but not the LSP build.
+const CLI = 'apps/backoffice-cli'
 // Keys are in dependency order. `paths` mirrors each workspace's `check:code`, and
 // `coverage` mirrors the files its Jest configuration measures.
 const WORKSPACES = {
   'packages/core': {
     name: '@stardust/core',
     paths: ['src/'],
-    dependents: ['packages/validation', 'packages/lsp', ...APPS],
+    dependents: ['packages/validation', 'packages/lsp', ...APPS, CLI],
     runner: 'jest',
     hasComplexity: true,
     hasRootArchitecture: true,
@@ -32,7 +34,7 @@ const WORKSPACES = {
   'packages/validation': {
     name: '@stardust/validation',
     paths: ['src/'],
-    dependents: APPS,
+    dependents: [...APPS, CLI],
     hasComplexity: true,
   },
   'packages/lsp': {
@@ -92,6 +94,15 @@ const WORKSPACES = {
     name: '@stardust/backoffice',
     paths: ['src/'],
     runner: 'jest',
+    hasComplexity: true,
+    hasRootArchitecture: true,
+  },
+  [CLI]: {
+    name: '@stardust/backoffice-cli',
+    paths: ['src/'],
+    runner: 'jest',
+    // Its own Jest config: they start the Server and use the seeded database.
+    integrationScript: /^src\/tests\//,
     hasComplexity: true,
     hasRootArchitecture: true,
   },
@@ -257,7 +268,10 @@ function selectTests({ directory, code }, { requested, exists }) {
     ...sources.flatMap((path) => findNamedTests(directory, path, exists)),
     ...asked,
   ]).filter((path) => !workspace.evals?.test(path))
-  const apart = workspace.integration?.pattern ?? workspace.containerTests
+  const apart =
+    workspace.integration?.pattern ??
+    workspace.containerTests ??
+    workspace.integrationScript
   const { measured, excluded } = workspace.coverage ?? {}
   return {
     sources,
@@ -355,6 +369,20 @@ function planContainerTests(directory, files, context) {
   ]
 }
 
+function planSeededTests(directory, files, context) {
+  const { skips, files: included } = planIntegration(directory, files, context)
+  if (!included.length) return skips
+  const { name } = WORKSPACES[directory]
+  const command = ['pnpm', '--filter', name, 'run', 'test:integration']
+  return [
+    step(`Integration tests: ${directory}`, [
+      ...command,
+      '--runTestsByPath',
+      ...included,
+    ]),
+  ]
+}
+
 // Runs only the tests tied to the change, then measures only the changed lines.
 function planWorkspaceTests(description, context) {
   const { directory } = description
@@ -401,6 +429,9 @@ function planWorkspaceTests(description, context) {
   }
   if (workspace.containerTests) {
     steps.push(...planContainerTests(directory, selection.apart, context))
+  }
+  if (workspace.integrationScript) {
+    steps.push(...planSeededTests(directory, selection.apart, context))
   }
   return { steps, notes }
 }

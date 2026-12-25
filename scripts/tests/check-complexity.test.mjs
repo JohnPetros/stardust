@@ -121,6 +121,16 @@ test('selects production source for each scope', () => {
   assert.ok(isProductionSource('apps/backoffice/src/ui/page.tsx', 'apps/backoffice'))
   assert.ok(isProductionSource('packages/lsp/src/main.ts', 'packages/lsp'))
   assert.ok(!isProductionSource('apps/server/src/database/supabase/types/Database.ts'))
+  assert.ok(
+    isProductionSource('apps/backoffice-cli/src/main.ts', 'apps/backoffice-cli'),
+  )
+  assert.ok(!isProductionSource('apps/backoffice-cli/src/main.ts', 'apps/backoffice'))
+  assert.ok(
+    !isProductionSource(
+      'apps/backoffice-cli/src/tests/commander/CommanderHarness.ts',
+      'apps/backoffice-cli',
+    ),
+  )
 })
 
 test('reads added, deleted, modified and renamed paths', () => {

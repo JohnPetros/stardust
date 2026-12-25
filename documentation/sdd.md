@@ -490,8 +490,8 @@ dessa seleção ("Verificação do que mudou" em `documentation/tooling.md`); o 
 não seleciona continua exigido. Execute `pnpm run check:test-integrity` depois de
 adicionar, mover ou remover testes. O ratchet de cobertura
 (`pnpm run test:coverage -w <workspace>` e `pnpm run check:coverage <workspace>`) mede o
-workspace inteiro e roda no CI de `@stardust/core`, `@stardust/server`, `@stardust/backoffice` e
-`@stardust/web`; execute-o localmente apenas quando o impacto demonstrado abranger o
+workspace inteiro e roda no CI de `@stardust/core`, `@stardust/server`, `@stardust/backoffice`,
+`@stardust/backoffice-cli` e `@stardust/web`; execute-o localmente apenas quando o impacto demonstrado abranger o
 workspace, quando a Spec o exigir ou quando o usuário pedir. Os checks falham se qualquer
 métrica ficar abaixo do baseline versionado em `coverage-baseline.json`. Em PRs, o CI de
 Core, Server e Web também exige cobertura das linhas e branches alteradas, com os limiares
@@ -500,11 +500,13 @@ mutação" aos casos de uso. O
 `check:test-integrity` exige pareamento
 somente para controllers, jobs, use-cases, entidades/structures/aggregates,
 hooks, views/widgets, Web routes (`app/page|layout|route`) e Server routes
-(`tests/hono/routes`), RPC actions e AI tools; barrels, services/repositories genéricos,
+(`tests/hono/routes`), RPC actions, AI tools e commands da linha de comando; barrels, services/repositories genéricos,
 tipos/código gerado, fixtures, mocks e infraestrutura de testes são excluídos e
 listados no resultado JSON. Testes devem ficar em `scripts/tests/**` ou em
 `tests/` co-localizado com o alvo permitido (domínio, use-case, controller,
-job, hook, widget/view, rota Web/Server, RPC action ou AI tool); os demais
+job, hook, widget/view, rota Web/Server, RPC action, AI tool ou command em
+`apps/backoffice-cli/src/cli/commands/`, `src/tests/commander/commands/`, ou `cli/commander`, `rest/services`, `storage`
+e `terminal` da ferramenta); os demais
 falham com `forbiddenTestPaths`. `@stardust/lsp`, `@stardust/validation`,
 `@stardust/email` está fora desse quality ratchet.
 

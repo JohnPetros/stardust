@@ -470,3 +470,69 @@ for (const testPath of FORMER_CREW_TEST_PATHS) {
     }
   })
 }
+
+test('accepts the command line tool tests only in its listed locations', async () => {
+  const repositoryRoot = await createRepositoryFixture()
+  try {
+    for (const testPath of [
+      'apps/backoffice-cli/src/cli/commands/space/tests/ListStarsCommand.test.ts',
+      'apps/backoffice-cli/src/cli/commander/tests/CommanderApp.test.ts',
+      'apps/backoffice-cli/src/rest/services/tests/BackofficeService.test.ts',
+      'apps/backoffice-cli/src/storage/tests/PrivateStorage.test.ts',
+      'apps/backoffice-cli/src/terminal/tests/Terminal.test.ts',
+      'apps/backoffice-cli/src/tests/commander/commands/auth/LoginCommand.test.ts',
+    ]) {
+      await writeRepositoryFile(
+        repositoryRoot,
+        testPath,
+        "test('preserves the command contract', () => expect(true).toBe(true))\n",
+      )
+    }
+    const { stdout } = await execFileAsync(process.execPath, [SCRIPT_PATH, '--json'], {
+      cwd: repositoryRoot,
+    })
+    assert.deepEqual(JSON.parse(stdout).errors, [])
+
+    await writeRepositoryFile(
+      repositoryRoot,
+      'apps/backoffice-cli/src/tests/commander/CommanderApp.test.ts',
+      "test('saves a plan', () => expect(true).toBe(true))\n",
+    )
+    await assert.rejects(
+      execFileAsync(process.execPath, [SCRIPT_PATH, '--json'], { cwd: repositoryRoot }),
+      (error) => {
+        const result = JSON.parse(error.stdout)
+        assert.deepEqual(result.forbiddenTestPaths, [
+          'apps/backoffice-cli/src/tests/commander/CommanderApp.test.ts',
+        ])
+        return true
+      },
+    )
+  } finally {
+    await rm(repositoryRoot, { force: true, recursive: true })
+  }
+})
+
+test('requires a test when a command of the tool changes', async () => {
+  const repositoryRoot = await createRepositoryFixture()
+  const commandPath = 'apps/backoffice-cli/src/cli/commands/space/ListStarsCommand.ts'
+  try {
+    await writeRepositoryFile(repositoryRoot, commandPath, 'export const value = 2\n')
+    await assert.rejects(
+      execFileAsync(process.execPath, [SCRIPT_PATH, '--json'], { cwd: repositoryRoot }),
+      (error) => {
+        const result = JSON.parse(error.stdout)
+        assert.deepEqual(result.testableSourcePaths, [commandPath])
+        assert.match(result.warnings.join('\n'), /no changed test found/)
+        return true
+      },
+    )
+  } finally {
+    await rm(repositoryRoot, { force: true, recursive: true })
+  }
+})
+
+async function writeRepositoryFile(repositoryRoot, filePath, content) {
+  await mkdir(path.dirname(path.join(repositoryRoot, filePath)), { recursive: true })
+  await writeFile(path.join(repositoryRoot, filePath), content)
+}

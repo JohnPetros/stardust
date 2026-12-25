@@ -54,6 +54,7 @@ test('checks a changed use case, its consumers and its mutants', () => {
     'Types: apps/server',
     'Types: apps/web',
     'Types: apps/backoffice',
+    'Types: apps/backoffice-cli',
     'Architecture',
     'Tests: packages/core',
     'Changed-lines coverage: packages/core',
@@ -217,6 +218,17 @@ test('runs server integration tests only when asked, one file at a time', () => 
   assert.equal(
     find(stopped, 'Integration tests: apps/server').skip,
     'Docker is not running',
+  )
+})
+
+test('runs the integration tests of the tool only when asked to', () => {
+  const file = 'apps/backoffice-cli/src/tests/commander/commands/auth/A.test.ts'
+  const label = 'Integration tests: apps/backoffice-cli'
+
+  assert.match(find(plan([file]), label).skip, /clear the local database/)
+  assert.match(
+    command(plan([file], { integration: true }), label),
+    /run test:integration --runTestsByPath src\/tests\/commander\/commands\/auth\/A\.test\.ts/,
   )
 })
 

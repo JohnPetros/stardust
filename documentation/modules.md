@@ -17,6 +17,7 @@ Diferente dos demais, este módulo não é isolado. Ele centraliza interfaces, c
 Gerencia a segurança e o controle de acesso. Responsável por:
 - Autenticação e autorização de usuários.
 - Gestão de tokens de sessão e permissões.
+- Sessão do Backoffice: login de uma conta administradora pela ferramenta de linha de comando, válido por 7 dias, e conferência da senha antes de uma alteração em produção.
 - Proteção de rotas e recursos restritos.
 
 ### 3. Progresso Espacial (`space`)
@@ -80,3 +81,9 @@ Responsável pelo gerenciamento de interações de chat, possivelmente focado em
 Serviço centralizado para comunicação de eventos do sistema aos usuários ou administradores.
 - **Eventos de Progresso**: Notifica quando um usuário completa planetas ou o espaço (curso).
 - **Alertas de Erro**: Envia notificações sobre erros críticos do sistema (servidor ou web).
+
+### 14. Backoffice (`backoffice`)
+Operações administrativas feitas pela ferramenta de linha de comando `stardust`.
+- **Planos**: Toda alteração é preparada como um plano, conferida e aplicada uma única vez.
+- **Registro**: O Server guarda quem aplicou cada plano, quando e o que mudou.
+- **Restauração**: Um plano aplicado permite recuperar o estado anterior. A primeira operação é a troca do nome de uma estrela.

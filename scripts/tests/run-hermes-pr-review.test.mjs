@@ -133,7 +133,13 @@ function createFixture(options = {}) {
     }
     if (path.includes('/actions/runs?')) {
       ciCalls.push(path)
-      const names = ['core-package', 'server-app', 'web-app', 'backoffice-app']
+      const names = [
+        'core-package',
+        'server-app',
+        'web-app',
+        'backoffice-app',
+        'backoffice-cli',
+      ]
       const runs = names.map((name, index) => ({
         id: index + 1,
         run_attempt: 1,
@@ -298,11 +304,15 @@ test('uses current CI path filters, including shared packages, workflow changes 
   assert.deepEqual(selectApplicableWorkflows(readWorkflow, ['apps/web/a.ts']), [
     'web-app-ci.yaml',
   ])
-  assert.equal(selectApplicableWorkflows(readWorkflow, ['packages/core/a.ts']).length, 4)
+  assert.equal(selectApplicableWorkflows(readWorkflow, ['packages/core/a.ts']).length, 5)
   assert.equal(
     selectApplicableWorkflows(readWorkflow, ['.github/workflows/pr-review.yaml'])
       .length,
-    4,
+    5,
+  )
+  assert.deepEqual(
+    selectApplicableWorkflows(readWorkflow, ['apps/backoffice-cli/src/main.ts']),
+    ['backoffice-cli-ci.yaml'],
   )
   assert.deepEqual(
     selectApplicableWorkflows(readWorkflow, [
