@@ -74,7 +74,7 @@
     "lottie-react": "^2.4.2",
     "markdown-to-jsx": "^9.12.0",
     "modern-screenshot": "^4.7.0",
-    "monaco-editor": "^0.58.0",
+    "monaco-editor": "^0.56.0",
     "motion": "^12.43.0",
     "next": "^16.5.3",
     "next-safe-action": "^8.7.4",

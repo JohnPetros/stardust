@@ -73,7 +73,7 @@
     "immer": "11.2.16",
     "istanbul-lib-coverage": "3.2.2",
     "lighthouse": "12.8.2",
-    "monaco-editor": "0.58.0",
+    "monaco-editor": "0.56.0",
     "postcss": "8.5.35",
     "react": "19.2.8",
     "react-dom": "19.2.8",

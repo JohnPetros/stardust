@@ -6,7 +6,7 @@ settings:
 
 overrides:
   '@types/react': 19.2.18
-  hono: 4.13.1
+  hono: 4.13.27
   monaco-editor: 0.56.0
   react: 19.2.8
   react-dom: 19.2.8
@@ -81,8 +81,8 @@ importers:
         specifier: ^18.1.0
         version: 18.1.1
       hono:
-        specifier: 4.13.1
-        version: 4.13.1
+        specifier: 4.13.27
+        version: 4.13.27
       husky:
         specifier: ^9.1.7
         version: 9.1.7
@@ -277,7 +277,7 @@ importers:
         version: 3.6.0
       tailwind-variants:
         specifier: ^3.3.1
-        version: 3.3.1(tailwind-merge@3.6.0)(tailwindcss@4.3.3)
+        version: 3.3.1(tailwind-merge@3.6.0)(tailwindcss@4.3.5)
       usehooks-ts:
         specifier: ^3.1.1
         version: 3.1.1(react@19.2.8)
@@ -347,10 +347,10 @@ importers:
         version: 30.4.1(supports-color@8.1.1)
       tailwind-scrollbar:
         specifier: ^4.0.2
-        version: 4.0.2(react@19.2.8)(tailwindcss@4.3.3)
+        version: 4.0.2(react@19.2.8)(tailwindcss@4.3.5)
       tailwindcss:
-        specifier: ^4.1.11
-        version: 4.3.3
+        specifier: ^4.3.5
+        version: 4.3.5
       ts-jest:
         specifier: ^29.4.12
         version: 29.4.12(@babel/core@7.29.21(supports-color@8.1.1))(@jest/transform@30.4.1(supports-color@8.1.1))(@jest/types@30.4.1)(babel-jest@29.7.0(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(esbuild@0.28.1)(jest-util@30.4.1)(jest@29.7.0(@types/node@20.19.7)(supports-color@8.1.1)(ts-node@10.9.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(@types/node@20.19.7)(typescript@5.8.3)))(typescript@5.8.3)
@@ -383,16 +383,16 @@ importers:
         version: 3.1195.0
       '@hono/node-server':
         specifier: ^2.1.13
-        version: 2.1.13(hono@4.13.1)
+        version: 2.1.13(hono@4.13.27)
       '@hono/zod-validator':
         specifier: ^0.9.2
-        version: 0.9.2(hono@4.13.1)(zod@3.25.76)
+        version: 0.9.2(hono@4.13.27)(zod@3.25.76)
       '@mastra/core':
         specifier: 1.57.0
         version: 1.57.0(@bufbuild/protobuf@2.13.0)(@cfworker/json-schema@4.1.4)(@grpc/grpc-js@1.14.4)(@opentelemetry/api@1.9.1)(@react-email/render@2.3.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(ai@7.0.41(zod@3.25.76))(express@5.3.0(supports-color@8.1.1))(rxjs@7.8.2)(supports-color@8.1.1)(zod@3.25.76)
       '@mastra/hono':
         specifier: ^1.5.11
-        version: 1.5.11(@hono/node-server@2.1.13(hono@4.13.1))(@mastra/core@1.57.0(@bufbuild/protobuf@2.13.0)(@cfworker/json-schema@4.1.4)(@grpc/grpc-js@1.14.4)(@opentelemetry/api@1.9.1)(@react-email/render@2.3.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(ai@7.0.41(zod@3.25.76))(express@5.3.0(supports-color@8.1.1))(rxjs@7.8.2)(supports-color@8.1.1)(zod@3.25.76))(hono@4.13.1)(zod@3.25.76)
+        version: 1.5.11(@hono/node-server@2.1.13(hono@4.13.27))(@mastra/core@1.57.0(@bufbuild/protobuf@2.13.0)(@cfworker/json-schema@4.1.4)(@grpc/grpc-js@1.14.4)(@opentelemetry/api@1.9.1)(@react-email/render@2.3.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(ai@7.0.41(zod@3.25.76))(express@5.3.0(supports-color@8.1.1))(rxjs@7.8.2)(supports-color@8.1.1)(zod@3.25.76))(hono@4.13.27)(zod@3.25.76)
       '@modelcontextprotocol/sdk':
         specifier: 1.32.2
         version: 1.32.2(@cfworker/json-schema@4.1.4)(supports-color@8.1.1)(zod@3.25.76)
@@ -427,11 +427,11 @@ importers:
         specifier: ^10.66.0
         version: 10.66.0
       hono:
-        specifier: 4.13.1
-        version: 4.13.1
+        specifier: 4.13.27
+        version: 4.13.27
       inngest:
         specifier: ^4.28.1
-        version: 4.28.1(@opentelemetry/core@2.10.0(@opentelemetry/api@1.9.1))(encoding@0.1.14)(express@5.3.0(supports-color@8.1.1))(hono@4.13.1)(next@16.5.3(@babel/core@7.29.21(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@20.19.43)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)(supports-color@8.1.1)(typescript@5.8.3)(zod@3.25.76)
+        version: 4.28.1(@opentelemetry/core@2.10.0(@opentelemetry/api@1.9.1))(encoding@0.1.14)(express@5.3.0(supports-color@8.1.1))(hono@4.13.27)(next@16.5.3(@babel/core@7.29.21(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@20.19.43)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)(supports-color@8.1.1)(typescript@5.8.3)(zod@3.25.76)
       ioredis:
         specifier: ^5.11.1
         version: 5.11.1(supports-color@8.1.1)
@@ -954,8 +954,8 @@ importers:
         specifier: 0.8.4
         version: 0.8.4
       lucide-react:
-        specifier: 0.577.0
-        version: 0.577.0(react@19.2.8)
+        specifier: 1.47.0
+        version: 1.47.0(react@19.2.8)
       react:
         specifier: 19.2.8
         version: 19.2.8
@@ -988,8 +988,8 @@ importers:
         specifier: 6.1.1
         version: 6.1.1(vite@8.2.2(@types/node@22.20.2)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.10)(yaml@2.9.1))
       tailwindcss:
-        specifier: 4.3.3
-        version: 4.3.3
+        specifier: 4.3.5
+        version: 4.3.5
       typescript:
         specifier: 6.0.3
         version: 6.0.3
@@ -2716,25 +2716,25 @@ packages:
     resolution: {integrity: sha512-/GunSCimhJKMmv3jREzs5qk1DlWxjETtyxlqsQBSEsG7LUUeVpD2VEwrDsCqU4jdedRodnhJpOHW/64iugnQiw==}
     engines: {node: '>=20'}
     peerDependencies:
-      hono: 4.13.1
+      hono: 4.13.27
 
   '@hono/node-ws@1.3.1':
     resolution: {integrity: sha512-vo/MwCnpJAVHBkGzWjCJ28wF45fYHAfbPZcH2rodZODHtch2GHA94KtMfusmVycTUtsLAsaNsHhtY6P8X3RQsA==}
     engines: {node: '>=18.14.1'}
     peerDependencies:
       '@hono/node-server': ^1.19.11
-      hono: 4.13.1
+      hono: 4.13.27
 
   '@hono/standard-validator@0.4.1':
     resolution: {integrity: sha512-Q0+1dgMKAXEvsmJ5FNoamwnfrf/I5JNnKn7WzfynH8nJlNe1lNOW1+vlKpEQZbrBLEgmxIeys6HjRotDvZzq+A==}
     peerDependencies:
       '@standard-schema/spec': ^1.0.0
-      hono: 4.13.1
+      hono: 4.13.27
 
   '@hono/zod-validator@0.9.2':
     resolution: {integrity: sha512-ZQYspiuCcxcy3vPEIegrs+8NcSnDzdQYRzJmu/Y8rZJi0DFJX73IYCK8jXp+ulLRZ/R14LwElylyGURaQWGJaw==}
     peerDependencies:
-      hono: 4.13.1
+      hono: 4.13.27
       zod: ^3.25.0 || ^4.0.0
 
   '@hookform/resolvers@5.9.2':
@@ -3347,7 +3347,7 @@ packages:
     engines: {node: '>=22.13.0'}
     peerDependencies:
       '@mastra/core': '>=1.50.0-0 <2.0.0-0'
-      hono: 4.13.1
+      hono: 4.13.27
 
   '@mastra/schema-compat@1.3.17':
     resolution: {integrity: sha512-8tuRZkVL7JE5A7pH2/GV3khYM+R8xHa+WPSjykq4OjKT2O4s9mNpPl8174dEN8TZUYetUAtxZM0HVM24ON0UQg==}
@@ -9140,10 +9140,10 @@ packages:
   hono-openapi@1.5.0:
     resolution: {integrity: sha512-7pRGQbFLBSy+SmCKHIZB3a8pzalnsYflvGRXyS1P7vucEGlkL23QitQ++wNCuMT25Q3TbGH2JUuTdYnWMY/GIw==}
     peerDependencies:
-      hono: 4.13.1
+      hono: 4.13.27
 
-  hono@4.13.1:
-    resolution: {integrity: sha512-kdJoFVv2xmayw6cY09H7AbMJMt8Jn5jdlEdXsP7AGBdF2DIptVlKlOLKXP41yPip4/a3yQPv9gVcJYI8YY04dw==}
+  hono@4.13.27:
+    resolution: {integrity: sha512-5C6wX4P3eIpQpE7bLNu5ED904q9OrKPP4DkXBlu/PAW20332ttTi/bbZF9j5PC60g7jkSxe6BOzkB6XLciq2mQ==}
     engines: {node: '>=16.9.0'}
 
   html-encoding-sniffer@4.0.0:
@@ -9305,7 +9305,7 @@ packages:
       express: '>=4.19.2'
       fastify: '>=4.21.0'
       h3: '>=1.8.1'
-      hono: 4.13.1
+      hono: 4.13.27
       koa: '>=2.14.2'
       next: '>=12.0.0'
       react: 19.2.8
@@ -10219,6 +10219,11 @@ packages:
 
   lucide-react@0.577.0:
     resolution: {integrity: sha512-4LjoFv2eEPwYDPg/CUdBJQSDfPyzXCRrVW1X7jrx/trgxnxkHFjnVZINbzvzxjN70dxychOfg+FTYwBiS3pQ5A==}
+    peerDependencies:
+      react: 19.2.8
+
+  lucide-react@1.47.0:
+    resolution: {integrity: sha512-o8C23aXpNQypRY73W7fW02EyvWJinEMXgKeGjFoKym0zj3Q73hD97A1IQps1g8C14HTGsOpZL0Am+xjfgFZAbg==}
     peerDependencies:
       react: 19.2.8
 
@@ -12201,9 +12206,6 @@ packages:
 
   tailwindcss@4.1.18:
     resolution: {integrity: sha512-4+Z+0yiYyEtUVCScyfHCxOYP06L5Ne+JiHhY2IjR2KWMIWhJOYZKLSGZaP5HkZ8+bY0cxfzwDE5uOmzFXyIwxw==}
-
-  tailwindcss@4.3.3:
-    resolution: {integrity: sha512-gOhV3P7ufE62QDGg1zVaTgCR+EtPv92k2nIhVcVKcLmxT1sUBsQGhnZj175j+MqRt4zLF7ic+sCYjfhxMxj7YQ==}
 
   tailwindcss@4.3.5:
     resolution: {integrity: sha512-FcQk9BuffmEHJP2G0XmB2SplU1aLTI7j07Kunk+U74Ny+XiWOtzXz9aujFZ/avntw1e2cOv/3PkgzflQ7gX2vQ==}
@@ -15260,27 +15262,27 @@ snapshots:
       protobufjs: 7.6.5
       yargs: 17.7.2
 
-  '@hono/node-server@2.1.13(hono@4.13.1)':
+  '@hono/node-server@2.1.13(hono@4.13.27)':
     dependencies:
-      hono: 4.13.1
+      hono: 4.13.27
 
-  '@hono/node-ws@1.3.1(@hono/node-server@2.1.13(hono@4.13.1))(hono@4.13.1)':
+  '@hono/node-ws@1.3.1(@hono/node-server@2.1.13(hono@4.13.27))(hono@4.13.27)':
     dependencies:
-      '@hono/node-server': 2.1.13(hono@4.13.1)
-      hono: 4.13.1
+      '@hono/node-server': 2.1.13(hono@4.13.27)
+      hono: 4.13.27
       ws: 8.22.1
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
-  '@hono/standard-validator@0.4.1(@standard-schema/spec@1.1.0)(hono@4.13.1)':
+  '@hono/standard-validator@0.4.1(@standard-schema/spec@1.1.0)(hono@4.13.27)':
     dependencies:
       '@standard-schema/spec': 1.1.0
-      hono: 4.13.1
+      hono: 4.13.27
 
-  '@hono/zod-validator@0.9.2(hono@4.13.1)(zod@3.25.76)':
+  '@hono/zod-validator@0.9.2(hono@4.13.27)(zod@3.25.76)':
     dependencies:
-      hono: 4.13.1
+      hono: 4.13.27
       zod: 3.25.76
 
   '@hookform/resolvers@5.9.2(@sinclair/typebox@0.34.49)(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1)(ajv@8.20.0)(react-hook-form@7.94.0(@types/react@19.2.18)(react@19.2.8))(valibot@1.4.2(typescript@5.8.3))(zod@3.25.76)':
@@ -16078,8 +16080,8 @@ snapshots:
       dotenv: 17.4.2
       execa: 9.6.1
       fastq: 1.20.3
-      hono: 4.13.1
-      hono-openapi: 1.5.0(hono@4.13.1)(valibot@1.4.2(typescript@6.0.3))(zod-to-json-schema@3.25.2(zod@4.4.3))(zod@4.4.3)
+      hono: 4.13.27
+      hono-openapi: 1.5.0(hono@4.13.27)(valibot@1.4.2(typescript@6.0.3))(zod-to-json-schema@3.25.2(zod@4.4.3))(zod@4.4.3)
       ignore: 7.0.14
       jpeg-js: 0.4.4
       json-schema: 0.4.0
@@ -16114,13 +16116,13 @@ snapshots:
       - zod-openapi
       - zod-to-json-schema
 
-  '@mastra/hono@1.5.11(@hono/node-server@2.1.13(hono@4.13.1))(@mastra/core@1.57.0(@bufbuild/protobuf@2.13.0)(@cfworker/json-schema@4.1.4)(@grpc/grpc-js@1.14.4)(@opentelemetry/api@1.9.1)(@react-email/render@2.3.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(ai@7.0.41(zod@3.25.76))(express@5.3.0(supports-color@8.1.1))(rxjs@7.8.2)(supports-color@8.1.1)(zod@3.25.76))(hono@4.13.1)(zod@3.25.76)':
+  '@mastra/hono@1.5.11(@hono/node-server@2.1.13(hono@4.13.27))(@mastra/core@1.57.0(@bufbuild/protobuf@2.13.0)(@cfworker/json-schema@4.1.4)(@grpc/grpc-js@1.14.4)(@opentelemetry/api@1.9.1)(@react-email/render@2.3.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(ai@7.0.41(zod@3.25.76))(express@5.3.0(supports-color@8.1.1))(rxjs@7.8.2)(supports-color@8.1.1)(zod@3.25.76))(hono@4.13.27)(zod@3.25.76)':
     dependencies:
-      '@hono/node-ws': 1.3.1(@hono/node-server@2.1.13(hono@4.13.1))(hono@4.13.1)
+      '@hono/node-ws': 1.3.1(@hono/node-server@2.1.13(hono@4.13.27))(hono@4.13.27)
       '@mastra/core': 1.57.0(@bufbuild/protobuf@2.13.0)(@cfworker/json-schema@4.1.4)(@grpc/grpc-js@1.14.4)(@opentelemetry/api@1.9.1)(@react-email/render@2.3.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(ai@7.0.41(zod@3.25.76))(express@5.3.0(supports-color@8.1.1))(rxjs@7.8.2)(supports-color@8.1.1)(zod@3.25.76)
       '@mastra/server': 1.54.0(@mastra/core@1.57.0(@bufbuild/protobuf@2.13.0)(@cfworker/json-schema@4.1.4)(@grpc/grpc-js@1.14.4)(@opentelemetry/api@1.9.1)(@react-email/render@2.3.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(ai@7.0.41(zod@3.25.76))(express@5.3.0(supports-color@8.1.1))(rxjs@7.8.2)(supports-color@8.1.1)(zod@3.25.76))(zod@3.25.76)
       fetch-to-node: 2.1.0
-      hono: 4.13.1
+      hono: 4.13.27
       ws: 8.22.1
     transitivePeerDependencies:
       - '@hono/node-server'
@@ -16145,7 +16147,7 @@ snapshots:
   '@mastra/server@1.54.0(@mastra/core@1.57.0(@bufbuild/protobuf@2.13.0)(@cfworker/json-schema@4.1.4)(@grpc/grpc-js@1.14.4)(@opentelemetry/api@1.9.1)(@react-email/render@2.3.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(ai@7.0.41(zod@3.25.76))(express@5.3.0(supports-color@8.1.1))(rxjs@7.8.2)(supports-color@8.1.1)(zod@3.25.76))(zod@3.25.76)':
     dependencies:
       '@mastra/core': 1.57.0(@bufbuild/protobuf@2.13.0)(@cfworker/json-schema@4.1.4)(@grpc/grpc-js@1.14.4)(@opentelemetry/api@1.9.1)(@react-email/render@2.3.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(ai@7.0.41(zod@3.25.76))(express@5.3.0(supports-color@8.1.1))(rxjs@7.8.2)(supports-color@8.1.1)(zod@3.25.76)
-      hono: 4.13.1
+      hono: 4.13.27
       zod: 3.25.76
 
   '@mediapipe/tasks-vision@0.10.17': {}
@@ -16156,7 +16158,7 @@ snapshots:
 
   '@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.4)(supports-color@8.1.1)(zod@3.25.76)':
     dependencies:
-      '@hono/node-server': 2.1.13(hono@4.13.1)
+      '@hono/node-server': 2.1.13(hono@4.13.27)
       ajv: 8.20.0
       ajv-formats: 3.0.1
       content-type: 1.0.5
@@ -16166,7 +16168,7 @@ snapshots:
       eventsource-parser: 3.1.0
       express: 5.3.0(supports-color@8.1.1)
       express-rate-limit: 8.7.2(express@5.3.0(supports-color@8.1.1))(supports-color@8.1.1)
-      hono: 4.13.1
+      hono: 4.13.27
       jose: 6.2.8
       json-schema-typed: 8.0.2
       pkce-challenge: 5.0.1
@@ -22413,14 +22415,14 @@ snapshots:
       minimalistic-assert: 1.0.1
       minimalistic-crypto-utils: 1.0.1
 
-  hono-openapi@1.5.0(hono@4.13.1)(valibot@1.4.2(typescript@6.0.3))(zod-to-json-schema@3.25.2(zod@4.4.3))(zod@4.4.3):
+  hono-openapi@1.5.0(hono@4.13.27)(valibot@1.4.2(typescript@6.0.3))(zod-to-json-schema@3.25.2(zod@4.4.3))(zod@4.4.3):
     dependencies:
-      '@hono/standard-validator': 0.4.1(@standard-schema/spec@1.1.0)(hono@4.13.1)
+      '@hono/standard-validator': 0.4.1(@standard-schema/spec@1.1.0)(hono@4.13.27)
       '@standard-community/standard-json': 0.3.7(@standard-schema/spec@1.1.0)(@types/json-schema@7.0.15)(valibot@1.4.2(typescript@6.0.3))(zod-to-json-schema@3.25.2(zod@4.4.3))(zod@4.4.3)
       '@standard-community/standard-openapi': 0.2.11(@standard-community/standard-json@0.3.7(@standard-schema/spec@1.1.0)(@types/json-schema@7.0.15)(valibot@1.4.2(typescript@6.0.3))(zod-to-json-schema@3.25.2(zod@4.4.3))(zod@4.4.3))(@standard-schema/spec@1.1.0)(openapi-types@12.1.3)(valibot@1.4.2(typescript@6.0.3))(zod@4.4.3)
       '@standard-schema/spec': 1.1.0
       '@types/json-schema': 7.0.15
-      hono: 4.13.1
+      hono: 4.13.27
       openapi-types: 12.1.3
     transitivePeerDependencies:
       - '@valibot/to-json-schema'
@@ -22433,7 +22435,7 @@ snapshots:
       - zod-openapi
       - zod-to-json-schema
 
-  hono@4.13.1: {}
+  hono@4.13.27: {}
 
   html-encoding-sniffer@4.0.0:
     dependencies:
@@ -22522,7 +22524,7 @@ snapshots:
 
   hyperframes@0.10.59(@types/node@22.20.2)(supports-color@8.1.1):
     dependencies:
-      '@hono/node-server': 2.1.13(hono@4.13.1)
+      '@hono/node-server': 2.1.13(hono@4.13.27)
       '@puppeteer/browsers': 3.3.0(yauzl@3.4.0)
       acorn: 8.18.0
       adm-zip: 0.6.1
@@ -22533,7 +22535,7 @@ snapshots:
       esbuild: 0.28.1
       fontkit: 2.0.4
       giget: 3.3.1
-      hono: 4.13.1
+      hono: 4.13.27
       ignore: 5.3.2
       open: 10.2.0
       postcss: 8.5.35
@@ -22615,7 +22617,7 @@ snapshots:
 
   ini@4.1.1: {}
 
-  inngest@4.28.1(@opentelemetry/core@2.10.0(@opentelemetry/api@1.9.1))(encoding@0.1.14)(express@5.3.0(supports-color@8.1.1))(hono@4.13.1)(next@16.5.3(@babel/core@7.29.21(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@20.19.43)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)(supports-color@8.1.1)(typescript@5.8.3)(zod@3.25.76):
+  inngest@4.28.1(@opentelemetry/core@2.10.0(@opentelemetry/api@1.9.1))(encoding@0.1.14)(express@5.3.0(supports-color@8.1.1))(hono@4.13.27)(next@16.5.3(@babel/core@7.29.21(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@20.19.43)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)(supports-color@8.1.1)(typescript@5.8.3)(zod@3.25.76):
     dependencies:
       '@bufbuild/protobuf': 2.13.0
       '@inngest/ai': 0.1.7
@@ -22642,7 +22644,7 @@ snapshots:
       zod: 3.25.76
     optionalDependencies:
       express: 5.3.0(supports-color@8.1.1)
-      hono: 4.13.1
+      hono: 4.13.27
       next: 16.5.3(@babel/core@7.29.21(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@20.19.43)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       react: 19.2.8
       typescript: 5.8.3
@@ -24130,6 +24132,10 @@ snapshots:
   lru-cache@7.18.3: {}
 
   lucide-react@0.577.0(react@19.2.8):
+    dependencies:
+      react: 19.2.8
+
+  lucide-react@1.47.0(react@19.2.8):
     dependencies:
       react: 19.2.8
 
@@ -26592,10 +26598,10 @@ snapshots:
 
   tailwind-merge@3.6.0: {}
 
-  tailwind-scrollbar@4.0.2(react@19.2.8)(tailwindcss@4.3.3):
+  tailwind-scrollbar@4.0.2(react@19.2.8)(tailwindcss@4.3.5):
     dependencies:
       prism-react-renderer: 2.4.1(react@19.2.8)
-      tailwindcss: 4.3.3
+      tailwindcss: 4.3.5
     transitivePeerDependencies:
       - react
 
@@ -26604,10 +26610,10 @@ snapshots:
       tailwind-merge: 1.14.0
       tailwindcss: 3.4.17(ts-node@10.9.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(@types/node@20.19.7)(typescript@5.8.3))
 
-  tailwind-variants@3.3.1(tailwind-merge@3.6.0)(tailwindcss@4.3.3):
+  tailwind-variants@3.3.1(tailwind-merge@3.6.0)(tailwindcss@4.3.5):
     optionalDependencies:
       tailwind-merge: 3.6.0
-      tailwindcss: 4.3.3
+      tailwindcss: 4.3.5
 
   tailwindcss@3.4.17(ts-node@10.9.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(@types/node@20.19.7)(typescript@5.8.3)):
     dependencies:
@@ -26637,8 +26643,6 @@ snapshots:
       - ts-node
 
   tailwindcss@4.1.18: {}
-
-  tailwindcss@4.3.3: {}
 
   tailwindcss@4.3.5: {}
 
