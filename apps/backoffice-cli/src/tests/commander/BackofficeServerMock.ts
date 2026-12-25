@@ -34,6 +34,7 @@ export type Interruption =
   | 'drop-before'
   | 'drop-after'
   | 'hang'
+  | 'trickle'
   | {
       status: number
       body?: unknown
@@ -126,6 +127,7 @@ export class BackofficeServerMock {
 
     const interruption = this.takeInterruption(received)
     if (interruption === 'hang') return
+    if (interruption === 'trickle') return this.trickle(response)
     if (interruption === 'drop-before') return void request.socket.destroy()
     if (interruption === 'drop-after') {
       this.route(received)
@@ -137,6 +139,13 @@ export class BackofficeServerMock {
     }
 
     this.send(response, this.route(received))
+  }
+
+  // An answer that keeps arriving and never ends: the connection is never silent.
+  private trickle(response: ServerResponse): void {
+    response.writeHead(200)
+    const timer = setInterval(() => response.write(' '), 20)
+    response.on('close', () => clearInterval(timer))
   }
 
   private takeInterruption({ method, path }: ReceivedRequest) {

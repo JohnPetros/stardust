@@ -349,6 +349,32 @@ describe('Commander App', () => {
       expect(error).toContain('O Server não respondeu')
     })
 
+    it('should stop waiting for an answer that never ends', async () => {
+      harness.timeoutInMilliseconds = 100
+      harness.servers.staging.interrupt('GET /backoffice', 'trickle')
+
+      const { exitCode, error } = await harness.run(['stars', 'list'])
+
+      expect(exitCode).toBe(1)
+      expect(error).toContain('O Server não respondeu')
+    })
+
+    it('should not send the session code through a proxy', async () => {
+      const variables = ['HTTP_PROXY', 'http_proxy', 'NO_PROXY', 'no_proxy']
+      const previous = variables.map((name) => [name, process.env[name]] as const)
+      for (const name of variables) delete process.env[name]
+      process.env.HTTP_PROXY = 'http://127.0.0.1:9'
+      process.env.http_proxy = 'http://127.0.0.1:9'
+
+      const { exitCode } = await harness.run(['stars', 'list'])
+
+      for (const [name, value] of previous) {
+        if (value === undefined) delete process.env[name]
+        else process.env[name] = value
+      }
+      expect(exitCode).toBe(0)
+    })
+
     it('should not take the session code to another address', async () => {
       harness.servers.staging.interrupt('GET /backoffice', {
         status: 302,
