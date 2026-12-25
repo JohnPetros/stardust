@@ -21,6 +21,7 @@
     "format": "biome format src --write",
     "lint": "biome lint src --diagnostic-level=error",
     "test:unit": "jest",
+    "test:integration": "jest --config jest.integration.config.ts",
     "test:coverage": "jest --coverage --coverageReporters=json-summary --coverageReporters=text-summary"
   },
   "devDependencies": {
