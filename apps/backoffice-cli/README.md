@@ -87,5 +87,5 @@ pnpm --filter @stardust/backoffice-cli run check:code
 pnpm --filter @stardust/backoffice-cli run build
 ```
 
-Command tests live in `src/cli/commands/**/tests/`. Tests of the whole program, from the
-command line to a fake Server and real files, live in `src/tests/commander/`.
+Unit tests live in a `tests/` folder beside what they cover: `src/cli/commands/**`,
+`src/cli/commander`, `src/rest/services`, `src/storage` and `src/terminal`.
