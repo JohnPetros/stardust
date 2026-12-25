@@ -28,6 +28,7 @@
     "./manual/schemas": "./src/modules/manual/index.ts",
     "./reporting/schemas": "./src/modules/reporting/index.ts",
     "./lesson/schemas": "./src/modules/lesson/index.ts",
+    "./backoffice/schemas": "./src/modules/backoffice/schemas/index.ts",
     "./factories": "./src/factories/index.ts"
   },
   "imports": {
