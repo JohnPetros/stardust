@@ -1,4 +1,5 @@
 export * from './auth'
+export * from './backoffice'
 export * from './challenging'
 export * from './conversation'
 export * from './forum'
