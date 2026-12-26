@@ -13,10 +13,26 @@ function isSentryConfigured(): boolean {
   return false
 }
 
+const SECRET_HEADERS = ['authorization', 'cookie', 'x-backoffice-session']
+
+// Sentry attaches the request that failed, with its headers and body.
+function removeRequestSecrets(event: Sentry.ErrorEvent): Sentry.ErrorEvent {
+  const { request } = event
+  if (!request) return event
+
+  for (const header of SECRET_HEADERS) delete request.headers?.[header]
+  if (JSON.stringify(request.data)?.includes('password')) delete request.data
+
+  return event
+}
+
 function initializeSentryClient(): Sentry.NodeClient | undefined {
   if (!isSentryConfigured()) return
 
-  const sentry = Sentry.init({ dsn: ENV.sentryDsn })
+  const sentry = Sentry.init({
+    dsn: ENV.sentryDsn,
+    beforeSend: removeRequestSecrets,
+  })
   if (!sentry) throw new AppError('Falha ao inicializar o Sentry')
 
   return sentry
