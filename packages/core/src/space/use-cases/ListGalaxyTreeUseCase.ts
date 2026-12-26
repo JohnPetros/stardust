@@ -12,14 +12,21 @@ export class ListGalaxyTreeUseCase implements UseCase<void, Response> {
   ) {}
 
   async execute(): Response {
-    const galaxies = await this.galaxiesRepository.findAll()
-    const orderedGalaxies = this.orderByPosition(galaxies)
+    // One read of each, so the number of queries does not grow with the galaxies.
+    const [galaxies, planets] = await Promise.all([
+      this.galaxiesRepository.findAll(),
+      this.planetsRepository.findAll(),
+    ])
 
-    return Promise.all(orderedGalaxies.map((galaxy) => this.createBranch(galaxy)))
+    return this.orderByPosition(galaxies).map((galaxy) =>
+      this.createBranch(galaxy, planets),
+    )
   }
 
-  private async createBranch(galaxy: Galaxy): Promise<GalaxyTreeDto> {
-    const planets = await this.planetsRepository.findAllByGalaxy(galaxy.id)
+  private createBranch(galaxy: Galaxy, allPlanets: Planet[]): GalaxyTreeDto {
+    const planets = allPlanets.filter(
+      (planet) => planet.galaxyId.value === galaxy.id.value,
+    )
 
     return {
       id: galaxy.id.value,

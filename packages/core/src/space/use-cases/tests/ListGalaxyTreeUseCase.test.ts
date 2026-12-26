@@ -15,7 +15,7 @@ describe('List Galaxy Tree Use Case', () => {
     galaxiesRepository = mock<GalaxiesRepository>()
     planetsRepository = mock<PlanetsRepository>()
     galaxiesRepository.findAll.mockImplementation()
-    planetsRepository.findAllByGalaxy.mockImplementation()
+    planetsRepository.findAll.mockImplementation()
     useCase = new ListGalaxyTreeUseCase(galaxiesRepository, planetsRepository)
   })
 
@@ -25,7 +25,7 @@ describe('List Galaxy Tree Use Case', () => {
     const unpublished = GalaxiesFaker.fake({ position: 3, status: 'unpublished' })
     const galaxies = [announced, unpublished, published]
     galaxiesRepository.findAll.mockResolvedValue(galaxies)
-    planetsRepository.findAllByGalaxy.mockResolvedValue([])
+    planetsRepository.findAll.mockResolvedValue([])
 
     const response = await useCase.execute()
 
@@ -60,17 +60,20 @@ describe('List Galaxy Tree Use Case', () => {
       slug: 'variaveis',
       isAvailable: true,
     })
-    const laterPlanet = PlanetsFaker.fake({ position: 2, stars: [] })
+    const laterPlanet = PlanetsFaker.fake({
+      galaxyId: first.id.value,
+      position: 2,
+      stars: [],
+    })
     const earlierPlanet = PlanetsFaker.fake({
       id: '44444444-4444-4444-8444-444444444444',
+      galaxyId: first.id.value,
       name: 'Terra',
       position: 1,
       stars: [secondStar, firstStar],
     })
     galaxiesRepository.findAll.mockResolvedValue([first, second])
-    planetsRepository.findAllByGalaxy.mockImplementation(async (galaxyId) =>
-      galaxyId.value === first.id.value ? [laterPlanet, earlierPlanet] : [],
-    )
+    planetsRepository.findAll.mockResolvedValue([laterPlanet, earlierPlanet])
 
     const response = await useCase.execute()
 
@@ -115,12 +118,34 @@ describe('List Galaxy Tree Use Case', () => {
   it('should keep a galaxy without planets', async () => {
     const galaxy = GalaxiesFaker.fake({ position: 1 })
     galaxiesRepository.findAll.mockResolvedValue([galaxy])
-    planetsRepository.findAllByGalaxy.mockResolvedValue([])
+    planetsRepository.findAll.mockResolvedValue([])
 
     const response = await useCase.execute()
 
     expect(response).toHaveLength(1)
     expect(response[0].planets).toEqual([])
-    expect(planetsRepository.findAllByGalaxy).toHaveBeenCalledWith(galaxy.id)
+  })
+
+  it('should read the planets once, however many galaxies there are', async () => {
+    const first = GalaxiesFaker.fake({
+      id: '11111111-1111-4111-8111-111111111111',
+      position: 1,
+    })
+    const second = GalaxiesFaker.fake({
+      id: '55555555-5555-4555-8555-555555555555',
+      position: 2,
+    })
+    const planet = PlanetsFaker.fake({ galaxyId: second.id.value, stars: [] })
+    galaxiesRepository.findAll.mockResolvedValue([first, second])
+    planetsRepository.findAll.mockResolvedValue([planet])
+
+    const response = await useCase.execute()
+
+    expect(response.map((galaxy) => galaxy.planets.map(({ id }) => id))).toEqual([
+      [],
+      [planet.id.value],
+    ])
+    expect(planetsRepository.findAll).toHaveBeenCalledTimes(1)
+    expect(planetsRepository.findAllByGalaxy).not.toHaveBeenCalled()
   })
 })
