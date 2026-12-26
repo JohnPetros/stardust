@@ -67,22 +67,35 @@ describe('Hono App', () => {
       return options?.beforeSend?.(event, {}) as Sentry.ErrorEvent
     }
 
-    it('should remove the headers that carry secrets', () => {
+    it('should send only the method, the path and the safe headers', () => {
       const event = sendEvent({
-        headers: { authorization: 'a', cookie: 'b', accept: 'application/json' },
-        data: { name: 'Lógica' },
+        method: 'POST',
+        url: 'https://server.test/auth/sign-in?token=a',
+        query_string: 'token=a',
+        cookies: { session: 'b' },
+        data: { Password: 'c', refresh_token: 'd' },
+        env: { REMOTE_ADDR: '10.0.0.1' },
+        headers: {
+          Accept: 'application/json',
+          'user-agent': 'jest',
+          authorization: 'e',
+          cookie: 'f',
+          'proxy-authorization': 'g',
+          'x-api-key': 'h',
+        },
       })
 
       expect(event.request).toEqual({
-        headers: { accept: 'application/json' },
-        data: { name: 'Lógica' },
+        method: 'POST',
+        url: 'https://server.test/auth/sign-in',
+        headers: { Accept: 'application/json', 'user-agent': 'jest' },
       })
     })
 
-    it('should remove a body that carries a password', () => {
-      const event = sendEvent({ data: { password: 'a-marked-password' } })
+    it('should accept a request without headers or address', () => {
+      const event = sendEvent({ method: 'GET' })
 
-      expect(event.request).toEqual({})
+      expect(event.request).toEqual({ method: 'GET', url: undefined, headers: {} })
     })
 
     it('should keep an event without a request', () => {
