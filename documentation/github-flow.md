@@ -195,6 +195,7 @@ Pull Requests targeting `main` run the CI of every area their paths touch:
 | `server-app-ci.yaml`       | Architecture, code, complexity, types, unit and integration tests, and build for `apps/server` |
 | `web-app-ci.yaml`          | Architecture, code, complexity, types, unit and integration tests, and build for `apps/web`    |
 | `backoffice-app-ci.yaml`   | Architecture, code, complexity, types, unit tests and build for `apps/backoffice`              |
+| `backoffice-cli-ci.yaml`   | Architecture, code, complexity, types, unit tests, build and package smoke run for `apps/backoffice-cli` |
 | `pr-review.yaml`           | Sends the PR to the Hermes `pr-reviewer` agent and posts the findings as a PR review           |
 | `dependabot-lockfile.yaml` | Regenerates the lockfile on dependency changes                                                 |
 | `dependabot-pr-title.yaml` | Translates Dependabot PR titles                                                                |
