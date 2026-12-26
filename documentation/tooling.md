@@ -405,7 +405,8 @@ ou no diretório `tests/` da própria camada: objetos de domínio
 jobs, hooks, widgets/views, páginas/rotas Web, rotas Server, RPC actions, AI
 tools e commands. Na ferramenta de linha de comando, só valem
 `apps/backoffice-cli/src/cli/commands/**/tests/` e as pastas `tests/` de
-`cli/commander`, `rest/services`, `storage` e `terminal`. Testes colocalizados de views e hooks de `contexts`
+`cli/commander`, `rest/services`, `storage` e `terminal`, além de
+`src/tests/commander/commands/`. Testes colocalizados de views e hooks de `contexts`
 (`ui/**/contexts/**/tests`) também são locais permitidos; testes dedicados de
 constantes, providers, fixtures e clients (objetos `*Client`) continuam rejeitados. Um teste fora desses
 locais aparece em `forbiddenTestPaths` e falha o CI.
@@ -491,7 +492,10 @@ A ferramenta não pode importar outros apps, o banco nem o Supabase
 
 Os testes dos commands ficam em `src/cli/commands/**/tests/`, e os das demais peças
 nas pastas `tests/` de `src/cli/commander`, `src/rest/services`, `src/storage` e
-`src/terminal`. São os únicos locais aceitos por `check:test-integrity` no app.
+`src/terminal`. Os testes de integração ficam em `src/tests/commander/commands/` e
+rodam com `test:integration`, fora do `test:unit` e da cobertura: eles sobem o Server
+real e usam o banco local preparado com `db:test` e `db:seed`. Esses são os únicos
+locais aceitos por `check:test-integrity` no app.
 
 ### `apps/web`
 

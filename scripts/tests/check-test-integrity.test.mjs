@@ -480,6 +480,7 @@ test('accepts the command line tool tests only in its listed locations', async (
       'apps/backoffice-cli/src/rest/services/tests/BackofficeService.test.ts',
       'apps/backoffice-cli/src/storage/tests/PrivateStorage.test.ts',
       'apps/backoffice-cli/src/terminal/tests/Terminal.test.ts',
+      'apps/backoffice-cli/src/tests/commander/commands/auth/LoginCommand.test.ts',
     ]) {
       await writeRepositoryFile(
         repositoryRoot,

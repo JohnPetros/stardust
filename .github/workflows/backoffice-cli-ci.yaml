@@ -10,6 +10,8 @@ on:
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
       - "apps/backoffice-cli/**"
+      - "apps/server/**"
+      - ".github/actions/prepare-server-stack/**"
       - "packages/core/**"
       - "packages/validation/**"
       - ".dependency-cruiser.cjs"
@@ -181,6 +183,30 @@ jobs:
       - name: Check coverage baseline
         run: pnpm run check:coverage @stardust/backoffice-cli
 
+  integration-tests:
+    name: Integration Tests
+    runs-on: ubuntu-latest
+    needs:
+      - check-code
+      - check-types
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Prepare Server test stack
+        uses: ./.github/actions/prepare-server-stack
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Seed the local database
+        run: pnpm --filter @stardust/server run db:seed
+        env:
+          GOD_ACCOUNT_IDS: 00000000-0000-4000-8000-000000000002
+
+      - name: Run integration tests
+        run: pnpm --filter @stardust/backoffice-cli run test:integration
+
   build:
     name: Build
     runs-on: ubuntu-latest
@@ -189,6 +215,7 @@ jobs:
       - check-code-complexity
       - check-types
       - unit-tests
+      - integration-tests
       - architecture
 
     steps:

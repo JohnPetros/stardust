@@ -221,6 +221,17 @@ test('runs server integration tests only when asked, one file at a time', () => 
   )
 })
 
+test('runs the integration tests of the tool only when asked to', () => {
+  const file = 'apps/backoffice-cli/src/tests/commander/commands/auth/A.test.ts'
+  const label = 'Integration tests: apps/backoffice-cli'
+
+  assert.match(find(plan([file]), label).skip, /clear the local database/)
+  assert.match(
+    command(plan([file], { integration: true }), label),
+    /run test:integration --runTestsByPath src\/tests\/commander\/commands\/auth\/A\.test\.ts/,
+  )
+})
+
 test('builds the LSP package before the app tests when its output is missing', () => {
   const missing = plan([CONTROLLER], related('src/a.test.ts'))
 

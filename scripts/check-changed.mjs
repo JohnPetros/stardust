@@ -101,6 +101,8 @@ const WORKSPACES = {
     name: '@stardust/backoffice-cli',
     paths: ['src/'],
     runner: 'jest',
+    // Its own Jest config: they start the Server and use the seeded database.
+    integrationScript: /^src\/tests\//,
     hasComplexity: true,
     hasRootArchitecture: true,
   },
@@ -266,7 +268,10 @@ function selectTests({ directory, code }, { requested, exists }) {
     ...sources.flatMap((path) => findNamedTests(directory, path, exists)),
     ...asked,
   ]).filter((path) => !workspace.evals?.test(path))
-  const apart = workspace.integration?.pattern ?? workspace.containerTests
+  const apart =
+    workspace.integration?.pattern ??
+    workspace.containerTests ??
+    workspace.integrationScript
   const { measured, excluded } = workspace.coverage ?? {}
   return {
     sources,
@@ -364,6 +369,20 @@ function planContainerTests(directory, files, context) {
   ]
 }
 
+function planSeededTests(directory, files, context) {
+  const { skips, files: included } = planIntegration(directory, files, context)
+  if (!included.length) return skips
+  const { name } = WORKSPACES[directory]
+  const command = ['pnpm', '--filter', name, 'run', 'test:integration']
+  return [
+    step(`Integration tests: ${directory}`, [
+      ...command,
+      '--runTestsByPath',
+      ...included,
+    ]),
+  ]
+}
+
 // Runs only the tests tied to the change, then measures only the changed lines.
 function planWorkspaceTests(description, context) {
   const { directory } = description
@@ -410,6 +429,9 @@ function planWorkspaceTests(description, context) {
   }
   if (workspace.containerTests) {
     steps.push(...planContainerTests(directory, selection.apart, context))
+  }
+  if (workspace.integrationScript) {
+    steps.push(...planSeededTests(directory, selection.apart, context))
   }
   return { steps, notes }
 }

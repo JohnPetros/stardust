@@ -284,6 +284,12 @@ As demais peças da ferramenta (programa e grupos, service, arquivos locais e
 terminal) têm testes unitários na pasta `tests/` ao lado de cada uma. Não há teste
 dedicado de cliente HTTP: as regras dos pedidos são testadas pelo service.
 
+Cada command também tem um teste de integração em
+`apps/backoffice-cli/src/tests/commander/commands/<módulo>/`, que digita a linha de
+comando e usa o Server real e o banco local semeado, sem simulações de rede. As
+fixtures ficam em `src/tests/fixtures/`, e o nome de cada classe termina com
+`Fixture`. Quem renomeia uma estrela devolve o nome ao terminar.
+
 ---
 
 ## 7. Boas Práticas Comuns

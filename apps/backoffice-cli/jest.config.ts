@@ -4,6 +4,8 @@ const config: Config = {
   displayName: 'backoffice-cli',
   testEnvironment: 'node',
   testMatch: ['<rootDir>/src/**/tests/**/*.test.ts'],
+  // `src/tests` needs the Server and the database: see `jest.integration.config.ts`.
+  testPathIgnorePatterns: ['/node_modules/', '<rootDir>/src/tests/'],
   clearMocks: true,
   testTimeout: 30000,
   moduleNameMapper: {

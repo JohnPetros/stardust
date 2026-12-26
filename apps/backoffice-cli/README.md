@@ -89,3 +89,9 @@ pnpm --filter @stardust/backoffice-cli run build
 
 Unit tests live in a `tests/` folder beside what they cover: `src/cli/commands/**`,
 `src/cli/commander`, `src/rest/services`, `src/storage` and `src/terminal`.
+
+Integration tests in `src/tests/commander/commands/` run each command against a real
+Server and the local database. Prepare the stack with `db:test` and `db:seed` of
+`@stardust/server`, export the Server test variables or create
+`apps/server/.env.testing`, and run `test:integration`. The fixtures in
+`src/tests/fixtures/` start the Server themselves.

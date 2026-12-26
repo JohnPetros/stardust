@@ -28,6 +28,7 @@ const ALLOWED_TEST_PATH_PATTERNS = [
   /^apps\/(?:web|backoffice)\/src\/ui\/(?:[^/]+\/)*contexts\/(?:[^/]+\/)*tests(?:\/|$)/,
   /^apps\/backoffice-cli\/src\/cli\/commands\/(?:[^/]+\/)*tests(?:\/|$)/,
   /^apps\/backoffice-cli\/src\/(?:cli\/commander|rest\/services|storage|terminal)\/tests(?:\/|$)/,
+  /^apps\/backoffice-cli\/src\/tests\/commander\/commands(?:\/|$)/,
   /^(?:apps|packages)\/[^/]+\/src\/[^/]+\.(?:test|spec)\.[cm]?[jt]sx?$/,
 ]
 const FORBIDDEN_TEST_SUBJECT_PATTERNS = [

@@ -63,7 +63,13 @@ As variáveis são configuradas diretamente no Coolify, separadas por escopo:
 
 **Web (só Runtime):** `INNGEST_SIGNING_KEY`, `INNGEST_EVENT_KEY`
 
-**Server (só Runtime):** `MODE`, `PORT`, `BASE_URL`, `STARDUST_WEB_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `DATABASE_URL`, `REDIS_URL`, `TRUSTED_PROXY_CIDRS`, `S3_ACCOUNT_ID`, `S3_BUCKET_NAME`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `DROPBOX_REFRESH_TOKEN`, `DROPBOX_APP_KEY`, `DROPBOX_APP_SECRET`, `DISCORD_WEBHOOK_URL`, `SENTRY_DSN`, `ONBOARDING_RECEIPT_SECRET`, `GOD_ACCOUNT_IDS`, `PRODUCTION_INTEGRATIONS_OPTIONAL`
+**Server (só Runtime):** `MODE`, `PORT`, `BASE_URL`, `STARDUST_WEB_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `DATABASE_URL`, `REDIS_URL`, `TRUSTED_PROXY_CIDRS`, `S3_ACCOUNT_ID`, `S3_BUCKET_NAME`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `DROPBOX_REFRESH_TOKEN`, `DROPBOX_APP_KEY`, `DROPBOX_APP_SECRET`, `DISCORD_WEBHOOK_URL`, `SENTRY_DSN`, `ONBOARDING_RECEIPT_SECRET`, `GOD_ACCOUNT_IDS`, `PRODUCTION_INTEGRATIONS_OPTIONAL`, `STARDUST_ENVIRONMENT`
+
+`STARDUST_ENVIRONMENT` define quais regras o Server aplica às operações do Backoffice
+CLI: `production` (padrão) exige a senha do administrador para alterar, e `staging`
+não exige. `MODE` não serve para isso, porque staging também roda com
+`MODE=production`. Staging precisa de `STARDUST_ENVIRONMENT=staging` no Coolify; sem a
+variável, staging passa a pedir a senha. Produção não precisa de configuração.
 
 O Server mantém um provider Redis dedicado para o rate limiter. `REDIS_URL` pode
 usar `rediss://` para preservar TLS; a conexão usa timeout de 250 ms e o
@@ -184,6 +190,7 @@ afetados depois da troca.
 | --------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------- |
 | `server-app-ci.yaml`              | PR → `main` (paths server)   | Codecheck, typecheck, testes, build                                                          |
 | `core-mutation-ci.yaml`           | PR → `main` (paths core)     | Testes de mutação (Stryker) dos casos de uso do Core e gate de score                         |
+| `backoffice-cli-ci.yaml`          | PR → `main` (paths backoffice-cli) | Arquitetura, lint, complexidade, tipos, testes com cobertura, build, pacote e execução fora do repositório |
 | `server-app-production-cd.yml`    | `workflow_run` do `Create release` com sucesso ou `workflow_dispatch` (cutover inicial ou rollback de acesso) | Preflight → migrate → preflight → webhook Coolify → SHA e health; environment `production` |
 | `server-app-staging-cd.yml`       | Push → `main` (paths server) ou `workflow_dispatch` (redeploy normal ou `initial_cutover`) | Preflight → migrate → preflight → imagens, vídeos e Lotties no R2 de staging → seed de staging → webhook Coolify → SHA e health; environment `staging`, grupo `stardust-web-staging` |
 | `web-app-ci.yaml`                 | PR → `main` (paths web)      | Codecheck, typecheck, testes, build                                                          |
@@ -379,7 +386,7 @@ PostgreSQL, do Coolify.
 
 ### Server de staging
 
-O Server de staging roda com `MODE=production` (o schema de `apps/server/src/constants/env.ts` só aceita `development`, `production` e `test`) e com `PRODUCTION_INTEGRATIONS_OPTIONAL=true`, que dispensa `SENTRY_DSN`, `POSTHOG_*` e `DROPBOX_*`: sem eles o Server só registra um aviso ou ignora o envio. A flag nunca deve ser definida em produção; `TRUSTED_PROXY_CIDRS`, `S3_*` e as demais variáveis obrigatórias continuam exigidas.
+O Server de staging roda com `MODE=production` (o schema de `apps/server/src/constants/env.ts` só aceita `development`, `production` e `test`) e com `STARDUST_ENVIRONMENT=staging` (regras de staging do Backoffice CLI) e `PRODUCTION_INTEGRATIONS_OPTIONAL=true`, que dispensa `SENTRY_DSN`, `POSTHOG_*` e `DROPBOX_*`: sem eles o Server só registra um aviso ou ignora o envio. A flag nunca deve ser definida em produção; `TRUSTED_PROXY_CIDRS`, `S3_*` e as demais variáveis obrigatórias continuam exigidas.
 
 O workflow `server-app-staging-cd.yml` (`Server app staging CD`) roda no environment `staging` a cada push em `main` que toque `apps/server/**`, `packages/core/**`, `packages/validation/**`, o próprio workflow ou `scripts/seed-staging-assets.mjs`, e manualmente: sem `initial_cutover`, a execução manual é um redeploy normal, igual ao de um push; com `initial_cutover`, usado uma única vez, em um banco legado adota o baseline `legacy` e aplica as migrations na fase `adopted`. Um banco vazio (sem objetos de aplicação e sem ledger, como o de um projeto Supabase novo) é detectado por `db:preflight --phase empty` e recebe as migrations do zero, sem adoção, tanto em push quanto em `initial_cutover`; o projeto novo precisa ter as extensões `pgaudit` (schema `extensions`) e `unaccent` (schema `public`) instaladas antes (o `vector` não é mais exigido; um banco legado que o tenha deve removê-lo com `DROP EXTENSION vector` antes da adoção). O projeto de staging é o ambiente `dev` dos scripts de banco (`--environment dev`). Pushes e execuções manuais sem `initial_cutover` exigem o estado `server-owned`. A ordem dos passos é:
 
@@ -468,6 +475,11 @@ Staging é a exceção aceita: o CD do Server envia o arquivo e recarrega o cat�
 ## Dependências da Web
 
 - `blockly` 13 (`apps/web`): editor dos exemplos e das questões de programação em blocos da lição. Usado só no cliente e carregado apenas quando a história tem blocos; a geração de Delégua e a avaliação ficam no Core.
+
+## Dependências da ferramenta de linha de comando
+
+- `axios` 1 (`apps/backoffice-cli`): pedidos HTTP ao Server, a mesma biblioteca usada pelo Server e pelo Studio. Não segue redirecionamentos nem usa o proxy do ambiente.
+- `commander` 14 (`apps/backoffice-cli`): leitura de comandos e opções e geração da ajuda. O pacote instalável é um único arquivo, com todas as dependências embutidas, e não é publicado em nenhum registro nem entra em imagem de deploy. Instalação: `pnpm run install:backoffice-cli`.
 
 ## Serviços externos
 
