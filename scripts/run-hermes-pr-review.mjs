@@ -15,6 +15,7 @@ const CI_WORKFLOWS = [
   'server-app-ci.yaml',
   'web-app-ci.yaml',
   'backoffice-app-ci.yaml',
+  'backoffice-cli-ci.yaml',
 ]
 const BOT_LOGIN = 'github-actions[bot]'
 // The `crew-code-review` marker is kept so reviews published before the move to Hermes
