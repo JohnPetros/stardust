@@ -13,10 +13,33 @@ function isSentryConfigured(): boolean {
   return false
 }
 
+const SAFE_HEADERS = ['accept', 'content-length', 'content-type', 'host', 'user-agent']
+
+// Sentry attaches the request that failed. Secrets may be in its body, cookies, query
+// string or any header, so only what is known to be safe is sent.
+function keepSafeRequestData(event: Sentry.ErrorEvent): Sentry.ErrorEvent {
+  const { request } = event
+  if (!request) return event
+
+  const headers = Object.entries(request.headers ?? {}).filter(([name]) =>
+    SAFE_HEADERS.includes(name.toLowerCase()),
+  )
+  event.request = {
+    method: request.method,
+    url: request.url?.split('?')[0],
+    headers: Object.fromEntries(headers),
+  }
+
+  return event
+}
+
 function initializeSentryClient(): Sentry.NodeClient | undefined {
   if (!isSentryConfigured()) return
 
-  const sentry = Sentry.init({ dsn: ENV.sentryDsn })
+  const sentry = Sentry.init({
+    dsn: ENV.sentryDsn,
+    beforeSend: keepSafeRequestData,
+  })
   if (!sentry) throw new AppError('Falha ao inicializar o Sentry')
 
   return sentry
