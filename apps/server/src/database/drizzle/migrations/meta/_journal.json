@@ -99,6 +99,13 @@
       "when": 1797887159013,
       "tag": "0013_add_story_attempt_block_drafts",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798233051729,
+      "tag": "0014_create_backoffice_tables",
+      "breakpoints": true
     }
   ]
 }

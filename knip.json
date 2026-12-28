@@ -25,6 +25,11 @@
       "project": ["src/**/*.{ts,tsx}!", "!src/**/*.test.{ts,tsx}!", "!src/**/tests/**!"],
       "jest": false
     },
+    "apps/backoffice-cli": {
+      "entry": ["src/main.ts!"],
+      "project": ["src/**/*.ts!", "!src/**/*.test.ts!", "!src/**/tests/**!"],
+      "jest": false
+    },
     "packages/core": {
       "project": ["src/**/*.ts!", "!src/**/*.test.ts!", "!src/**/tests/**!"]
     },

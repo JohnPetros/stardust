@@ -13,13 +13,15 @@ const ROOT_DIRECTORY = fileURLToPath(new URL('..', import.meta.url))
 export const RELATED_TESTS_LIMIT = 40
 
 const APPS = ['apps/server', 'apps/web', 'apps/backoffice']
+// The command line tool consumes Core and Validation, but not the LSP build.
+const CLI = 'apps/backoffice-cli'
 // Keys are in dependency order. `paths` mirrors each workspace's `check:code`, and
 // `coverage` mirrors the files its Jest configuration measures.
 const WORKSPACES = {
   'packages/core': {
     name: '@stardust/core',
     paths: ['src/'],
-    dependents: ['packages/validation', 'packages/lsp', ...APPS],
+    dependents: ['packages/validation', 'packages/lsp', ...APPS, CLI],
     runner: 'jest',
     hasComplexity: true,
     hasRootArchitecture: true,
@@ -32,7 +34,7 @@ const WORKSPACES = {
   'packages/validation': {
     name: '@stardust/validation',
     paths: ['src/'],
-    dependents: APPS,
+    dependents: [...APPS, CLI],
     hasComplexity: true,
   },
   'packages/lsp': {
@@ -90,6 +92,13 @@ const WORKSPACES = {
   },
   'apps/backoffice': {
     name: '@stardust/backoffice',
+    paths: ['src/'],
+    runner: 'jest',
+    hasComplexity: true,
+    hasRootArchitecture: true,
+  },
+  [CLI]: {
+    name: '@stardust/backoffice-cli',
     paths: ['src/'],
     runner: 'jest',
     hasComplexity: true,
