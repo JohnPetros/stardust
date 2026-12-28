@@ -13,7 +13,9 @@ import type {
 
 import { ENV } from '@/constants'
 import { AuthFixture } from '@/tests/fixtures/AuthFixture'
+import { BackofficeFixture } from '@/tests/fixtures/BackofficeFixture'
 import { HonoFixture } from '@/tests/fixtures/HonoFixture'
+import { ProfileFixture } from '@/tests/fixtures/ProfileFixture'
 import { SupabaseFixture } from '@/tests/fixtures/SupabaseFixture'
 import { IORedisRateLimiterProvider } from '@/provision/rate-limiter'
 
@@ -103,6 +105,36 @@ describe('global rate limiter HTTP contract', () => {
     expect(responses[60]?.status).toBe(HTTP_STATUS_CODE.tooManyRequests)
     expect(provider.calls.every(({ limit }) => limit === 60)).toBe(true)
   })
+
+  it.each([
+    ['/backoffice/sessions', 400],
+    ['/backoffice/%73essions', 400],
+    ['/backoffice/plans/0b8f5b4e-2f1a-4c58-9d5e-2f7f8a1c9e10/apply', 401],
+  ])(
+    'limits POST %s by the sensitive policy without spending the general one',
+    async (path, refusalStatus) => {
+      const provider = new CountingRateLimiter()
+      const fixture = new HonoFixture(provider, createTelemetry())
+      await fixture.setup()
+
+      const responses = []
+      for (let index = 0; index < 61; index += 1) {
+        responses.push(
+          await request(fixture.server)
+            .post(path)
+            .set('X-Forwarded-For', '203.0.113.30')
+            .send({}),
+        )
+      }
+
+      expect(responses.slice(0, 60).every(({ status }) => status === refusalStatus)).toBe(
+        true,
+      )
+      expect(responses[60]?.status).toBe(HTTP_STATUS_CODE.tooManyRequests)
+      expect(provider.calls).toHaveLength(61)
+      expect(provider.calls.every(({ key }) => key.includes(':sensitive:ip:'))).toBe(true)
+    },
+  )
 
   it('keeps operational paths, supported Inngest methods and CORS preflight excluded', async () => {
     const provider = new CountingRateLimiter()
@@ -253,6 +285,39 @@ describe('global rate limiter HTTP contract', () => {
         .update(authFixture.getAccountId())
         .digest('hex')
       expect(provider.calls[1]?.key).toBe(`rate-limit:general:account:${accountDigest}`)
+    })
+
+    it('limits a Backoffice session by account, with the policy of the route', async () => {
+      const backofficeFixture = new BackofficeFixture()
+      const profileFixture = new ProfileFixture(supabaseFixture.supabase)
+      const provider = new AccountDenyingRateLimiter()
+      const fixture = new HonoFixture(provider, createTelemetry())
+      await fixture.setup()
+      const accountId = authFixture.getAccountId()
+      await profileFixture.createAccountUser(accountId)
+      const godAccountIds = ENV.godAccountIds
+      ENV.godAccountIds = [accountId]
+      const session = await backofficeFixture.openSession(accountId)
+
+      const readResponse = await request(fixture.server)
+        .get('/backoffice/galaxies')
+        .set(session.header)
+      const applyResponse = await request(fixture.server)
+        .post('/backoffice/plans/0b8f5b4e-2f1a-4c58-9d5e-2f7f8a1c9e10/apply')
+        .set(session.header)
+        .send({})
+
+      ENV.godAccountIds = godAccountIds
+      await backofficeFixture.cleanup()
+      const accountDigest = createHash('sha256').update(accountId).digest('hex')
+      expect(readResponse.status).toBe(HTTP_STATUS_CODE.tooManyRequests)
+      expect(applyResponse.status).toBe(HTTP_STATUS_CODE.tooManyRequests)
+      expect(provider.calls.map(({ key }) => key)).toEqual(
+        expect.arrayContaining([
+          `rate-limit:general:account:${accountDigest}`,
+          `rate-limit:sensitive:account:${accountDigest}`,
+        ]),
+      )
     })
   })
 })

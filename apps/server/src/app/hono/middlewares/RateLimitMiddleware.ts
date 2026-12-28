@@ -24,6 +24,13 @@ const SENSITIVE_POLICY = {
   windowInSeconds: 60,
 } as const
 
+// Requests that run code or check a password.
+const SENSITIVE_POST_PATHS = [
+  /^\/challenging\/challenges\/[^/]+\/code-executions$/,
+  /^\/backoffice\/sessions$/,
+  /^\/backoffice\/plans\/[^/]+\/apply$/,
+]
+
 const BREAKER_DURATION_IN_MILLISECONDS = 30_000
 const RATE_LIMIT_ERROR_TITLE = 'Limite de requisições excedido'
 const RATE_LIMIT_ERROR_MESSAGE = 'Muitas requisições. Tente novamente mais tarde.'
@@ -276,26 +283,27 @@ export class RateLimitMiddleware {
 
   private getPolicy(context: Context): RateLimitPolicy | null {
     const method = context.req.method.toUpperCase()
-    const pathname = this.normalizePathname(context.req.url)
+    // The decoded path, as the router sees it, so an encoded spelling keeps its policy.
+    const pathname = this.normalizePathname(context.req.path)
 
     if (method === 'OPTIONS' || pathname === '/health' || pathname === '/live')
       return null
 
     if (pathname === '/inngest' && ['GET', 'PUT', 'POST'].includes(method)) return null
 
-    if (
-      pathname === '/auth' ||
-      pathname.startsWith('/auth/') ||
-      (method === 'POST' &&
-        /^\/challenging\/challenges\/[^/]+\/code-executions$/.test(pathname))
-    )
-      return SENSITIVE_POLICY
+    if (this.isSensitivePath(method, pathname)) return SENSITIVE_POLICY
 
     return GENERAL_POLICY
   }
 
-  private normalizePathname(url: string): string {
-    const pathname = new URL(url).pathname.replace(/\/+/g, '/')
+  private isSensitivePath(method: string, pathname: string): boolean {
+    if (pathname === '/auth' || pathname.startsWith('/auth/')) return true
+
+    return method === 'POST' && SENSITIVE_POST_PATHS.some((path) => path.test(pathname))
+  }
+
+  private normalizePathname(path: string): string {
+    const pathname = path.replace(/\/+/g, '/')
     if (pathname === '/') return pathname
     return pathname.replace(/\/$/, '')
   }
