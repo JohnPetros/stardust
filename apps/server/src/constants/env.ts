@@ -5,6 +5,7 @@ const LOCAL_S3_BUCKET_NAME = 'stardust-bucket-local'
 
 const env = {
   mode: process.env.MODE,
+  environment: process.env.STARDUST_ENVIRONMENT || undefined,
   port: process.env.PORT,
   baseUrl: process.env.BASE_URL,
   supabaseUrl: process.env.SUPABASE_URL,
@@ -45,6 +46,9 @@ const env = {
 const envSchema = z
   .object({
     mode: z.enum(['development', 'production', 'test']),
+    // Staging runs with MODE=production, so the mode does not tell the two apart. A
+    // missing value asks for the password once too often, never once too few.
+    environment: z.enum(['staging', 'production']).default('production'),
     port: z.coerce.number().default(3333),
     baseUrl: z.string().url().default('http://localhost'),
     supabaseUrl: z.string().url(),
