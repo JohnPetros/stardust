@@ -22,7 +22,7 @@
   },
   "devDependencies": {
     "react-email": "^6.11.23",
-    "typescript": "5.8.3"
+    "typescript": "5.9.3"
   },
   "exports": {
     "./templates": "./templates/index.tsx"

@@ -2,11 +2,7 @@ import { ValidationError } from '#global/domain/errors/ValidationError'
 import { StringValidation } from '#global/libs/index'
 
 export type ChallengeCodeExecutionStatusValue =
-  | 'accepted'
-  | 'wrong_answer'
-  | 'syntax_error'
-  | 'runtime_error'
-  | 'internal_error'
+  'accepted' | 'wrong_answer' | 'syntax_error' | 'runtime_error' | 'internal_error'
 
 export class ChallengeCodeExecutionStatus {
   private constructor(readonly value: ChallengeCodeExecutionStatusValue) {}

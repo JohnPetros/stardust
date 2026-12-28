@@ -2,12 +2,7 @@ import { ValidationError } from '#global/domain/errors/ValidationError'
 import { StringValidation } from '#global/libs/index'
 
 export type AudioVoiceValue =
-  | 'panda'
-  | 'shark'
-  | 'princess'
-  | 'alien'
-  | 'robot'
-  | 'salmonense'
+  'panda' | 'shark' | 'princess' | 'alien' | 'robot' | 'salmonense'
 
 export class AudioVoice {
   private constructor(readonly value: AudioVoiceValue) {}

@@ -1,12 +1,7 @@
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react'
 
 export type VideoDialogState =
-  | 'loading'
-  | 'playing'
-  | 'muted'
-  | 'reduced'
-  | 'ended'
-  | 'error'
+  'loading' | 'playing' | 'muted' | 'reduced' | 'ended' | 'error'
 
 type Phase = Exclude<VideoDialogState, 'muted'>
 
