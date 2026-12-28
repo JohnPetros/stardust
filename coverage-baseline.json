@@ -20,6 +20,13 @@
     "functions": 9.65,
     "branches": 8.82
   },
+  "@stardust/backoffice-cli": {
+    "summary": "apps/backoffice-cli/coverage/coverage-summary.json",
+    "lines": 95.35,
+    "statements": 94.9,
+    "functions": 94.31,
+    "branches": 90.05
+  },
   "@stardust/web": {
     "summary": "apps/web/coverage/coverage-summary.json",
     "lines": 26.72,
