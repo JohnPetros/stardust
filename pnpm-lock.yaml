@@ -21,6 +21,8 @@ overrides:
   '@react-email/tailwind>tailwindcss': 4.1.18
   react-email>tailwindcss: 4.1.18
 
+packageExtensionsChecksum: sha256-RfduD03EFMmmT4GKsw2V9EyyUzs4ghR2CkOMFLCzwZY=
+
 importers:
 
   .:
@@ -16263,6 +16265,7 @@ snapshots:
 
   '@openrouter/ai-sdk-provider@2.10.0(ai@6.0.354(zod@3.25.76))(zod@3.25.76)':
     dependencies:
+      '@ai-sdk/provider': 3.0.19
       ai: 6.0.354(zod@3.25.76)
       zod: 3.25.76
 

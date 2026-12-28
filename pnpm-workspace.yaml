@@ -17,6 +17,11 @@ overrides:
   "@react-router/serve": "8.5.5"
   "@react-email/tailwind>tailwindcss": "4.1.18"
   "react-email>tailwindcss": "4.1.18"
+packageExtensions:
+  # Its types import @ai-sdk/provider without declaring it; it must match the version used by ai 6.
+  "@openrouter/ai-sdk-provider@2":
+    dependencies:
+      "@ai-sdk/provider": "^3.0.19"
 allowBuilds:
   esbuild: true
   "@swc/core": true
