@@ -1,7 +1,7 @@
 'use client'
 
 import { type ForwardedRef, forwardRef, type ReactNode, useImperativeHandle } from 'react'
-import { Overlay, Root } from '@radix-ui/react-dialog'
+import { Overlay, Portal, Root } from '@radix-ui/react-dialog'
 
 import type { DialogRef } from './types'
 import { useDialog } from './useDialog'
@@ -33,7 +33,9 @@ export const DialogComponent = (
 
   return (
     <Root open={isOpen} onOpenChange={handleOpenChange}>
-      <Overlay className='fixed inset-0 z-[500] overflow-y-auto bg-gray-900 bg-opacity-50' />
+      <Portal>
+        <Overlay className='fixed inset-0 z-[500] overflow-y-auto bg-gray-900 bg-opacity-50' />
+      </Portal>
       {children}
     </Root>
   )

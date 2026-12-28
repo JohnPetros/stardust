@@ -2,8 +2,7 @@ import type { AnimationName } from './AnimationName'
 import type { AnimationRef } from './AnimationRef'
 
 export type AnimationSource =
-  | { name: AnimationName; src?: string }
-  | { name?: AnimationName; src: string }
+  { name: AnimationName; src?: string } | { name?: AnimationName; src: string }
 
 export type AnimationProps = AnimationSource & {
   ref?: React.Ref<AnimationRef>
