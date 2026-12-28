@@ -29,8 +29,8 @@ importers:
         specifier: npm:@ai-sdk/provider-utils@5.0.5
         version: '@ai-sdk/provider-utils@5.0.5(zod@4.4.3)'
       '@aws-sdk/client-s3':
-        specifier: 3.1195.0
-        version: 3.1195.0
+        specifier: 3.1197.0
+        version: 3.1197.0
       '@designliquido/delegua':
         specifier: ^1.25.1
         version: 1.25.1
@@ -58,7 +58,7 @@ importers:
         version: 1.81.0(@bufbuild/protobuf@2.13.0)(@grpc/grpc-js@1.14.4)(@opentelemetry/api@1.9.1)(@react-email/render@2.3.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(ai@7.0.41(zod@4.4.3))(express@5.3.0(supports-color@8.1.1))(rxjs@7.8.2)(supports-color@8.1.1)(valibot@1.4.2(typescript@6.0.3))(zod-to-json-schema@3.25.2(zod@4.4.3))(zod@4.4.3)
       '@react-three/fiber':
         specifier: 9.8.2
-        version: 9.8.2(@types/react@19.2.18)(immer@11.2.16)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(three@0.188.0)
+        version: 9.8.2(@types/react@19.2.18)(immer@11.2.26)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(three@0.188.0)
       '@tiptap/core':
         specifier: 3.35.3
         version: 3.35.3(@tiptap/pm@3.35.3)
@@ -87,8 +87,8 @@ importers:
         specifier: ^9.1.7
         version: 9.1.7
       immer:
-        specifier: 11.2.16
-        version: 11.2.16
+        specifier: 11.2.26
+        version: 11.2.26
       istanbul-lib-coverage:
         specifier: 3.2.2
         version: 3.2.2
@@ -213,8 +213,8 @@ importers:
         specifier: ^5.108.9
         version: 5.108.9(@types/react@19.2.18)(react@19.2.8)
       axios:
-        specifier: ^1.22.0
-        version: 1.22.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
+        specifier: ^1.23.0
+        version: 1.23.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -225,8 +225,8 @@ importers:
         specifier: ^4.4.0
         version: 4.4.0
       isbot:
-        specifier: ^5.2.6
-        version: 5.2.6
+        specifier: ^5.2.7
+        version: 5.2.7
       lottie-react:
         specifier: ^2.4.2
         version: 2.4.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -247,7 +247,7 @@ importers:
         version: 0.4.6(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       nuqs:
         specifier: ^2.10.3
-        version: 2.10.3(@tanstack/react-router@1.171.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(next@16.5.3(@babel/core@7.29.21(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@20.19.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-router@8.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
+        version: 2.10.3(@tanstack/react-router@1.172.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(next@16.5.3(@babel/core@7.29.21(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@20.19.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-router@8.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
       radix-ui:
         specifier: ^1.6.7
         version: 1.6.7(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -289,7 +289,7 @@ importers:
         version: 3.25.76
       zustand:
         specifier: ^4.5.7
-        version: 4.5.7(@types/react@19.2.18)(immer@11.2.16)(react@19.2.8)
+        version: 4.5.7(@types/react@19.2.18)(immer@11.2.26)(react@19.2.8)
     devDependencies:
       '@babel/core':
         specifier: ^7.29.21
@@ -376,14 +376,14 @@ importers:
   apps/server:
     dependencies:
       '@aws-sdk/client-s3':
-        specifier: ^3.1195.0
-        version: 3.1195.0
+        specifier: ^3.1197.0
+        version: 3.1197.0
       '@aws-sdk/s3-request-presigner':
-        specifier: ^3.1195.0
-        version: 3.1195.0
+        specifier: ^3.1197.0
+        version: 3.1197.0
       '@hono/node-server':
-        specifier: ^2.1.13
-        version: 2.1.13(hono@4.13.27)
+        specifier: ^2.2.0
+        version: 2.2.0(hono@4.13.27)
       '@hono/zod-validator':
         specifier: ^0.9.2
         version: 0.9.2(hono@4.13.27)(zod@3.25.76)
@@ -392,7 +392,7 @@ importers:
         version: 1.57.0(@bufbuild/protobuf@2.13.0)(@cfworker/json-schema@4.1.4)(@grpc/grpc-js@1.14.4)(@opentelemetry/api@1.9.1)(@react-email/render@2.3.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(ai@7.0.41(zod@3.25.76))(express@5.3.0(supports-color@8.1.1))(rxjs@7.8.2)(supports-color@8.1.1)(zod@3.25.76)
       '@mastra/hono':
         specifier: ^1.5.11
-        version: 1.5.11(@hono/node-server@2.1.13(hono@4.13.27))(@mastra/core@1.57.0(@bufbuild/protobuf@2.13.0)(@cfworker/json-schema@4.1.4)(@grpc/grpc-js@1.14.4)(@opentelemetry/api@1.9.1)(@react-email/render@2.3.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(ai@7.0.41(zod@3.25.76))(express@5.3.0(supports-color@8.1.1))(rxjs@7.8.2)(supports-color@8.1.1)(zod@3.25.76))(hono@4.13.27)(zod@3.25.76)
+        version: 1.5.11(@hono/node-server@2.2.0(hono@4.13.27))(@mastra/core@1.57.0(@bufbuild/protobuf@2.13.0)(@cfworker/json-schema@4.1.4)(@grpc/grpc-js@1.14.4)(@opentelemetry/api@1.9.1)(@react-email/render@2.3.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(ai@7.0.41(zod@3.25.76))(express@5.3.0(supports-color@8.1.1))(rxjs@7.8.2)(supports-color@8.1.1)(zod@3.25.76))(hono@4.13.27)(zod@3.25.76)
       '@modelcontextprotocol/sdk':
         specifier: 1.32.2
         version: 1.32.2(@cfworker/json-schema@4.1.4)(supports-color@8.1.1)(zod@3.25.76)
@@ -418,8 +418,8 @@ importers:
         specifier: ^2.121.0
         version: 2.121.0(@opentelemetry/api@1.9.1)
       axios:
-        specifier: ^1.22.0
-        version: 1.22.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
+        specifier: ^1.23.0
+        version: 1.23.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
       drizzle-orm:
         specifier: 0.45.4
         version: 0.45.4(@opentelemetry/api@1.9.1)(@types/pg@8.15.6)(pg@8.23.1)(postgres@3.4.11)
@@ -579,10 +579,10 @@ importers:
         version: 1.2.16(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@react-three/drei':
         specifier: ^10.7.9
-        version: 10.7.9(@react-three/fiber@9.8.2(@types/react@19.2.18)(immer@11.2.16)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(three@0.188.0))(@types/react@19.2.18)(@types/three@0.182.0)(immer@11.2.16)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(three@0.188.0)
+        version: 10.7.9(@react-three/fiber@9.8.2(@types/react@19.2.18)(immer@11.2.26)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(three@0.188.0))(@types/react@19.2.18)(@types/three@0.182.0)(immer@11.2.26)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(three@0.188.0)
       '@react-three/fiber':
         specifier: ^9.8.2
-        version: 9.8.2(@types/react@19.2.18)(immer@11.2.16)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(three@0.188.0)
+        version: 9.8.2(@types/react@19.2.18)(immer@11.2.26)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(three@0.188.0)
       '@stardust/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -635,8 +635,8 @@ importers:
         specifier: ^1.11.13
         version: 1.11.13
       immer:
-        specifier: ^11.2.16
-        version: 11.2.16
+        specifier: ^11.2.26
+        version: 11.2.26
       jsonwebtoken:
         specifier: ^9.0.2
         version: 9.0.3
@@ -659,17 +659,17 @@ importers:
         specifier: ^16.5.3
         version: 16.5.3(@babel/core@7.29.21(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@20.19.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       next-safe-action:
-        specifier: ^8.7.4
-        version: 8.7.4(next@16.5.3(@babel/core@7.29.21(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@20.19.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        specifier: ^8.7.5
+        version: 8.7.5(next@16.5.3(@babel/core@7.29.21(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@20.19.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       nuqs:
         specifier: ^2.10.3
-        version: 2.10.3(@tanstack/react-router@1.171.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(next@16.5.3(@babel/core@7.29.21(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@20.19.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-router@8.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
+        version: 2.10.3(@tanstack/react-router@1.172.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(next@16.5.3(@babel/core@7.29.21(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@20.19.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-router@8.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
       postcss:
         specifier: ^8.5.35
         version: 8.5.35
       posthog-js:
-        specifier: ^1.467.3
-        version: 1.467.3(@types/react@19.2.18)(react@19.2.8)
+        specifier: ^1.467.13
+        version: 1.467.13(@types/react@19.2.18)(react@19.2.8)
       react:
         specifier: 19.2.8
         version: 19.2.8
@@ -689,8 +689,8 @@ importers:
         specifier: 19.2.8
         version: 19.2.8(react@19.2.8)
       react-easy-crop:
-        specifier: ^6.2.5
-        version: 6.2.5(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        specifier: ^6.3.0
+        version: 6.3.0(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       react-hook-form:
         specifier: ^7.94.0
         version: 7.94.0(@types/react@19.2.18)(react@19.2.8)
@@ -741,7 +741,7 @@ importers:
         version: 3.25.76
       zustand:
         specifier: ^4.5.7
-        version: 4.5.7(@types/react@19.2.18)(immer@11.2.16)(react@19.2.8)
+        version: 4.5.7(@types/react@19.2.18)(immer@11.2.26)(react@19.2.8)
     devDependencies:
       '@playwright/test':
         specifier: ^1.62.0
@@ -890,8 +890,8 @@ importers:
         version: 19.2.8
     devDependencies:
       react-email:
-        specifier: ^6.11.21
-        version: 6.11.21(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(supports-color@8.1.1)
+        specifier: ^6.11.23
+        version: 6.11.23(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(supports-color@8.1.1)
       typescript:
         specifier: 5.8.3
         version: 5.8.3
@@ -921,8 +921,8 @@ importers:
   packages/motion-studio:
     devDependencies:
       hyperframes:
-        specifier: 0.10.59
-        version: 0.10.59(@types/node@22.20.2)(supports-color@8.1.1)
+        specifier: 0.10.70
+        version: 0.10.70(@types/node@22.20.2)(supports-color@8.1.1)
 
   packages/studio:
     dependencies:
@@ -939,8 +939,8 @@ importers:
         specifier: 1.6.1
         version: 1.6.1(@types/react-dom@19.2.3(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@tanstack/react-router':
-        specifier: 1.171.0
-        version: 1.171.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        specifier: 1.172.1
+        version: 1.172.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       canvaskit-wasm:
         specifier: 0.42.0
         version: 0.42.0
@@ -1197,8 +1197,8 @@ packages:
     resolution: {integrity: sha512-W8qHobioYECJiH7Z6VvkFhkvpFKvN0Uup4MMYvSdWypZvHyd2bmeRwjpI/UWPHOUbYgU6RzoW39pr5YTkloj5Q==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/client-s3@3.1195.0':
-    resolution: {integrity: sha512-Cz6IplxhQ3lwQfekNG/bHwugdMbVk29+GtSbPCFTGPVi18vMtnOFOmwxNjmo+d1HnKBnM5oVW7SyNFoa4B1c3A==}
+  '@aws-sdk/client-s3@3.1197.0':
+    resolution: {integrity: sha512-xnWa0OaopKKAbVJ/d8sMuFCbMNhnqq5+IHnDBtUhwLFPg/vc/oFX/ubaVeAyYynQfqwQ24L/Rh+bQzBe96/5Rw==}
     engines: {node: '>=20.0.0'}
 
   '@aws-sdk/core@3.982.2':
@@ -1237,16 +1237,16 @@ packages:
     resolution: {integrity: sha512-bZLZZxkuDh0hmBQPKl+1PQTCMV+FhAo7zKt3VNQ1aJuKb6NN5kZUJMVK/LQgo9KEtBbRj7b4ISky3PGqPcd6bA==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/middleware-sdk-s3@3.972.98':
-    resolution: {integrity: sha512-EQoNB4sJF5Wst/fPVLP3yct/p/DjpAi2VuqiNTT++XaXT+B1qRRnmx8xHvqaE7pWNnMe/mOnsVCxBhnBevJlZA==}
+  '@aws-sdk/middleware-sdk-s3@3.972.99':
+    resolution: {integrity: sha512-xUIjA9OzL89D75dYI+Qz/Ctuc1Afw/Kyuev7YY1u9MFe4rdM+rBMGecSVZnSmSgwWDcmypAj2rn5gKy45tcxqg==}
     engines: {node: '>=20.0.0'}
 
   '@aws-sdk/nested-clients@3.998.10':
     resolution: {integrity: sha512-WMKqcts+bR+F6tWUuQD7k/B1W5swrHzB2sB0zrq+CqweUd6yLYsAPVHXXAeDZ43/yir0pJiWmmSZAb384JZ55g==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/s3-request-presigner@3.1195.0':
-    resolution: {integrity: sha512-tcfv4PgjoqXVVULMI2Bj753QQcz6PahDGAt2y8Z5tZ64WwNjWjJvPOu6owUPgFGCiA6RJPMn3Web4UG6ALkC8g==}
+  '@aws-sdk/s3-request-presigner@3.1197.0':
+    resolution: {integrity: sha512-o42IsXs5W4OOVhkqqSKxR63+gBwGX+Tp4TEwj0QOdOzlrZjM2bVh312eM3CiVy2JdV09MFMMlqFamoELwI9ibw==}
     engines: {node: '>=20.0.0'}
 
   '@aws-sdk/signature-v4-multi-region@3.996.53':
@@ -2712,9 +2712,9 @@ packages:
     engines: {node: '>=6'}
     hasBin: true
 
-  '@hono/node-server@2.1.13':
-    resolution: {integrity: sha512-/GunSCimhJKMmv3jREzs5qk1DlWxjETtyxlqsQBSEsG7LUUeVpD2VEwrDsCqU4jdedRodnhJpOHW/64iugnQiw==}
-    engines: {node: '>=20'}
+  '@hono/node-server@2.2.0':
+    resolution: {integrity: sha512-eRiJ2DMgLE5RPSUmU/MApJpXf5TqK3RnGdqXldPExzX/90FdXN4o92r4TDSXowMSEJ6HSNJB6XfBiuiGsqdP4g==}
+    engines: {node: '>=22.12.0'}
     peerDependencies:
       hono: 4.13.27
 
@@ -4276,11 +4276,14 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
-  '@posthog/browser-common@0.16.15':
-    resolution: {integrity: sha512-9YrdLom/iJe2Ly/HUYnHUwXp9PX2hISZym31PoscXAqrqDWgyTJi7tqH1Ghisq9E0oH3j3/STtx934JLhiLy6A==}
+  '@posthog/browser-common@0.16.19':
+    resolution: {integrity: sha512-8xPcP87fhasNOA3Vn5PE6G16bqEXUHVCierRpYbiyoMnOpRUH7N/AejrggucFK+VyKqJ9HJGUjqW0IEP+Y28Ew==}
 
   '@posthog/core@1.74.1':
     resolution: {integrity: sha512-OTUJvP0UNvIKsrdlbKDswik6oH9AyyCKGbfekdvgqMrEcxrQ3NlAJopP2zyS6rfOLbE6ct8C4GNgRGVx1Dg2Fw==}
+
+  '@posthog/core@1.74.5':
+    resolution: {integrity: sha512-B7tID2oO24Vk/+dhlDCx+JFOuDyWXynmkCroeH8XK5We/ONJrQxE7yniGHhpNtq/S+iIHSd7WI0RqYrFqvDkeg==}
 
   '@posthog/types@1.430.2':
     resolution: {integrity: sha512-lArG9BNKELOS0nf2POs5muxeouUjc8ZkLx/Dy5dVk0dLoL5v8UygaySyGfMdTlw9GsbLRspNVw+0Ctz86rYwCA==}
@@ -6360,8 +6363,8 @@ packages:
     peerDependencies:
       vite: 8.2.2
 
-  '@tanstack/history@1.162.5':
-    resolution: {integrity: sha512-w1+YvwmTkwt5n8yUqEH3IWZ9DsmorCZW/EQ3KYHnqEgIkOZpH54NvW6/Epq3Dzb8H0ifIeYX8PExvrNLIH5FIA==}
+  '@tanstack/history@1.162.6':
+    resolution: {integrity: sha512-2OhfbIrTd4op25wMunjAIqdBpTzcI5aBMy95x+5XdRJdtqKcP2/M/A0ODKmcfCz7GriNsOX24UYt2zK3qJY+0A==}
     engines: {node: '>=20.19'}
 
   '@tanstack/query-core@5.108.9':
@@ -6376,8 +6379,8 @@ packages:
       '@types/react':
         optional: true
 
-  '@tanstack/react-router@1.171.0':
-    resolution: {integrity: sha512-CkJnK1pIOis7IPka5CL5YwaLTQTf5Tcgw1yJq0xUBNIOrd2zLY9G/SV8X72yQmuT8MzhensCroGPxDyKTjkc8g==}
+  '@tanstack/react-router@1.172.1':
+    resolution: {integrity: sha512-cRY0gMcz/FgmlETzTMcQwG0UDRSo3Ujdct0mmFxYly3qJ7BVLXsLTd8NBEmO+SwfziS1qXcVKlMEIQShD9FpuA==}
     engines: {node: '>=20.19'}
     peerDependencies:
       react: 19.2.8
@@ -6389,8 +6392,8 @@ packages:
       react: 19.2.8
       react-dom: 19.2.8
 
-  '@tanstack/router-core@1.172.0':
-    resolution: {integrity: sha512-FtYbpkQYB3EK2TMe2gu/4vz5FM1YCSWmLj8f41+sx6I3RGk/KelZ2ZfmXrTtqkRvz5GG+/gQerAMe2CdzAD0Cg==}
+  '@tanstack/router-core@1.173.1':
+    resolution: {integrity: sha512-uJQOdhqgIXGNFr2Z3f6GrW4vOPIqjiPKokn8oHXN3rERsedCHUxUDUkKYC26T73yC6+ZN3MAgUgZBGvMIF0jng==}
     engines: {node: '>=20.19'}
 
   '@tanstack/store@0.11.2':
@@ -7426,8 +7429,8 @@ packages:
     resolution: {integrity: sha512-9WTZxEjsZ7b13TH8JPmbV2z8CHbl80/2hm3XPEG4JgNdQLK81IBRXmSxHfMAOkSqQeRxT/0dwNDz2GOm3zzpcQ==}
     engines: {node: '>=4'}
 
-  axios@1.22.0:
-    resolution: {integrity: sha512-lVasoE0YvI6ep7jo1dAsukB7lV6VO7uqQZv03ylIc4g7Y2Vamnl0Fim+EBPgp24gUPgqbDXRAMvynAW4KK119g==}
+  axios@1.23.0:
+    resolution: {integrity: sha512-S/cGPf+AbgUwF3JU0/oGMEcYCKIcO7srHhHN+Y72g1cP/3pk/S0a7jF8plEXjc+d4QxmTshmK3m7tvSYnEYuCQ==}
 
   b4a@1.9.0:
     resolution: {integrity: sha512-dpfcF9fDNR6++cthXR67iyhgqWy9CBouAvIWhIntzBG6cvK/cnIPiZQjBwi/ZqjjBEDGfoNDtmB0kTjroOJ3pQ==}
@@ -9213,8 +9216,8 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
-  hyperframes@0.10.59:
-    resolution: {integrity: sha512-eXtvlPzGeXMK3UIhODaKim8nuv2WnPhI/2uqcqJq9nq5JtSqijR9uPu9lCy10nTEfLHXAKLCGc+4gqs7A/wetA==}
+  hyperframes@0.10.70:
+    resolution: {integrity: sha512-ZJGNdCHv1d8ppdhaXzxbUwag8iMOoqe8W+DOPSaQr/JZgsRle1a7KOXrSpzgYoQzDu0OqWiJag1e+N+qiaTGXg==}
     engines: {node: '>=22.19.0'}
     hasBin: true
 
@@ -9254,8 +9257,8 @@ packages:
   immediate@3.0.6:
     resolution: {integrity: sha512-XXOFtyqDjNDAQxVfYxuF7g9Il/IbWmmlQg2MYKOH8ExIT1qg6xc4zyS3HaEEATgs1btfzxq15ciUiY7gjSXRGQ==}
 
-  immer@11.2.16:
-    resolution: {integrity: sha512-6bHcAbK1Wi2iAzaFWu7BYJc0h8GZPRjl30oMsdsWMJEdgi/2T3FdNz+q2I+yXRvz6JXG9a1eTCMkdLUYXimp+w==}
+  immer@11.2.26:
+    resolution: {integrity: sha512-NHZ1azJ8XTJY0eShnZuSFlvWY+jwtmpx1J69sXHssT9Fl9teTT1en/Majtd/2Ya6JlQwdlwBgKXECybMjgPdqw==}
 
   import-fresh@3.3.1:
     resolution: {integrity: sha512-TR3KfrTZTYLPB6jUjfx6MF9WcWrHL9su5TObK4ZkYgBdWKPOFoSoQIdEuTuR82pmtxH2spWG9h6etwfr1pLBqQ==}
@@ -9520,8 +9523,8 @@ packages:
   isarray@2.0.5:
     resolution: {integrity: sha512-xHjhDr3cNBK0BzdUJSPXZntQUx/mwMS5Rw4A7lPJ90XGAO6ISP/ePDNuo0vhqOZU+UD5JoodwCAAoZQd3FeAKw==}
 
-  isbot@5.2.6:
-    resolution: {integrity: sha512-o2QvNgpEkbUBUiFaQ0rJyFV4ZArNNFalAFqbK0fKMLAs4icBnDYZQGpwF1jg4IkwlTE6DVcFSJBg9SnXS4fNWw==}
+  isbot@5.2.7:
+    resolution: {integrity: sha512-NrqLx09TSh8AjMhSH145yKBmOGHYLmy6KHkS4nQxQvT59CTYyiLYvCGksidlBgnUYZBdCY2bbwKJD6eZ0J/XVw==}
     engines: {node: '>=18'}
 
   isexe@2.0.0:
@@ -10641,8 +10644,8 @@ packages:
     resolution: {integrity: sha512-eonl3sLUha+S1GzTPxychyhnUzKyeQkZ7jLjKrBagJgPla13F+uQ71HgpFefyHgqrjEbCPkDArxYsjY8/+gLKA==}
     engines: {node: '>= 0.4.0'}
 
-  next-safe-action@8.7.4:
-    resolution: {integrity: sha512-wwDgFW+VjzwusjtlehLV2h6OBL9/IUGqIWmjCOUrlNoh7AjTdzXM08Zi3MX6ucSzrUOI68xN1O5f1nJWAT7vcA==}
+  next-safe-action@8.7.5:
+    resolution: {integrity: sha512-HYHn7JZCEhwBMO3wFmKzKhxIi8Eru/jaX5KCvf1lU65cIWTkLgzFwUp8t3RI8I1JXWofVDJnVg+mXmhf35rF2g==}
     engines: {node: '>=18.17'}
     peerDependencies:
       next: '>= 14.0.0'
@@ -11180,8 +11183,8 @@ packages:
     resolution: {integrity: sha512-Nq+91BoO4YpEuINyPO+Vq61gyZSqLnhYxxlmTM4yFnJNljC8awbwLlIfUyWlLFLb05Vkx3pPfv6FSvCu/CA2CA==}
     engines: {node: '>=12'}
 
-  posthog-js@1.467.3:
-    resolution: {integrity: sha512-zE64XV3YNgP1fYL5caY4f/bW//GaGTSaCJn6rSj5RSE5OIzszriFHoAd+QNTg8AWfYgWQ0O7SGgKef66YLnFag==}
+  posthog-js@1.467.13:
+    resolution: {integrity: sha512-zP9xIYxx6r3MKpFl3Qt7aGO9CAyTgQGDx12BoipLmY1QFGuzqPkTSBjODHyOA/SJSgYcumjkU2k+NcUlRtB7hg==}
     peerDependencies:
       '@types/react': 19.2.18
       react: 19.2.8
@@ -11457,8 +11460,8 @@ packages:
     peerDependencies:
       react: 19.2.8
 
-  react-easy-crop@6.2.5:
-    resolution: {integrity: sha512-NoJ+mtq7vNu6b77VDT1g4D3GXrhp5N4zKR0r63yUbQzbUkr6/aPibFXAOEzxZcHfUB2/R4KwxOU8g3eB7hnKjQ==}
+  react-easy-crop@6.3.0:
+    resolution: {integrity: sha512-zMee+x6JaRPNY0c/5B1yURq9Blt9dyyfHpl3EHR8IB3BT6EcU0xCgqUYDIiGrmZrAaSpxDwrJBe9lVdcJ3XWkA==}
     peerDependencies:
       '@types/react': 19.2.18
       react: 19.2.8
@@ -11467,8 +11470,8 @@ packages:
       '@types/react':
         optional: true
 
-  react-email@6.11.21:
-    resolution: {integrity: sha512-QtBVpSK8HG/vj5oOYpufHGHvO5MEFaarYKxzPWVnaATm/5EzhooeWknWkeW7neyDCdPINilfnNY2VEje+CJO7A==}
+  react-email@6.11.23:
+    resolution: {integrity: sha512-gFHc3FDxXlOzLeF2r4sjIoWDEgd6cSIdOu2F2LByNcRhzySiXBJlKkB4P0y07krXkbj/wdRVcZsJ5Np4Kk4gSQ==}
     engines: {node: '>=20.19.0'}
     hasBin: true
     peerDependencies:
@@ -11837,14 +11840,14 @@ packages:
     resolution: {integrity: sha512-1gnZf7DFcoIcajTjTwjwuDjzuz4PPcY2StKPlsGAQ1+YH20IRVrBaXSWmdjowTJ6u8Rc01PoYOGHXfP1mYcZNQ==}
     engines: {node: '>= 18'}
 
-  seroval-plugins@1.7.6:
-    resolution: {integrity: sha512-/TPCAd6q5stAZnugD2fsvNKtM2UpgwrS8/fO1cXTgPC0EqCsGB+UfkEEsToFCfg35CDTMlWkppfr/zWnLJGpBA==}
+  seroval-plugins@1.9.2:
+    resolution: {integrity: sha512-om5I0C5EGnCLYNjUbuP52vQjjP+3HPoeaw8WB2U6lmdbAY9SW9g7DyZVEzdJr60yzImfDSdEVwmE/cfB5G9S5w==}
     engines: {node: '>=20'}
     peerDependencies:
-      seroval: ^1.0
+      seroval: ^1.8.0
 
-  seroval@1.7.6:
-    resolution: {integrity: sha512-oKNe6A8I3lSA5J0xg9xsrWCWDpET6CFhCMVuIsCmqrjNpBXzQXDAAQI5UfuC4Ner4DIR+VAtSw7TC0AmRMqFFQ==}
+  seroval@1.9.7:
+    resolution: {integrity: sha512-Ddr2ZJrkw5jaec8bUkbzuIsc6i2Rp8Jgy8azLD5TfmDlPMxivxpLQb+XkDBomUFe/AlwCVxpCS7eNCQ/MVBZSw==}
     engines: {node: '>=20'}
 
   serve-static@2.2.1:
@@ -13342,12 +13345,12 @@ snapshots:
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/client-s3@3.1195.0':
+  '@aws-sdk/client-s3@3.1197.0':
     dependencies:
       '@aws-sdk/checksums': 3.1003.0
       '@aws-sdk/core': 3.982.2
       '@aws-sdk/credential-provider-node': 3.973.2
-      '@aws-sdk/middleware-sdk-s3': 3.972.98
+      '@aws-sdk/middleware-sdk-s3': 3.972.99
       '@aws-sdk/signature-v4-multi-region': 3.996.53
       '@aws-sdk/types': 3.975.2
       '@smithy/core': 3.43.3
@@ -13452,7 +13455,7 @@ snapshots:
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/middleware-sdk-s3@3.972.98':
+  '@aws-sdk/middleware-sdk-s3@3.972.99':
     dependencies:
       '@aws-sdk/core': 3.982.2
       '@aws-sdk/signature-v4-multi-region': 3.996.53
@@ -13472,7 +13475,7 @@ snapshots:
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/s3-request-presigner@3.1195.0':
+  '@aws-sdk/s3-request-presigner@3.1197.0':
     dependencies:
       '@aws-sdk/core': 3.982.2
       '@aws-sdk/signature-v4-multi-region': 3.996.53
@@ -15265,13 +15268,13 @@ snapshots:
       protobufjs: 7.6.5
       yargs: 17.7.2
 
-  '@hono/node-server@2.1.13(hono@4.13.27)':
+  '@hono/node-server@2.2.0(hono@4.13.27)':
     dependencies:
       hono: 4.13.27
 
-  '@hono/node-ws@1.3.1(@hono/node-server@2.1.13(hono@4.13.27))(hono@4.13.27)':
+  '@hono/node-ws@1.3.1(@hono/node-server@2.2.0(hono@4.13.27))(hono@4.13.27)':
     dependencies:
-      '@hono/node-server': 2.1.13(hono@4.13.27)
+      '@hono/node-server': 2.2.0(hono@4.13.27)
       hono: 4.13.27
       ws: 8.22.1
     transitivePeerDependencies:
@@ -16119,9 +16122,9 @@ snapshots:
       - zod-openapi
       - zod-to-json-schema
 
-  '@mastra/hono@1.5.11(@hono/node-server@2.1.13(hono@4.13.27))(@mastra/core@1.57.0(@bufbuild/protobuf@2.13.0)(@cfworker/json-schema@4.1.4)(@grpc/grpc-js@1.14.4)(@opentelemetry/api@1.9.1)(@react-email/render@2.3.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(ai@7.0.41(zod@3.25.76))(express@5.3.0(supports-color@8.1.1))(rxjs@7.8.2)(supports-color@8.1.1)(zod@3.25.76))(hono@4.13.27)(zod@3.25.76)':
+  '@mastra/hono@1.5.11(@hono/node-server@2.2.0(hono@4.13.27))(@mastra/core@1.57.0(@bufbuild/protobuf@2.13.0)(@cfworker/json-schema@4.1.4)(@grpc/grpc-js@1.14.4)(@opentelemetry/api@1.9.1)(@react-email/render@2.3.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(ai@7.0.41(zod@3.25.76))(express@5.3.0(supports-color@8.1.1))(rxjs@7.8.2)(supports-color@8.1.1)(zod@3.25.76))(hono@4.13.27)(zod@3.25.76)':
     dependencies:
-      '@hono/node-ws': 1.3.1(@hono/node-server@2.1.13(hono@4.13.27))(hono@4.13.27)
+      '@hono/node-ws': 1.3.1(@hono/node-server@2.2.0(hono@4.13.27))(hono@4.13.27)
       '@mastra/core': 1.57.0(@bufbuild/protobuf@2.13.0)(@cfworker/json-schema@4.1.4)(@grpc/grpc-js@1.14.4)(@opentelemetry/api@1.9.1)(@react-email/render@2.3.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(ai@7.0.41(zod@3.25.76))(express@5.3.0(supports-color@8.1.1))(rxjs@7.8.2)(supports-color@8.1.1)(zod@3.25.76)
       '@mastra/server': 1.54.0(@mastra/core@1.57.0(@bufbuild/protobuf@2.13.0)(@cfworker/json-schema@4.1.4)(@grpc/grpc-js@1.14.4)(@opentelemetry/api@1.9.1)(@react-email/render@2.3.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(ai@7.0.41(zod@3.25.76))(express@5.3.0(supports-color@8.1.1))(rxjs@7.8.2)(supports-color@8.1.1)(zod@3.25.76))(zod@3.25.76)
       fetch-to-node: 2.1.0
@@ -16161,7 +16164,7 @@ snapshots:
 
   '@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.4)(supports-color@8.1.1)(zod@3.25.76)':
     dependencies:
-      '@hono/node-server': 2.1.13(hono@4.13.27)
+      '@hono/node-server': 2.2.0(hono@4.13.27)
       ajv: 8.20.0
       ajv-formats: 3.0.1
       content-type: 1.0.5
@@ -17281,9 +17284,9 @@ snapshots:
     dependencies:
       playwright: 1.62.1
 
-  '@posthog/browser-common@0.16.15':
+  '@posthog/browser-common@0.16.19':
     dependencies:
-      '@posthog/core': 1.74.1
+      '@posthog/core': 1.74.5
       '@posthog/types': 1.430.2
       dompurify: 3.5.2
       fflate: 0.4.9
@@ -17292,6 +17295,10 @@ snapshots:
       - preact-render-to-string
 
   '@posthog/core@1.74.1':
+    dependencies:
+      '@posthog/types': 1.430.2
+
+  '@posthog/core@1.74.5':
     dependencies:
       '@posthog/types': 1.430.2
 
@@ -18649,7 +18656,7 @@ snapshots:
       dedent: 1.7.2
       es-module-lexer: 2.3.1
       exit-hook: 5.1.0
-      isbot: 5.2.6
+      isbot: 5.2.7
       jsesc: 3.1.0
       lodash: 4.18.1
       p-map: 7.1.1
@@ -18698,12 +18705,12 @@ snapshots:
       - supports-color
       - typescript
 
-  '@react-three/drei@10.7.9(@react-three/fiber@9.8.2(@types/react@19.2.18)(immer@11.2.16)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(three@0.188.0))(@types/react@19.2.18)(@types/three@0.182.0)(immer@11.2.16)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(three@0.188.0)':
+  '@react-three/drei@10.7.9(@react-three/fiber@9.8.2(@types/react@19.2.18)(immer@11.2.26)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(three@0.188.0))(@types/react@19.2.18)(@types/three@0.182.0)(immer@11.2.26)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(three@0.188.0)':
     dependencies:
       '@babel/runtime': 7.28.4
       '@mediapipe/tasks-vision': 0.10.17
       '@monogrid/gainmap-js': 3.4.0(three@0.188.0)
-      '@react-three/fiber': 9.8.2(@types/react@19.2.18)(immer@11.2.16)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(three@0.188.0)
+      '@react-three/fiber': 9.8.2(@types/react@19.2.18)(immer@11.2.26)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(three@0.188.0)
       '@use-gesture/react': 10.3.1(react@19.2.8)
       camera-controls: 3.1.2(three@0.188.0)
       cross-env: 7.0.3
@@ -18720,10 +18727,10 @@ snapshots:
       three-mesh-bvh: 0.8.3(three@0.188.0)
       three-stdlib: 2.36.1(three@0.188.0)
       troika-three-text: 0.52.4(three@0.188.0)
-      tunnel-rat: 0.1.2(@types/react@19.2.18)(immer@11.2.16)(react@19.2.8)
+      tunnel-rat: 0.1.2(@types/react@19.2.18)(immer@11.2.26)(react@19.2.8)
       use-sync-external-store: 1.6.0(react@19.2.8)
       utility-types: 3.11.0
-      zustand: 5.0.14(@types/react@19.2.18)(immer@11.2.16)(react@19.2.8)(use-sync-external-store@1.6.0(react@19.2.8))
+      zustand: 5.0.14(@types/react@19.2.18)(immer@11.2.26)(react@19.2.8)(use-sync-external-store@1.6.0(react@19.2.8))
     optionalDependencies:
       react-dom: 19.2.8(react@19.2.8)
     transitivePeerDependencies:
@@ -18731,7 +18738,7 @@ snapshots:
       - '@types/three'
       - immer
 
-  '@react-three/fiber@9.8.2(@types/react@19.2.18)(immer@11.2.16)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(three@0.188.0)':
+  '@react-three/fiber@9.8.2(@types/react@19.2.18)(immer@11.2.26)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(three@0.188.0)':
     dependencies:
       '@babel/runtime': 7.28.4
       '@types/webxr': 0.5.24
@@ -18744,7 +18751,7 @@ snapshots:
       suspend-react: 0.1.3(react@19.2.8)
       three: 0.188.0
       use-sync-external-store: 1.6.0(react@19.2.8)
-      zustand: 5.0.14(@types/react@19.2.18)(immer@11.2.16)(react@19.2.8)(use-sync-external-store@1.6.0(react@19.2.8))
+      zustand: 5.0.14(@types/react@19.2.18)(immer@11.2.26)(react@19.2.8)(use-sync-external-store@1.6.0(react@19.2.8))
     optionalDependencies:
       react-dom: 19.2.8(react@19.2.8)
     transitivePeerDependencies:
@@ -19477,7 +19484,7 @@ snapshots:
       tailwindcss: 4.3.5
       vite: 8.2.2(@types/node@22.20.2)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.23.10)(yaml@2.9.1)
 
-  '@tanstack/history@1.162.5': {}
+  '@tanstack/history@1.162.6': {}
 
   '@tanstack/query-core@5.108.9': {}
 
@@ -19488,12 +19495,11 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.2.18
 
-  '@tanstack/react-router@1.171.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@tanstack/react-router@1.172.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
-      '@tanstack/history': 1.162.5
+      '@tanstack/history': 1.162.6
       '@tanstack/react-store': 0.11.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@tanstack/router-core': 1.172.0
-      isbot: 5.2.6
+      '@tanstack/router-core': 1.173.1
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
 
@@ -19504,12 +19510,13 @@ snapshots:
       react-dom: 19.2.8(react@19.2.8)
       use-sync-external-store: 1.6.0(react@19.2.8)
 
-  '@tanstack/router-core@1.172.0':
+  '@tanstack/router-core@1.173.1':
     dependencies:
-      '@tanstack/history': 1.162.5
+      '@tanstack/history': 1.162.6
       cookie-es: 3.1.1
-      seroval: 1.7.6
-      seroval-plugins: 1.7.6(seroval@1.7.6)
+      isbot: 5.2.7
+      seroval: 1.9.7
+      seroval-plugins: 1.9.2(seroval@1.9.7)
 
   '@tanstack/store@0.11.2': {}
 
@@ -20559,7 +20566,7 @@ snapshots:
 
   axe-core@4.14.0: {}
 
-  axios@1.22.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1):
+  axios@1.23.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1):
     dependencies:
       follow-redirects: 1.16.3(debug@4.4.3(supports-color@8.1.1))
       form-data: 4.0.6
@@ -22526,9 +22533,9 @@ snapshots:
 
   husky@9.1.7: {}
 
-  hyperframes@0.10.59(@types/node@22.20.2)(supports-color@8.1.1):
+  hyperframes@0.10.70(@types/node@22.20.2)(supports-color@8.1.1):
     dependencies:
-      '@hono/node-server': 2.1.13(hono@4.13.27)
+      '@hono/node-server': 2.2.0(hono@4.13.27)
       '@puppeteer/browsers': 3.3.0(yauzl@3.4.0)
       acorn: 8.18.0
       adm-zip: 0.6.1
@@ -22580,7 +22587,7 @@ snapshots:
 
   immediate@3.0.6: {}
 
-  immer@11.2.16: {}
+  immer@11.2.26: {}
 
   import-fresh@3.3.1:
     dependencies:
@@ -22807,7 +22814,7 @@ snapshots:
 
   isarray@2.0.5: {}
 
-  isbot@5.2.6: {}
+  isbot@5.2.7: {}
 
   isexe@2.0.0: {}
 
@@ -24669,7 +24676,7 @@ snapshots:
 
   netmask@2.1.1: {}
 
-  next-safe-action@8.7.4(next@16.5.3(@babel/core@7.29.21(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@20.19.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
+  next-safe-action@8.7.5(next@16.5.3(@babel/core@7.29.21(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@20.19.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
     dependencies:
       next: 16.5.3(@babel/core@7.29.21(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@20.19.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       react: 19.2.8
@@ -24807,12 +24814,12 @@ snapshots:
       path-key: 4.0.0
       unicorn-magic: 0.3.0
 
-  nuqs@2.10.3(@tanstack/react-router@1.171.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(next@16.5.3(@babel/core@7.29.21(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@20.19.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-router@8.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8):
+  nuqs@2.10.3(@tanstack/react-router@1.172.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(next@16.5.3(@babel/core@7.29.21(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@20.19.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-router@8.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8):
     dependencies:
       '@standard-schema/spec': 1.1.0
       react: 19.2.8
     optionalDependencies:
-      '@tanstack/react-router': 1.171.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@tanstack/react-router': 1.172.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       next: 16.5.3(@babel/core@7.29.21(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@20.19.7)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       react-router: 8.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
 
@@ -25226,10 +25233,10 @@ snapshots:
 
   postgres@3.4.11: {}
 
-  posthog-js@1.467.3(@types/react@19.2.18)(react@19.2.8):
+  posthog-js@1.467.13(@types/react@19.2.18)(react@19.2.8):
     dependencies:
-      '@posthog/browser-common': 0.16.15
-      '@posthog/core': 1.74.1
+      '@posthog/browser-common': 0.16.19
+      '@posthog/core': 1.74.5
       '@posthog/types': 1.430.2
       core-js: 3.49.0
       dompurify: 3.5.2
@@ -25633,7 +25640,7 @@ snapshots:
       react: 19.2.8
       scheduler: 0.27.0
 
-  react-easy-crop@6.2.5(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
+  react-easy-crop@6.3.0(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
     dependencies:
       normalize-wheel: 1.0.1
       react: 19.2.8
@@ -25641,7 +25648,7 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.2.18
 
-  react-email@6.11.21(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(supports-color@8.1.1):
+  react-email@6.11.23(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(supports-color@8.1.1):
     dependencies:
       '@babel/parser': 7.29.2
       '@babel/traverse': 7.29.0(supports-color@8.1.1)
@@ -26095,11 +26102,11 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  seroval-plugins@1.7.6(seroval@1.7.6):
+  seroval-plugins@1.9.2(seroval@1.9.7):
     dependencies:
-      seroval: 1.7.6
+      seroval: 1.9.7
 
-  seroval@1.7.6: {}
+  seroval@1.9.7: {}
 
   serve-static@2.2.1(supports-color@8.1.1):
     dependencies:
@@ -27116,9 +27123,9 @@ snapshots:
 
   tty-browserify@0.0.1: {}
 
-  tunnel-rat@0.1.2(@types/react@19.2.18)(immer@11.2.16)(react@19.2.8):
+  tunnel-rat@0.1.2(@types/react@19.2.18)(immer@11.2.26)(react@19.2.8):
     dependencies:
-      zustand: 4.5.7(@types/react@19.2.18)(immer@11.2.16)(react@19.2.8)
+      zustand: 4.5.7(@types/react@19.2.18)(immer@11.2.26)(react@19.2.8)
     transitivePeerDependencies:
       - '@types/react'
       - immer
@@ -27710,18 +27717,18 @@ snapshots:
 
   zod@4.6.7: {}
 
-  zustand@4.5.7(@types/react@19.2.18)(immer@11.2.16)(react@19.2.8):
+  zustand@4.5.7(@types/react@19.2.18)(immer@11.2.26)(react@19.2.8):
     dependencies:
       use-sync-external-store: 1.6.0(react@19.2.8)
     optionalDependencies:
       '@types/react': 19.2.18
-      immer: 11.2.16
+      immer: 11.2.26
       react: 19.2.8
 
-  zustand@5.0.14(@types/react@19.2.18)(immer@11.2.16)(react@19.2.8)(use-sync-external-store@1.6.0(react@19.2.8)):
+  zustand@5.0.14(@types/react@19.2.18)(immer@11.2.26)(react@19.2.8)(use-sync-external-store@1.6.0(react@19.2.8)):
     optionalDependencies:
       '@types/react': 19.2.18
-      immer: 11.2.16
+      immer: 11.2.26
       react: 19.2.8
       use-sync-external-store: 1.6.0(react@19.2.8)
 
