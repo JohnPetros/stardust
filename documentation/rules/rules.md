@@ -243,8 +243,8 @@ papéis, artefatos, sensores e critérios de conclusão.
 **Arquivo:** `/documentation/rules/handlers-testing-rules.md`
 **Quando consultar:**
 
-- Ao escrever testes para Controllers (REST), Actions (RPC), Jobs (Queue) ou Tools (AI).
-- Para entender como mockar os objetos de contexto `Http`, `Call`, `Amqp` e `Mcp`.
+- Ao escrever testes para Controllers (REST), Actions (RPC), Jobs (Queue), Tools (AI) ou Commands (linha de comando).
+- Para entender como mockar os objetos de contexto `Http`, `Call`, `Amqp`, `Mcp` e `Terminal`.
 - Para seguir os padrões de orquestração e tradução de dados nos testes de
   entrada da aplicação.
 
