@@ -1,6 +1,2 @@
 export type ChallengeContent =
-  | 'description'
-  | 'result'
-  | 'comments'
-  | 'solutions'
-  | 'executions'
+  'description' | 'result' | 'comments' | 'solutions' | 'executions'

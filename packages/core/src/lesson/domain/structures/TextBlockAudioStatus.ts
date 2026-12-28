@@ -2,11 +2,7 @@ import { ValidationError } from '#global/domain/errors/ValidationError'
 import { StringValidation } from '#global/libs/index'
 
 export type TextBlockAudioStatusValue =
-  | 'idle'
-  | 'pending'
-  | 'error'
-  | 'done'
-  | 'cancelled'
+  'idle' | 'pending' | 'error' | 'done' | 'cancelled'
 
 export class TextBlockAudioStatus {
   private constructor(readonly value: TextBlockAudioStatusValue) {}

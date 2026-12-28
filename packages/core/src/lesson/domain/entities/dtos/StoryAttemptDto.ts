@@ -2,10 +2,7 @@ import type { BlockAssemblyDto } from '#global/domain/entities/dtos/BlockAssembl
 import type { BlockAssemblyAnswerDto } from './BlockAssemblyQuestionDto'
 
 export type StoryAttemptAnswerValue =
-  | string
-  | string[]
-  | number[]
-  | BlockAssemblyAnswerDto
+  string | string[] | number[] | BlockAssemblyAnswerDto
 
 export type StoryAttemptDto = {
   id?: string

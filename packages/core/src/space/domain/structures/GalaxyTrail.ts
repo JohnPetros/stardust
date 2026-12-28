@@ -7,9 +7,7 @@ import { PlanetProgressState } from './PlanetProgressState'
 import { StarProgressState } from './StarProgressState'
 
 export type GalaxyTrailCurrentItem =
-  | { kind: 'star'; starId: Id }
-  | { kind: 'planet'; planetId: Id }
-  | null
+  { kind: 'star'; starId: Id } | { kind: 'planet'; planetId: Id } | null
 
 type GalaxyTrailProps = {
   planets: Planet[]
