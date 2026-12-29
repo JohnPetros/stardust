@@ -29,10 +29,4 @@ export type BlockType =
   | 'list-length'
 
 export type BlockCategory =
-  | 'messages'
-  | 'text'
-  | 'variables'
-  | 'numbers'
-  | 'logic'
-  | 'control'
-  | 'lists'
+  'messages' | 'text' | 'variables' | 'numbers' | 'logic' | 'control' | 'lists'

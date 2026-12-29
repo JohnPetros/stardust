@@ -298,8 +298,8 @@ function PlanetStars({ planetId, stars }: Pick<Props, 'planetId' | 'stars'>) {
   )
 }
 
-// Portaled to the body: the dialog backdrop is rendered in place and the map's stacking
-// context would keep it under the page header and navigation.
+// Portaled to the body: the map's stacking context would keep the video under the page
+// header and navigation.
 function PlanetVideo(props: Props) {
   const { name, videoUrl, videoDialog, onVideoDialogClose } = props
   if (!videoUrl || !videoDialog.isOpen) return null

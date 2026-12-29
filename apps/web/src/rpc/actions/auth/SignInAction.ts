@@ -13,8 +13,7 @@ type Request = {
 }
 
 export type SignInActionResponse =
-  | { isEmailConfirmed: true; account: AccountDto }
-  | { isEmailConfirmed: false }
+  { isEmailConfirmed: true; account: AccountDto } | { isEmailConfirmed: false }
 
 export const SignInAction = (
   authService: AuthService,

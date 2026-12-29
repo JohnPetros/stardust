@@ -2,7 +2,7 @@ import '@testing-library/jest-dom'
 
 import { TextEncoder } from 'node:util'
 
-global.TextEncoder = TextEncoder
+global.TextEncoder = TextEncoder as typeof global.TextEncoder
 
 global.ResizeObserver = jest.fn().mockImplementation(() => ({
   observe: jest.fn(),

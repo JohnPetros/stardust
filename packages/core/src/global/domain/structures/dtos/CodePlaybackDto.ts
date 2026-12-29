@@ -1,19 +1,12 @@
 export type CodePlaybackPrimitive = string | number | boolean | null
 
 export type CodePlaybackValue =
-  | CodePlaybackPrimitive
-  | CodePlaybackValue[]
-  | { [key: string]: CodePlaybackValue }
+  CodePlaybackPrimitive | CodePlaybackValue[] | { [key: string]: CodePlaybackValue }
 
 export type CodePlaybackOverflow = 'wrap' | 'scroll'
 
 export type CodePlaybackVisualState =
-  | 'active'
-  | 'visited'
-  | 'matched'
-  | 'success'
-  | 'error'
-  | 'muted'
+  'active' | 'visited' | 'matched' | 'success' | 'error' | 'muted'
 
 export type CodePlaybackInputDto = {
   content: string
