@@ -839,12 +839,17 @@ as três da transição desde que tenham `idx` sequencial, `when` crescente e
 `breakpoints`; qualquer outro desvio falha com `Unexpected migration journal`.
 Os estados `legacy` e `adopted` não mudam.
 
+Antes de migrar, os workflows de CD usam `--allow-pending` (só com
+`--phase server-owned`): um banco atrás do journal é aceito quando a transição está
+completa e o que já foi aplicado é idêntico ao journal. Sem a flag, a verificação exige
+todas as entradas aplicadas, como no preflight posterior à migração.
+
 `db:migrate --phase server-owned` aplica as migrations pendentes sob a mesma sessão e o
 mesmo advisory lock e revalida o estado ao final. O rollback de acesso
 (`--rollback`) recusa ledgers com mais de três linhas.
 
 ```bash
-pnpm --filter @stardust/server run db:preflight --phase server-owned
+pnpm --filter @stardust/server run db:preflight --phase server-owned --allow-pending
 pnpm --filter @stardust/server run db:migrate --phase server-owned
 pnpm --filter @stardust/server run db:preflight --phase server-owned
 ```

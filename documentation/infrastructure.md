@@ -377,7 +377,7 @@ O Server de staging roda com `MODE=production` (o schema de `apps/server/src/con
 
 O workflow `server-app-staging-cd.yml` (`Server app staging CD`) roda no environment `staging` a cada push em `main` que toque `apps/server/**`, `packages/core/**`, `packages/validation/**`, o próprio workflow ou `scripts/seed-staging-assets.mjs`, e manualmente: sem `initial_cutover`, a execução manual é um redeploy normal, igual ao de um push; com `initial_cutover`, usado uma única vez, em um banco legado adota o baseline `legacy` e aplica as migrations na fase `adopted`. Um banco vazio (sem objetos de aplicação e sem ledger, como o de um projeto Supabase novo) é detectado por `db:preflight --phase empty` e recebe as migrations do zero, sem adoção, tanto em push quanto em `initial_cutover`; o projeto novo precisa ter as extensões `pgaudit` (schema `extensions`) e `unaccent` (schema `public`) instaladas antes (o `vector` não é mais exigido; um banco legado que o tenha deve removê-lo com `DROP EXTENSION vector` antes da adoção). O projeto de staging é o ambiente `dev` dos scripts de banco (`--environment dev`). Pushes e execuções manuais sem `initial_cutover` exigem o estado `server-owned`. A ordem dos passos é:
 
-1. `db:preflight --phase empty` (detecta banco vazio); se não estiver vazio, `db:preflight` (`server-owned`; no `initial_cutover`, `legacy` seguido de `db:adopt`);
+1. `db:preflight --phase empty` (detecta banco vazio); se não estiver vazio, `db:preflight` (`server-owned --allow-pending`, que aceita migrations ainda pendentes; no `initial_cutover`, `legacy` seguido de `db:adopt`);
 2. `db:migrate`;
 3. `db:preflight` (`server-owned`);
 4. `node scripts/seed-staging-assets.mjs`: envia as dez imagens `images/planets/planet-<id>-image.webp`, os três vídeos do catálogo (`videos/planets/` e `videos/galaxies/`) as Lotties das galáxias (`lotties/galaxies/<animation>`) e as Lotties das histórias (`lotties/story/<arquivo>`, uma por arquivo distinto de bloco `lottie` ou de cena `lottie` de questão do catálogo) ao R2 de staging, com `Content-Type: image/webp`, `video/mp4` ou `application/json` e `CacheControl: no-cache`, confirma a leitura pública de cada uma em `CDN_URL` e nunca lista, apaga nem altera policy de nenhum objeto; escreve sempre em `stardust-bucket-staging`, fixado no script e não lido do ambiente; recusa antes de qualquer chamada ao R2 se faltarem credenciais ou se `MODE=production`;
@@ -421,7 +421,7 @@ O container do server **não** contém a Supabase CLI nem o `postgresql-client`.
 
 Depois da transição, o ledger `drizzle.__drizzle_migrations` pode ter mais de três linhas: as três primeiras são sempre as migrations da transição e as seguintes seguem o `meta/_journal.json`. O fluxo de cada release com migrations novas é:
 
-1. `db:preflight --phase server-owned` no ambiente alvo (estado de transição exato ou prefixo mais journal aplicado);
+1. `db:preflight --phase server-owned --allow-pending` no ambiente alvo (estado de transição exato ou prefixo do journal, com migrations ainda pendentes);
 2. `db:migrate --phase server-owned` no job de migrations do Server, antes do deploy, sob o advisory lock da transição;
 3. `db:preflight --phase server-owned` novamente, confirmando que todas as entradas do journal estão no ledger e que não há caminho de acesso externo.
 

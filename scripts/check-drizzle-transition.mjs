@@ -5,7 +5,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import postgres from 'postgres'
 import { readMigrationFiles } from 'drizzle-orm/migrator'
 
-/** @typedef {{environment:'local'|'dev'|'prod',manifestPath:string,phase:'legacy'|'adopted'|'server-owned'|'empty'}} TransitionOptions */
+/** @typedef {{environment:'local'|'dev'|'prod',manifestPath:string,phase:'legacy'|'adopted'|'server-owned'|'empty',allowPending?:boolean}} TransitionOptions */
 export const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const migrationsFolder = resolve(
   projectRoot,
@@ -482,6 +482,18 @@ export async function inspectTransition(
 }
 
 /**
+ * Pre-migrate check of a redeploy: the database may be behind the journal, as long as the
+ * transition is complete and what it has applied matches the journal.
+ */
+export async function inspectBeforeMigration(client, manifest, folder = migrationsFolder) {
+  const ledger = await readTransitionLedger(client)
+  // With only the transition applied, the catalog is still compared with the manifest.
+  return ledger.length > transitionMigrationCount
+    ? inspectPendingPostTransition(client, folder)
+    : inspectTransition(client, manifest, 'server-owned', folder)
+}
+
+/**
  * A fresh Supabase project owns storage.objects as supabase_storage_admin and grants
  * anon/authenticated on it (RLS without policies denies them). Those platform grants are
  * not application state, so they are left out of the comparison; a storage.objects owned
@@ -561,14 +573,17 @@ export async function checkTransition(options) {
     )
   return withTransitionSession(
     options,
-    (client) => inspectTransition(client, manifest, options.phase),
+    (client) =>
+      options.allowPending
+        ? inspectBeforeMigration(client, manifest)
+        : inspectTransition(client, manifest, options.phase),
     false,
   )
 }
 
 /**
  * @param {string[]} args
- * @param {{allowRollback?: boolean}} capability
+ * @param {{allowRollback?: boolean, allowPending?: boolean}} capability
  * @returns {{options: TransitionOptions, help: boolean, rollback: boolean}}
  */
 export function parseTransitionCli(args = process.argv.slice(2), capability = {}) {
@@ -593,6 +608,10 @@ export function parseTransitionCli(args = process.argv.slice(2), capability = {}
       rollback = true
       continue
     }
+    if (flag === '--allow-pending' && capability.allowPending) {
+      options.allowPending = true
+      continue
+    }
     if (!['--environment', '--manifest', '--phase'].includes(flag))
       throw new Error('Invalid command arguments')
     const value = args[++index]
@@ -612,6 +631,8 @@ export function parseTransitionCli(args = process.argv.slice(2), capability = {}
       options.phase = value
     } else options.manifestPath = value
   }
+  if (options.allowPending && options.phase !== 'server-owned')
+    throw new Error('Invalid command arguments')
   return { options, help, rollback }
 }
 
@@ -620,10 +641,11 @@ export function cliOptions(args = process.argv.slice(2)) {
   return parseTransitionCli(args).options
 }
 
-export function transitionUsage(allowRollback = false) {
+export function transitionUsage(allowRollback = false, allowPending = false) {
   return (
     'Usage: --environment local|dev|prod --manifest <path> --phase legacy|adopted|server-owned|empty --help' +
-    (allowRollback ? ' --rollback' : '')
+    (allowRollback ? ' --rollback' : '') +
+    (allowPending ? ' --allow-pending' : '')
   )
 }
 
@@ -651,9 +673,9 @@ export function isMain(url) {
 }
 if (isMain(import.meta.url)) {
   runTransitionCli(async () => {
-    const parsed = parseTransitionCli()
+    const parsed = parseTransitionCli(process.argv.slice(2), { allowPending: true })
     if (parsed.help) {
-      console.log(transitionUsage())
+      console.log(transitionUsage(false, true))
       return
     }
     const result = await checkTransition(parsed.options)

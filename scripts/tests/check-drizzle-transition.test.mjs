@@ -18,6 +18,7 @@ import {
   inspectTransition,
   inspectPostTransition,
   inspectPendingPostTransition,
+  inspectBeforeMigration,
   inspectEmptyDatabase,
   parseTransitionCli,
 } from '../check-drizzle-transition.mjs'
@@ -237,6 +238,36 @@ test('pending post-transition check accepts a ledger that is a journal prefix on
   } finally {
     await rm(folder, { recursive: true, force: true })
   }
+})
+
+test('the pre-migrate check accepts a database that is behind the journal', async () => {
+  const folder = await journalFixture(['0003_galaxies', '0004_galaxies_catalog'])
+  try {
+    const rows = ledgerOf(transitionMigrations(folder))
+    const inspect = (ledger) =>
+      inspectBeforeMigration(ledgerClient(ledger), null, folder)
+    for (const size of [4, 5])
+      assert.equal((await inspect(rows.slice(0, size))).compatible, true, `${size} rows`)
+    const divergent = rows
+      .slice(0, 4)
+      .map((row, i) => (i === 3 ? { ...row, hash: 'x' } : row))
+    assert.equal((await inspect(divergent)).compatible, false)
+    const ahead = [...rows, { hash: 'extra', created_at: '9999999999999' }]
+    assert.equal((await inspect(ahead)).compatible, false)
+  } finally {
+    await rm(folder, { recursive: true, force: true })
+  }
+})
+
+test('--allow-pending needs the server-owned phase and a command that offers it', () => {
+  const capability = { allowPending: true }
+  const args = ['--phase', 'server-owned', '--allow-pending']
+  assert.equal(parseTransitionCli(args, capability).options.allowPending, true)
+  assert.throws(() => parseTransitionCli(args), /Invalid command arguments/)
+  assert.throws(
+    () => parseTransitionCli(['--phase', 'adopted', '--allow-pending'], capability),
+    /Invalid command arguments/,
+  )
 })
 
 test('the empty phase is accepted by the CLI and refuses a database that has a migration ledger', async () => {
