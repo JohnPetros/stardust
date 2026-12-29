@@ -2,6 +2,7 @@ import { and, eq, ne, notExists, sql, type SQL } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import type { StarRenamesRepository } from '@stardust/core/space/interfaces'
 import type { StarLabel, StarRename } from '@stardust/core/space/structures'
+import { StarLinkInUseError } from '@stardust/core/space/errors'
 import { AuthError } from '@stardust/core/global/errors'
 import { type Id, Logical, type Text } from '@stardust/core/global/structures'
 
@@ -17,6 +18,11 @@ export class DrizzleStarRenamesRepository
 {
   private authorizeAdmin(): void {
     if (this.access.kind !== 'god') throw new AuthError('Conta não autorizada')
+  }
+
+  protected override handleQueryError(error: unknown): never {
+    if (this.violatesConstraint(error, 'stars_slug_key')) throw new StarLinkInUseError()
+    return super.handleQueryError(error)
   }
 
   // Held until the end of the transaction of the caller.

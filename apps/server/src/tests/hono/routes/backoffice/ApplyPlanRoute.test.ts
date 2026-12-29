@@ -354,6 +354,25 @@ describe('[POST] /backoffice/plans/:planId/apply', () => {
     await expectNothingChanged(star, planId)
   })
 
+  it('should return 409 when the link is taken by a change it cannot yet see', async () => {
+    const { star, operation, planId } = await prepareRename()
+    const otherStar = await createStar()
+
+    const response = await backofficeFixture.commitWhileStarWriteWaits(
+      () => apply(planId, { operation }),
+      (transaction) =>
+        backofficeFixture.changeStarLabel(
+          otherStar.id,
+          { slug: operation.next.slug },
+          transaction,
+        ),
+    )
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.conflict)
+    expect(response.body.message).toBe(new StarLinkInUseError().message)
+    await expectNothingChanged(star, planId)
+  })
+
   it('should give a disputed link to only one of two simultaneous plans', async () => {
     const name = `Disputed ${randomUUID().slice(0, 8)}`
     const first = await prepareRename(name)

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { eq, inArray, sql } from 'drizzle-orm'
+import { eq, inArray, sql, type SQL } from 'drizzle-orm'
 
 import { OpenBackofficeSessionUseCase } from '@stardust/core/auth/use-cases'
 import type { StarLabelDto } from '@stardust/core/space/structures/dtos'
@@ -144,6 +144,25 @@ export class BackofficeFixture {
     return pending.response
   }
 
+  /**
+   * Makes the change first and commits only once the request is waiting on it, so the
+   * request cannot see the change when it checks, only when it writes.
+   */
+  async commitWhileStarWriteWaits<Response>(
+    send: () => PromiseLike<Response>,
+    change: (transaction: DrizzleTransaction) => Promise<void>,
+  ): Promise<Response> {
+    const pending = await this.database.transaction(async (transaction) => {
+      await change(transaction)
+      const response = Promise.resolve(send())
+      await this.waitForWaitingTransaction()
+
+      return { response }
+    })
+
+    return pending.response
+  }
+
   async cleanup() {
     if (this.planIds.size) {
       await this.database
@@ -160,10 +179,18 @@ export class BackofficeFixture {
   }
 
   private async waitForHeldStarWrite(): Promise<void> {
+    await this.waitForLock(sql`relation = 'public.stars'::regclass`)
+  }
+
+  private async waitForWaitingTransaction(): Promise<void> {
+    await this.waitForLock(sql`locktype = 'transactionid'`)
+  }
+
+  private async waitForLock(filter: SQL): Promise<void> {
     const deadline = Date.now() + BLOCKED_WRITE_TIMEOUT_MS
     while (Date.now() < deadline) {
       const rows = await this.database.execute(
-        sql`SELECT count(*)::integer AS count FROM pg_locks WHERE relation = 'public.stars'::regclass AND NOT granted`,
+        sql`SELECT count(*)::integer AS count FROM pg_locks WHERE ${filter} AND NOT granted`,
       )
       if (Number(rows[0]?.count) > 0) return
       await new Promise((resolve) => setTimeout(resolve, BLOCKED_WRITE_POLL_INTERVAL_MS))

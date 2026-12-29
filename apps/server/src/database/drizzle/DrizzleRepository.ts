@@ -41,12 +41,24 @@ export abstract class DrizzleRepository {
     throw new DrizzleDatabaseError()
   }
 
-  private hasConstraintConflict(error: unknown, visited = new Set<unknown>()): boolean {
+  protected violatesConstraint(error: unknown, constraint: string): boolean {
+    return this.hasConstraintConflict(
+      error,
+      (conflict) =>
+        'constraint_name' in conflict && conflict.constraint_name === constraint,
+    )
+  }
+
+  private hasConstraintConflict(
+    error: unknown,
+    matches: (conflict: object) => boolean = () => true,
+    visited = new Set<unknown>(),
+  ): boolean {
     if (!this.isUnvisitedError(error, visited)) return false
     visited.add(error)
     return (
-      this.isConstraintConflict(error) ||
-      ('cause' in error && this.hasConstraintConflict(error.cause, visited))
+      (this.isConstraintConflict(error) && matches(error)) ||
+      ('cause' in error && this.hasConstraintConflict(error.cause, matches, visited))
     )
   }
 
