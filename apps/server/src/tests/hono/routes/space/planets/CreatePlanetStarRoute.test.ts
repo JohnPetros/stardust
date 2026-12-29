@@ -175,4 +175,24 @@ describe('[POST] /space/planets/:planetId/stars', () => {
       }),
     )
   })
+
+  it('should number the new star when another planet already has one', async () => {
+    const first = await spaceFixture.createStar()
+    const second = await spaceFixture.createStar()
+    createdPlanetIds.push(first.planetId, second.planetId)
+    createdStarIds.push(first.id, second.id)
+    const create = (planetId: string) =>
+      request(honoFixture.server)
+        .post(`/space/planets/${planetId}/stars`)
+        .set(authFixture.getAuthorizationHeader())
+
+    const firstResponse = await create(first.planetId)
+    const secondResponse = await create(second.planetId)
+    createdStarIds.push(firstResponse.body.id, secondResponse.body.id)
+
+    expect(secondResponse.status).toBe(HTTP_STATUS_CODE.created)
+    expect(secondResponse.body).toEqual(
+      expect.objectContaining({ name: 'Nova estrela(1)', slug: 'nova-estrela1' }),
+    )
+  })
 })

@@ -3,7 +3,7 @@ import request from 'supertest'
 import { HTTP_STATUS_CODE } from '@stardust/core/global/constants'
 import { ValidationError } from '@stardust/core/global/errors'
 import { Id } from '@stardust/core/global/structures'
-import { StarNotFoundError } from '@stardust/core/space/errors'
+import { StarLinkInUseError, StarNotFoundError } from '@stardust/core/space/errors'
 
 import { ENV } from '@/constants'
 import { AuthFixture } from '@/tests/fixtures/AuthFixture'
@@ -96,6 +96,55 @@ describe('[PATCH] /space/stars/:starId/name', () => {
         isChallenge: star.isChallenge,
       }),
     )
+  })
+
+  const createStarPair = async () => {
+    const star = await spaceFixture.createStar()
+    const otherStar = await spaceFixture.createStar()
+    createdStars.push(star, otherStar)
+
+    return { star, otherStar }
+  }
+
+  const rename = (starId: string, name: string) =>
+    request(honoFixture.server)
+      .patch(`/space/stars/${starId}/name`)
+      .set(authFixture.getAuthorizationHeader())
+      .send({ name })
+
+  it('should return 409 when another star has the link', async () => {
+    const { star, otherStar } = await createStarPair()
+    await backofficeFixture.changeStarLabel(otherStar.id, { slug: 'taken-name' })
+
+    const response = await rename(star.id, 'Taken Name')
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.conflict)
+    expect(response.body.message).toBe(new StarLinkInUseError().message)
+    expect(await backofficeFixture.findStarLabel(star.id)).toEqual({
+      name: star.name,
+      slug: star.slug,
+    })
+  })
+
+  it('should return 409 when the link is taken between the check and the write', async () => {
+    const { star, otherStar } = await createStarPair()
+
+    const response = await backofficeFixture.changeWhileStarWritesAreHeld(
+      () => rename(star.id, 'Taken Name'),
+      (transaction) =>
+        backofficeFixture.changeStarLabel(
+          otherStar.id,
+          { slug: 'taken-name' },
+          transaction,
+        ),
+    )
+
+    expect(response.status).toBe(HTTP_STATUS_CODE.conflict)
+    expect(response.body.message).toBe(new StarLinkInUseError().message)
+    expect(await backofficeFixture.findStarLabel(star.id)).toEqual({
+      name: star.name,
+      slug: star.slug,
+    })
   })
 
   it('should return 401 to a Backoffice session and keep the star', async () => {
