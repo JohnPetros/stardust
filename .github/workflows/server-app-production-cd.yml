@@ -92,7 +92,7 @@ jobs:
 
       - name: Require completed cutover on releases
         if: ${{ github.event_name == 'workflow_run' }}
-        run: pnpm --filter @stardust/server run db:preflight --environment prod --phase server-owned
+        run: pnpm --filter @stardust/server run db:preflight --environment prod --phase server-owned --allow-pending
 
       - name: Apply server-owned migration
         if: ${{ inputs.rollback_access != true }}

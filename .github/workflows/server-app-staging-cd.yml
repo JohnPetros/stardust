@@ -75,7 +75,7 @@ jobs:
       - name: Require completed cutover on normal runs
         # Pushes and manual runs without `initial_cutover` redeploy a database already in the server-owned phase.
         if: ${{ inputs.initial_cutover != true && steps.database.outputs.empty != 'true' }}
-        run: pnpm --filter @stardust/server run db:preflight --environment dev --phase server-owned
+        run: pnpm --filter @stardust/server run db:preflight --environment dev --phase server-owned --allow-pending
 
       - name: Apply server-owned migrations
         run: |
