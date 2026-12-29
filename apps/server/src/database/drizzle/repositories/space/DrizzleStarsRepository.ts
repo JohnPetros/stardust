@@ -1,6 +1,7 @@
 import { asc, eq, getTableColumns, sql, type SQL } from 'drizzle-orm'
 import type { Star } from '@stardust/core/space/entities'
 import type { StarsRepository } from '@stardust/core/space/interfaces'
+import { StarLinkInUseError } from '@stardust/core/space/errors'
 import { Id, type OrdinalNumber, type Slug } from '@stardust/core/global/structures'
 import { AuthError } from '@stardust/core/global/errors'
 import type { DrizzleTransaction } from '../../DrizzleClient'
@@ -11,6 +12,11 @@ import { DrizzleStarMapper } from '../../mappers/space/DrizzleStarMapper'
 export class DrizzleStarsRepository extends DrizzleRepository implements StarsRepository {
   private authorizeWrite(): void {
     if (this.access.kind === 'public') throw new AuthError('Conta não autorizada')
+  }
+
+  protected override handleQueryError(error: unknown): never {
+    if (this.violatesConstraint(error, 'stars_slug_key')) throw new StarLinkInUseError()
+    return super.handleQueryError(error)
   }
 
   private projection() {

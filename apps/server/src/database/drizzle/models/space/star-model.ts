@@ -7,6 +7,7 @@ import {
   pgTable,
   primaryKey,
   text,
+  unique,
   uuid,
 } from 'drizzle-orm/pg-core'
 import type { TextBlockDto } from '@stardust/core/global/entities/dtos'
@@ -30,6 +31,7 @@ export const starModel = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.id], name: 'stars_pkey' }),
+    unique('stars_slug_key').on(table.slug),
     foreignKey({
       columns: [table.planetId],
       foreignColumns: [planetModel.id],

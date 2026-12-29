@@ -1,0 +1,1 @@
+ALTER TABLE "stars" ADD CONSTRAINT "stars_slug_key" UNIQUE("slug");
