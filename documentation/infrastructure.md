@@ -8,7 +8,7 @@ O Stardust é hospedado em uma VPS Hostinger (KVM 2 — 2 vCPU, 8 GB RAM, 100 GB
 - Deploy via Dockerfiles multi-stage com `turbo prune`
 - CI no GitHub Actions, CD via webhook do Coolify
 - DNS gerenciado no Cloudflare
-- Studio migrado da Vercel para o Coolify
+- O painel administrativo (`apps/backoffice`) não é publicado em nenhum ambiente
 
 ---
 
@@ -20,7 +20,6 @@ O Stardust é hospedado em uma VPS Hostinger (KVM 2 — 2 vCPU, 8 GB RAM, 100 GB
 | `stardust-web-staging` | `apps/web`    | Next.js SSR (standalone)    | 3000  | `staging.stardust-app.com.br`                    |
 | `stardust-server`      | `apps/server` | Hono API (Node.js)          | 3333  | `api.stardust-app.com.br`                        |
 | `stardust-server-staging` | `apps/server` | Hono API (Node.js)       | 3333  | `server-staging.stardust-app.com.br` |
-| `stardust-studio`      | `apps/backoffice` | React Router v7 SPA (Nginx) | 80    | `studio.stardust-app.com.br`                     |
 | Hermes (`Herrmes`, projeto `StarDust Hermes`) | — (imagem `nousresearch/hermes-agent:latest`) | Hermes Agent: gateway, dashboard e API de runs | 9119 / 8642 | `hermes.stardust-app.com.br` (dashboard), `hermes-api.stardust-app.com.br` (API) |
 
 ---
@@ -53,7 +52,6 @@ Cada serviço usa **Build Pack: Dockerfile** com os seguintes Dockerfiles na rai
 | ----------------- | ------------------- | -------------- |
 | web / web-staging | `Dockerfile.web`    | `/`            |
 | server            | `Dockerfile.server` | `/`            |
-| backoffice            | `Dockerfile.backoffice` | `/`            |
 
 ### Variáveis de ambiente
 
@@ -75,8 +73,6 @@ caso contrário, ignora o header e usa o endereço real da conexão como fallbac
 Em produção, `TRUSTED_PROXY_CIDRS` é obrigatório para evitar falsificação do IP
 por clientes que alcancem o Server diretamente. Nenhuma chave Redis ou identidade
 é enviada à telemetria.
-
-**Backoffice:** variáveis `VITE_*`, incluindo `VITE_CDN_URL`, como Build Variables (se aplicável).
 
 **Hermes (só Runtime):** serviço Docker Compose do Coolify, sem código no repositório,
 com a imagem `nousresearch/hermes-agent:latest` (atualizada a cada restart ou redeploy) e
@@ -164,7 +160,6 @@ afetados depois da troca.
 | A    | `www`               | `2.25.181.108`                          | DNS only |
 | A    | `api`               | `2.25.181.108`                          | DNS only |
 | A    | `staging`           | `2.25.181.108`                          | DNS only |
-| A    | `studio`            | `2.25.181.108`                          | DNS only |
 | A    | `coolify`           | `2.25.181.108`                          | DNS only |
 | MX   | `send`              | `feedback-smtp.us-east-1.amazonses.com` | DNS only |
 | TXT  | `_dmarc`            | `v=DMARC1; p=none;`                     | DNS only |
@@ -512,8 +507,7 @@ O código do painel agora fica em `apps/backoffice`, com workspace
 `@stardust/backoffice` e `Dockerfile.backoffice`. O player de animações local
 usa `packages/studio` e `@stardust/studio`.
 
-No Coolify, o recurso existente do painel deve apontar para
-`Dockerfile.backoffice`. O workflow mantém o secret `COOLIFY_WEBHOOK_STUDIO`
-para continuar usando o webhook já configurado. O domínio público
-`studio.stardust-app.com.br` e os nomes dos recursos implantados permanecem
-como estão até uma migração explícita de infraestrutura.
+O serviço `stardust-studio` (domínio `studio.stardust-app.com.br`) e o workflow de
+deploy do painel foram retirados. O código, o `Dockerfile.backoffice` e o CI
+continuam no repositório. Publicar o painel de novo exige recriar o serviço no
+Coolify, o registro DNS e o workflow de deploy.

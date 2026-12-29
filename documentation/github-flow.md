@@ -22,7 +22,7 @@ version reaches `production` only through a release Pull Request from
 
 | Branch       | Responsibility                            | Deployment                                             |
 | ------------ | ----------------------------------------- | ------------------------------------------------------ |
-| `main`       | Integration of approved changes           | Web and Server staging; Backoffice CD                  |
+| `main`       | Integration of approved changes           | Web and Server staging                                 |
 | `production` | Published production state of the Web App | Server and then Web production, after `Create release`  |
 
 Rules:
@@ -235,7 +235,6 @@ exercised in the browser.
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `apps/web`        | `web-app-production-cd.yaml`, after `Server app CD` succeeds for a release; deploys the same release commit                                   |
 | `apps/server`     | `server-app-production-cd.yml`, after `Create release` succeeds for a `release/*` Pull Request; applies migrations before requesting the deploy |
-| `apps/backoffice` | `backoffice-app-production-cd.yaml`, on push to `main` that touches it or its packages                                                     |
 
 The production jobs use the `production` GitHub Environment. The Web and the
 Server reach production only through a validated release, in a chain: once
