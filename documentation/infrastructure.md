@@ -146,7 +146,6 @@ afetados depois da troca.
 | web staging | Habilitado             | Push em `main` (paths: `apps/web/**`, `packages/core/**`, `packages/validation/**`, `packages/lsp/**`) |
 | server      | Desabilitado           | Workflow `Server app CD`, após o `Create release` concluir com sucesso o merge de um PR de release, que migra e aciona o webhook |
 | server staging | Desabilitado no Coolify | Push relevante em `main` ou execução manual do workflow `Server app staging CD` (redeploy normal ou `initial_cutover`), que migra, envia as imagens, os vídeos e as Lotties, roda o seed e aciona o webhook |
-| backoffice      | Habilitado             | Push em `main` (paths: `apps/backoffice/**`)                                                               |
 
 ---
 
